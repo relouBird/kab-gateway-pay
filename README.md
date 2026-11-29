@@ -1,6 +1,6 @@
 # KG Pay — Guide développeur
 
-> **État au 23 novembre 2026 :** le workspace pnpm/Turborepo, `auth-service`, `apps/customer-portal` et `apps/staff-portal` sont présents. Les deux portails couvrent les parcours frontend du CDC-01 ; les gabarits HTML bilingues OTP/invitation sont implémentés en proposition, leur copie et la recette de livraison restent à valider. Le remote `origin` pointe vers GitHub et `dev` suit `origin/dev`.
+> **État au 29 novembre 2026 :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le CDC-02 v0.2 est cadré pour l'implémentation backend 2A ; `customer-service` reste à créer. Le catalogue initial est à approuver avec la conformité avant recette métier, et le stockage de documents réels reste conditionné à l'étude PlanetHoster et aux protections de production.
 
 ## Démarrage d'une nouvelle tâche
 
@@ -8,14 +8,14 @@
 2. Lire [`docs/README.md`](./docs/README.md) pour les sources de vérité, l'état des cœurs et les invariants.
 3. Lire [`docs/architecture/ADR-001-monorepo-microservices.md`](./docs/architecture/ADR-001-monorepo-microservices.md).
 4. Pour toute tâche frontend, routage ou déploiement, lire aussi [`docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md`](./docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md).
-5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le premier est CDC-01 — Identité et accès : [`docs/cdc/CDC-01-identite-acces.md`](./docs/cdc/CDC-01-identite-acces.md).
+5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le prochain cœur à implémenter est CDC-02 — Cycle de vie client : [`docs/cdc/CDC-02-cycle-de-vie-client.md`](./docs/cdc/CDC-02-cycle-de-vie-client.md).
 6. Ignorer `master/` (références PDF/Word administratives) sauf demande explicite du porteur du projet. Ne pas lire `node_modules`, les secrets `.env` ni les sorties générées.
 
 Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un cahier des charges global distinct pour le frontend.
 
 ## État de la base applicative
 
-- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox, Swagger et persistance PostgreSQL/Prisma. Les parcours CUSTOMER et STAFF sont testés sur un schéma PostgreSQL temporaire isolé ; une recette complémentaire vérifie la livraison SMTP réelle via Maildev/MCP pour les OTP de contact, connexion, récupération et step-up, ainsi que l'invitation STAFF. Les autres exigences et scénarios de sécurité du CDC-01 restent à couvrir avant de déclarer la recette complète.
+- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox, Swagger et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. Le raccordement au CDC-02 ajoutera la langue préférée persistée et les événements d'identité prévus par les deux CDC.
 - `apps/customer-portal` est l'espace client du CDC-01 (React/Vite) : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions. Il consomme `auth-service` et les schémas Yup de `@kgpay/contracts/transport`. Pour l'utiliser en développement, ajouter l'origine `http://localhost:5173` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__CUSTOMER_PORTAL` de `.env.example` au `.env` racine.
 - `apps/staff-portal` est l'espace personnel du CDC-01 (React/Vite) : connexion OTP, invitation, administration des identités/rôles réservée à `GLOBAL_SUPER_ADMIN`, récupération d'e-mail staff, audit d'accès et sessions propres pour tout STAFF authentifié. Ajouter également `http://localhost:5174` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__STAFF_PORTAL` au `.env` racine. Le lien du courriel d'invitation est optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
 - `nexus-gate-web` est un exemple séparé de frontend avec des pages d'authentification, Yup, Zustand et Axios. Il sert de référence de conventions, pas de backend, de contrat API ou de modèle d'identité à recopier.
@@ -23,7 +23,7 @@ Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un
 - Seul l'e-mail est un identifiant vérifié. Le téléphone est conservé comme moyen de contact non vérifié, sans login, OTP SMS ni récupération de compte.
 - Les rôles intégrés V1 sont `GLOBAL_SUPER_ADMIN`, `OPERATIONS_ADMIN`, `CONFIGURATION_ADMIN` et `CUSTOMER`. Le super-admin crée les comptes STAFF et les rôles personnalisés à partir d'un catalogue fermé de permissions ; RP-10 reste obligatoire.
 - Le routage par chemin et l'hébergement mutualisé doivent être vérifiés avant le déploiement backend.
-- La progression demandée est cœur par cœur, en commençant par le cœur 1. Ne pas générer les autres services avant validation de leurs CDC.
+- Le cœur 1 est clôturé ; le CDC-02 v0.2 est le prochain périmètre d'implémentation. Son code n'a pas encore commencé. Ne pas traiter les gates de conformité et de production comme des décisions acquises.
 
 ## Architecture cible de travail
 
@@ -156,10 +156,11 @@ Les chemins réels, la compatibilité des dépendances natives avec le Linux de 
 
 ## Séquence de création recommandée
 
-1. Initialiser Git, `main`/`dev`, le workspace pnpm/Turborepo et le hook local.
-2. Terminer l'implémentation et la recette du backend `auth-service` conformément au CDC-01, en gardant visibles ses points ouverts.
-3. Finaliser les interfaces client/personnel du CDC-01 : les applications `apps/customer-portal` et `apps/staff-portal` sont présentes ; compléter la recette de bout en bout et valider les copies des gabarits de courriels d'identité.
-4. Construire les cœurs suivants après validation de leurs CDC ; ne pas assimiler l'identité authentifiée au statut du dossier client.
-5. Vérifier la compatibilité réelle de l'hébergement cible avant d'établir les instructions de déploiement.
+1. Le socle Git/workspace et les portails existent ; préserver les validations déjà clôturées du CDC-01.
+2. Créer `customer-service`, sa base isolée et ses contrats/permissions, puis réaliser le transport d'événements idempotent et le synchronisme identité/langue.
+3. Implémenter les catalogues versionnés, dossiers, documents de développement, workflow, autorisations, notifications et tests ciblés du CDC-02 2A.
+4. Approuver le catalogue initial avec la conformité et exécuter la recette RECETTE-02 ; garder les décisions non validées hors du seed actif.
+5. Stabiliser l'OpenAPI puis générer la collection Postman pour les consommateurs frontend.
+6. Étudier PlanetHoster, choisir le stockage documentaire de production et valider antivirus, chiffrement, sauvegardes, rétention et limites d'hébergement avant tout document réel ou déploiement métier.
 
 Les points ouverts bloquent les fonctionnalités qui en dépendent, mais pas le socle extensible. Aucun parcours authentifié ne sera implémenté sans MFA vérifié.

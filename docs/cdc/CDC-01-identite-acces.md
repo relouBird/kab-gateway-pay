@@ -3,7 +3,8 @@
 **Projet :** KG Pay (Kab Gateway Payment)
 **Cœur métier :** 1 — Identité et contrôle des accès
 **Service porteur :** `auth-service`
-**Version du CDC :** 0.1 — Validé comme base V1, points ouverts conservés
+**Version du CDC :** 0.2 — V1 et recette déclarées clôturées par le porteur ; points de production conservés
+**Mise à jour :** 29 novembre 2026
 **Date :** 20 novembre 2026
 **Cœur précédent :** aucun (premier cœur : ce document sert de référence initiale)
 **Sources :** référentiel v0.3 (§5.1, annexe A cœur 1, B.1 cœur 1, RP-01 à RP-17), ADR-001
@@ -177,6 +178,7 @@ Priorités : **P0** = indispensable V1, **P1** = V1 si possible, **P2** = après
 | IAM-F-24 | Affichage distinct de l'identité et du dossier client.                                                                                                         | P0   | Une identité `ACTIVE` n'est jamais présentée comme une preuve de validation du dossier ; le statut client est fourni par le cœur 2.                                                                                                                                    |
 | IAM-F-25 | Pour une action d'interface explicitement annulable, attendre deux secondes avant d'envoyer la requête et permettre l'annulation durant ce délai.              | P1   | Annuler avant la fin du délai n'envoie aucune requête ; après délai, l'interface n'affiche la réussite qu'après réponse serveur et affiche explicitement toute erreur. Les actions de sécurité et financières ne sont concernées qu'après validation de leur CDC.      |
 | IAM-F-26 | Présenter les états de page introuvable et de perte/rétablissement du réseau dans les deux portails.                                                              | P1   | Une URL inconnue affiche une page KG Pay bilingue. Hors connexion, le portail affiche sa page dédiée ; au retour du réseau, il propose explicitement le rechargement. Le Service Worker ne met en cache que le shell et les ressources statiques, jamais les API, données authentifiées ou financières. |
+| IAM-F-27 | Conserver la langue préférée du compte (`fr`/`en`) et l'utiliser pour les communications par e-mail.                                                             | P0   | La langue explicite à l'inscription est persistée ; à défaut, `Accept-Language` est utilisé avec repli `fr`. Un changement authentifié met à jour la préférence et publie `IdentityLocaleChanged`. Les prochains e-mails suivent cette préférence ; aucun endpoint ne révèle de secret. |
 
 ## 6. Règles métier
 
@@ -223,7 +225,7 @@ erDiagram
     USER_IDENTITY ||--o{ OUTBOX_EVENT : emet
 ```
 
-**Champs essentiels de `USER_IDENTITY`** : `id` (UUIDv7), `subjectType`, `email`, `phone`, `passwordHash`, `status`, `emailVerifiedAt`, `phoneVerifiedAt`, `failedAttempts`, `lockedUntil`, `lastLoginAt`, `createdAt`, `disabledAt`.
+**Champs essentiels de `USER_IDENTITY`** : `id` (UUIDv7), `subjectType`, `email`, `phone`, `preferredLocale` (`fr` ou `en`), `passwordHash`, `status`, `emailVerifiedAt`, `phoneVerifiedAt`, `failedAttempts`, `lockedUntil`, `lastLoginAt`, `createdAt`, `disabledAt`.
 
 ### 7.2 États administratifs de l'identité
 
@@ -299,6 +301,8 @@ Format des permissions : `domaine.ressource.action`. Exemples du cœur 1 : `iam.
 | Événement                                   | Rôle                                      | Consommateurs prévus                                |
 | ------------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
 | `IdentityRegistered`                        | Publié après activation d'un client       | 2 Cycle de vie client                               |
+| `IdentityContactChanged`                    | Changement d'e-mail ou de téléphone       | 2 Cycle de vie client                               |
+| `IdentityLocaleChanged`                     | Changement de langue préférée             | 2 Cycle de vie client, 12 Notifications             |
 | `IdentityActivated`                         | Publié à l'activation d'un compte interne | 13 Audit                                            |
 | `IdentitySuspended` / `IdentityReactivated` | Cycle de vie administratif                | 13 Audit, 12 Notifications                          |
 | `IdentityDisabled`                          | Départ ou retrait définitif               | 13 Audit, 10 Opérations (réaffectation de dossiers) |
@@ -307,7 +311,7 @@ Format des permissions : `domaine.ressource.action`. Exemples du cœur 1 : `iam.
 | `OtpRequested`                              | Demande d'envoi d'un code                 | 12 Notifications                                    |
 | `AccessAuditEvent`                          | Actions sensibles et échecs notables      | 13 Audit                                            |
 
-Les schémas (nom, version, payload) vivent dans `@kgpay/contracts`. Les consommateurs sont idempotents.
+`IdentityRegistered` contient les champs minimaux `identityId`, `subjectType`, `email`, `phone`, `preferredLocale` et `occurredAt`. `IdentityContactChanged` porte uniquement les coordonnées modifiées ; `IdentityLocaleChanged` porte la nouvelle langue préférée. Les schémas (nom, version, payload) vivent dans `@kgpay/contracts`. Les consommateurs sont idempotents.
 
 ### 8.4 API indicative (non contractuelle)
 
@@ -317,7 +321,7 @@ Les chemins ci-dessous donnent la forme attendue ; les contrats finaux seront fi
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Inscription et vérification | `POST /auth/register`, `POST /auth/verify-contact`, `POST /auth/otp/resend`                                                                                                                                                          |
 | Session                     | `POST /auth/login`, `POST /auth/mfa/verify`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`                                                                                                                      |
-| Mot de passe et contacts    | `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/email/change`, `POST /auth/email/change/verify`, `POST /auth/contact/phone`                                                   |
+| Mot de passe, contacts et préférences | `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/email/change`, `POST /auth/email/change/verify`, `POST /auth/contact/phone`, mise à jour authentifiée de la préférence de langue |
 | MFA et step-up              | `POST /auth/mfa/verify`, `POST /auth/step-up`                                                                                                                                                                                         |
 | Sessions personnelles       | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`                                                                                                                                                                                   |
 | Invitation                  | `POST /auth/invitations/accept`, `POST /admin/identities/{id}/invitation/resend`                                                                                                                                                    |
@@ -397,11 +401,13 @@ Journaux structurés (JSON) avec `correlationId`. Métriques minimales : connexi
 - Pour une action explicitement marquée annulable, l'interface montre un compte à rebours de deux secondes avec une commande d'annulation et n'envoie la requête qu'à l'expiration du délai. En cas d'annulation, aucun appel n'est effectué ; après envoi, le résultat UI dépend de la réponse serveur.
 - Le backend n'utilise `deletedAt` que pour les ressources dont le CDC métier autorise une suppression logique. Les entrées comptables, les événements d'audit et les preuves financières ne sont jamais supprimés physiquement.
 
-### 8.11 État de l'implémentation frontend (23 novembre 2026)
+### 8.11 État de l'implémentation frontend (instantané du 23 novembre 2026)
+
+> **Mise à jour de statut (29 novembre 2026) :** le porteur du projet déclare le CDC-01 V1 et sa recette clôturés/testés. Les observations datées ci-dessous sont un instantané antérieur, non un statut de recette courant. Les éléments explicitement nécessaires à l'intégration/production restent des gates, sans rouvrir la clôture V1.
 
 - **Espace client livré :** `apps/customer-portal` couvre inscription, vérification de contact, connexion avec OTP e-mail, récupération et réinitialisation de mot de passe, changement de mot de passe, changement d'e-mail et de téléphone (avec step-up), sessions actives, déconnexion et déconnexion globale, en français et en anglais, responsive. Langue : navigateur avec repli français, choix mémorisé.
 - **Back-office personnel implémenté :** `apps/staff-portal` couvre connexion e-mail/mot de passe + OTP, renvoi du code, acceptation d'invitation, récupération/réinitialisation de mot de passe, liste/recherche/filtrage des identités STAFF, invitation/renvoi, suspension/réactivation/désactivation/déverrouillage, attribution/retrait des rôles, création de rôles personnalisés, récupération d'e-mail STAFF avec step-up, revue/journal des accès et gestion des sessions propres. Chaque membre du personnel authentifié peut gérer ses sessions ; les fonctions d'administration sont réservées visuellement à `GLOBAL_SUPER_ADMIN`. Le backend reste l'unique frontière d'autorisation.
-- **Courriels d'identité implémentés en proposition :** gabarits HTML et texte simple bilingues pour les quatre finalités OTP, partagés par CUSTOMER et STAFF, et pour l'invitation STAFF. Le lien d'acceptation `/accept-invitation` est optionnel et configuré par `STAFF_PORTAL_URL__AUTH_SERVICE`; sans variable, le jeton reste utilisable manuellement. La copie finale et la recette SMTP doivent encore être validées.
+- **Courriels d'identité (instantané du 23 novembre) :** gabarits HTML et texte simple bilingues pour les quatre finalités OTP, partagés par CUSTOMER et STAFF, et pour l'invitation STAFF. Le lien d'acceptation `/accept-invitation` est optionnel et configuré par `STAFF_PORTAL_URL__AUTH_SERVICE`; sans variable, le jeton reste utilisable manuellement. La clôture/recette du 29 novembre est déclarée par le porteur ; le fournisseur SMTP de production et ses secrets restent un prérequis de déploiement.
 - **Contrats d'administration :** `@kgpay/contracts/transport` contient les types et schémas Yup de transport employés par le portail. Les appels d'administration utilisent les routes et preuves step-up existantes d'`auth-service`, sans endpoint ajouté.
 - **Limites vérifiées :** le catalogue actuel ne contient que des permissions réservées à `GLOBAL_SUPER_ADMIN`, donc aucun droit n'est sélectionnable pour un rôle personnalisé ; le formulaire reflète cette contrainte. La liste `GET /admin/identities` n'expose pas `lockedUntil`, donc l'interface ne peut pas distinguer une identité verrouillée d'une identité active avant l'action de déverrouillage. La révocation des sessions d'une autre identité n'est pas exposée dans l'interface, car aucune route ne liste les sessions par identité.
 - **IAM-F-24 :** le portail n'affiche aucun statut de dossier client ; l'état d'identité n'est jamais présenté comme validation du dossier.
@@ -409,7 +415,7 @@ Journaux structurés (JSON) avec `correlationId`. Métriques minimales : connexi
 - **Contrats :** schémas Yup et types dans `@kgpay/contracts/transport`. Le portail utilise l'API réelle d'`auth-service` (collection Postman) ; l'origine du portail (`http://localhost:5173` en développement) doit figurer dans `AUTH_CORS_ORIGINS__AUTH_SERVICE`.
 - **Configuration staff :** `VITE_AUTH_API_URL__STAFF_PORTAL` est requise ; l'origine de développement est `http://localhost:5174`.
 - **Recette staff :** lint, typecheck, tests ciblés et build du workspace passent. Le parcours navigateur authentifié contre `auth-service`/PostgreSQL/Maildev n'a pas été exécuté.
-- **[POINT OUVERT — §10, point 16] Courriels :** les gabarits HTML et la copie bilingue ne sont pas encore conçus ; l'URL de destination pour l'invitation doit être validée avant d'ajouter un lien dans le courriel.
+- **[GATE PRODUCTION — §10, point 16] Courriels :** les notes précédentes sur la copie des gabarits sont historiques ; la clôture CDC-01 est déclarée par le porteur. Le fournisseur SMTP de production et la configuration de l'URL d'invitation restent à vérifier avant déploiement.
 - **Écarts/limites connus :** pas de `GET /auth/me` (l'e-mail courant n'est pas affiché) ; le changement de mot de passe révoque toutes les sessions, le portail renvoie donc vers la connexion ; les messages serveur ne sont pas affichés, les erreurs sont traduites côté front selon statut et contexte ; la récupération d'un CUSTOMER ayant perdu l'accès à son e-mail reste du ressort du support (point ouvert).
 - **Saisie OTP (24 novembre 2026) :** les deux portails utilisent une saisie visuelle en six cases pour les codes à six chiffres, avec collage du code complet, remplissage automatique navigateur, navigation clavier et états d'erreur. Elle est réutilisée pour la vérification d'adresse, la connexion MFA, la récupération de mot de passe, les changements d'adresse et les confirmations step-up ; le jeton d'invitation reste une saisie texte distincte. Le backend garde `OTP_LENGTH` configurable (défaut 6, plage 1–10) : toute configuration différente de six exige d'aligner les portails avant activation.
 - **IAM-F-26 — implémentation (23 novembre 2026) :** les layouts d'authentification
@@ -459,7 +465,7 @@ Journaux structurés (JSON) avec `correlationId`. Métriques minimales : connexi
 | 13  | Récupération après perte d'accès à la boîte e-mail servant au MFA.                  | [POINT OUVERT] Définir une procédure vérifiable et auditée avant la mise en production ; un e-mail vers la boîte inaccessible n'est pas une récupération.                                                              |
 | 14  | Protection de la boîte e-mail et risque d'interception/compromission.               | [POINT OUVERT] L'OTP e-mail est moins indépendant qu'un authenticator ; définir ses limites et contrôles complémentaires avant la production.                                                                          |
 | 15  | Fournisseur SMTP de production, TLS et gestion/rotation des secrets d'envoi.        | [POINT OUVERT] SMTP générique est prévu ; Maildev est réservé au développement local. Les paramètres secrets sont injectés à l'exécution, jamais versionnés.                                                           |
-| 16  | Conception visuelle des courriels backend d'identité (OTP et invitation).           | [POINT OUVERT] Direction KG Pay retenue pour une proposition de gabarits HTML/texte bilingues, avec lien d'invitation STAFF optionnel via configuration. Valider la copie finale et la livraison SMTP avant clôture. |
+| 16  | Courriels backend d'identité (OTP et invitation).                                  | [GATE PRODUCTION] Gabarits bilingues implémentés ; clôture/recette CDC-01 déclarée par le porteur le 29 novembre. Vérifier fournisseur SMTP, secrets de production et URL d'invitation avant déploiement. |
 
 ### 10.1 Informations à obtenir avant l'implémentation
 

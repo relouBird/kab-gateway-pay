@@ -10,8 +10,8 @@ Plateforme d'agrégation et d'orchestration de paiements : elle centralise plusi
 
 | Cœur | Intitulé                            | Service                | CDC                                                                             | Code                                                                                      |
 | ---- | ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1    | Identité et accès                   | `auth-service`         | Base V1 validée, points ouverts conservés (`docs/cdc/CDC-01-identite-acces.md`) | Portails client/personnel implémentés ; recette globale et gabarits de courriel à valider |
-| 2    | Cycle de vie client                 | `customer-service`     | À faire                                                                         | —                                                                                         |
+| 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Implémenté ; delta de langue/événements à réaliser pour le raccordement CDC-02 |
+| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`) | À créer ; catalogue conformité et protections documents réels restent des gates |
 | 3    | Référentiel partenaires et méthodes | `partner-service`      | À faire                                                                         | —                                                                                         |
 | 4    | Configuration des intégrations      | `partner-service`      | À faire                                                                         | —                                                                                         |
 | 5    | Orchestration des paiements         | `payment-service`      | À faire                                                                         | —                                                                                         |
@@ -38,11 +38,7 @@ Les documents sont dans `docs/`. En cas de conflit, l'ordre de priorité est le 
 5. Les versions v0.1 et v0.2 : **historique uniquement**, ne pas les utiliser pour décider.
 
 Le dépôt Git local est initialisé à sa racine sur `main`, avec une branche `dev` pour l'intégration et des branches de
-travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des
-tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Une recette
-supplémentaire valide l'envoi SMTP réel via Maildev/MCP pour les OTP de contact, connexion, récupération et step-up,
-ainsi que l'invitation STAFF. Ces essais ne constituent pas à eux seuls la recette complète du CDC-01 ; les autres
-scénarios d'administration et de sécurité restent à couvrir. Les deux portails frontend sont présents ; les gabarits HTML bilingues OTP/invitation sont implémentés en proposition et leur copie finale reste à valider.
+travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents.
 
 Le template de dossier est mentionné dans des documents existants, mais aucun fichier de template n'est présent dans `docs/` à la date de cette revue. Ne pas supposer qu'il existe ; le créer ou corriger les références avant de l'utiliser.
 
