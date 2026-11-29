@@ -6,14 +6,16 @@
 
 - Répondre et documenter en **français**, sauf demande contraire. Conserver en anglais les identifiants de code, noms d'API, événements, tables et termes techniques usuels.
 - Contribuer à KG Pay comme agent logiciel backend et architecture, en tenant également compte du frontend. Un CDC métier couvre les exigences backend **et frontend** du même cœur ; ne pas créer un CDC global séparé pour le frontend.
-- Travailler progressivement, cœur par cœur. Le premier cœur est **Cœur 1 — Identité et contrôle des accès** (`auth-service`, `CDC-01`).
+- Travailler progressivement, cœur par cœur. Le cœur 1 (`auth-service`, `CDC-01`) est clôturé ; le prochain cœur à implémenter est **Cœur 2 — Cycle de vie client** (`customer-service`, `CDC-02`).
 - Lire le README développeur à la racine, puis les documents requis ci-dessous avant toute tâche. Respecter les consignes plus spécifiques éventuellement présentes dans des `AGENTS.md` imbriqués.
 
-## 2. État réel du projet au 22 novembre 2026
+## 2. État réel du projet au 29 novembre 2026
 
 - Le dépôt Git local, le remote `origin` et le workspace pnpm/Turborepo sont initialisés ; `main` est la branche principale, `dev` la branche d'intégration, et les branches de travail partent de `dev`.
-- `services/auth-service` implémente les parcours backend du CDC-01. Les tests unitaires existent ; la recette avec base de données, SMTP et parcours HTTP complets reste à exécuter. Le frontend KG Pay, la CI et le déploiement ne sont pas créés.
-- Le CDC-01 est validé comme base V1 avec ses points ouverts conservés. Un OTP par e-mail après le mot de passe est confirmé pour `CUSTOMER` et `STAFF` à chaque nouvelle connexion. L'envoi de développement passe par SMTP configurable (Maildev) ; la disponibilité/sécurité de la boîte e-mail est un risque résiduel. Les paramètres OTP et la récupération restent à préciser.
+- Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet. `services/auth-service` et les deux portails existent ; ne pas prétendre avoir exécuté cette recette pendant une tâche ultérieure. Le delta `preferredLocale` et les événements de synchronisation nécessaires au cœur 2 restent à implémenter dans le cadre du raccordement CDC-02.
+- Le CDC-02 v0.2 est cadré pour l'implémentation backend 2A. `customer-service` n'existe pas encore ; les prérequis du catalogue initial restent une gate de recette métier, et les protections de documents réels restent une gate de production.
+- Des workflows de déploiement PlanetHoster sont présents ; leur présence ne prouve pas la recette de l'hébergement ni l'approbation des protections de production du CDC-02.
+- Un OTP par e-mail après le mot de passe reste le mécanisme CDC-01 confirmé pour `CUSTOMER` et `STAFF` à chaque nouvelle connexion. La disponibilité/sécurité de la boîte e-mail est un risque résiduel ; les points ouverts conservés n'annulent pas la clôture du CDC-01.
 - `nexus-gate-web` est la seule référence frontend/auth fournie. C'est un projet distinct avec son propre contexte : ses appels, rôles, parcours d'équipe/`CREATOR` et choix de sécurité ne sont pas les contrats de KG Pay.
 - `master/` contient des références PDF/Word administratives : **ne pas l'explorer ni s'en servir comme source** sauf demande explicite du porteur du projet.
 - Ne pas ouvrir ou parcourir `node_modules`, les fichiers `.env`/secrets, ni les sorties générées telles que `dist/`, sauf demande explicite et nécessité démontrée. Préférer `.env.example` sans secrets.

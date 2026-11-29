@@ -1,8 +1,8 @@
 # ADR-003 — Transport des événements entre services
 
 **Projet :** KG Pay (Kab Gateway Payment)
-**Date :** 23 novembre 2026
-**Statut :** Proposé, à valider **avant le code du CDC-02**
+**Date :** 29 novembre 2026
+**Statut :** Décidé pour le CDC-02 2A ; compatibilité future des versions explicitement différée
 **Portée :** backend, tous les cœurs. Précise ADR-001 D7 (événements asynchrones + Transactional Outbox, broker « à confirmer au premier événement inter-services réel »).
 **Déclencheur :** le CDC-02 est le premier cœur qui **consomme** un événement d'un autre service (`IdentityRegistered`, produit par `auth-service`).
 
@@ -29,15 +29,15 @@
 
 | # | Décision | Statut |
 | --- | --- | --- |
-| E1 | Le **contrat d'événement** est indépendant du transport : enveloppe unique, schémas versionnés dans `@kgpay/contracts`, livraison **au moins une fois**, consommateurs **idempotents**. | [PROPOSITION] |
-| E2 | Un port `EventTransport` (dans `@kgpay/common`) isole le transport. Deux adaptateurs sont prévus : `HttpSignedTransport` (V1) et `AmqpTransport` (cible quand l'hébergement le permet). Passer de l'un à l'autre ne modifie ni les producteurs, ni les consommateurs. | [PROPOSITION] |
-| E3 | **V1 : option B.** C'est le choix à plus faible regret tant que l'hébergement n'est pas confirmé. RabbitMQ reste la cible si l'hébergement offre un broker ; le contrat (E1) rend la migration mécanique. | [PROPOSITION] — à confirmer par le porteur |
-| E4 | Chaque consommateur expose `POST /internal/events`, **jamais** routé publiquement (le reverse proxy d'infrastructure bloque `/internal/*`). | [PROPOSITION] |
-| E5 | Authentification service-à-service : signature HMAC-SHA-256 du corps et d'un horodatage, un secret par couple producteur/consommateur, chargé depuis le fichier d'environnement propre au service (ADR-001 §5). Fenêtre de tolérance d'horloge configurable ; rejeu neutralisé par la déduplication sur `eventId`. | [PROPOSITION] |
-| E6 | Le consommateur tient une table `inbox_event` (`eventId` unique) : un événement déjà traité répond succès sans nouvel effet. | [PROPOSITION] |
-| E7 | Ordre : le relay livre **séquentiellement par agrégat** (`aggregateId`, `sequence` croissante). Un consommateur qui reçoit une séquence manquante répond « différé » ; le producteur réessaie. Aucun ordre global n'est garanti ni requis. | [PROPOSITION] |
-| E8 | Réessais avec délai exponentiel plafonné ; au-delà d'un nombre d'essais configurable, l'événement passe en `DEAD` dans l'outbox, une alerte est émise et une commande d'exploitation permet le rejeu manuel. Aucun événement n'est supprimé. | [PROPOSITION] |
-| E9 | Le registre « type d'événement → consommateurs » est déclaré dans `@kgpay/contracts` ; les URL internes des consommateurs sont de la configuration non secrète (clés partagées déclarées dans `sharedKeys`). | [PROPOSITION] |
+| E1 | Le **contrat d'événement** est indépendant du transport : enveloppe unique, schémas versionnés dans `@kgpay/contracts`, livraison **au moins une fois**, consommateurs **idempotents**. | [DÉCISION] |
+| E2 | Un port `EventTransport` (dans `@kgpay/common`) isole le transport. `HttpSignedTransport` est utilisé en V1 ; un adaptateur AMQP/RabbitMQ est une évolution ultérieure, non nécessaire au CDC-02. | [DÉCISION] |
+| E3 | **V1 : livraison HTTP signée.** Pas de broker requis. L'hébergement de production et la capacité d'exécuter un broker restent une question d'infrastructure, sans bloquer cette décision V1. | [DÉCISION] |
+| E4 | Chaque consommateur expose `POST /internal/events`, **jamais** routé publiquement (le reverse proxy d'infrastructure bloque `/internal/*`). | [DÉCISION] |
+| E5 | Authentification service-à-service : signature HMAC-SHA-256 du corps et d'un horodatage, un secret par couple producteur/consommateur, chargé depuis le fichier d'environnement propre au service (ADR-001 §5). Tolérance d'horloge de 5 minutes ; rejeu neutralisé par la déduplication sur `eventId`. | [DÉCISION] |
+| E6 | Le consommateur tient une table `inbox_event` (`eventId` unique) : un événement déjà traité répond succès sans nouvel effet. | [DÉCISION] |
+| E7 | Ordre : le relay livre **séquentiellement par agrégat** (`aggregateId`, `sequence` croissante). Un consommateur qui reçoit une séquence manquante répond « différé » ; le producteur réessaie. Aucun ordre global n'est garanti ni requis. | [DÉCISION] |
+| E8 | Jusqu'à 10 tentatives de livraison au total, avec backoff exponentiel configurable de 1 seconde à 15 minutes. Après épuisement, l'événement passe en `DEAD` sans être supprimé ; une commande opérateur permet de consulter et de rejouer l'événement en conservant son `eventId`. Pas de tableau de bord d'exploitation en 2A. | [DÉCISION] |
+| E9 | Le registre « type d'événement → consommateurs » est déclaré dans `@kgpay/contracts` ; les URL internes des consommateurs sont de la configuration non secrète (clés partagées déclarées dans `sharedKeys`). | [DÉCISION] |
 
 ## 4. Enveloppe d'événement
 
@@ -76,10 +76,8 @@
 
 ## 6. Points ouverts
 
-1. Confirmation de E3 par le porteur, puis confirmation de l'hébergement (ADR-002 §5).
-2. Valeurs par défaut des réessais, du nombre d'essais avant `DEAD` et de la tolérance d'horloge.
-3. Supervision : où lire les événements `DEAD` avant l'existence d'un tableau de bord (cœur 12).
-4. Politique de versionnement des événements : durée de coexistence de deux versions (ADR-001 §7 point 4).
+1. Politique de compatibilité des versions d'événements et durée de coexistence d'une version cassante : à arbitrer avant tout changement incompatible (ADR-001 §7 point 4). La V1 et ses schémas sont définis ; cette politique ne bloque pas l'implémentation initiale.
+2. Hébergement et capacité de supervision des services : à valider lors de la recette d'hébergement ; la commande opérateur de consultation/rejeu couvre la V1.
 
 ## 7. Mises à jour induites sur d'autres documents
 
