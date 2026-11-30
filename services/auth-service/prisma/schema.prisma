@@ -22,6 +22,11 @@ enum IdentityStatus {
   DISABLED
 }
 
+enum PreferredLocale {
+  fr
+  en
+}
+
 enum OtpPurpose {
   CONTACT_VERIFICATION
   LOGIN
@@ -36,6 +41,7 @@ model Identity {
   emailNormalized       String          @unique
   emailVerifiedAt       DateTime?
   phone                 String
+  preferredLocale       PreferredLocale  @default(fr)
   passwordHash          String?
   status                IdentityStatus  @default(PENDING_VERIFICATION)
   failedLoginCount      Int             @default(0)

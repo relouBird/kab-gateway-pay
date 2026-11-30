@@ -1,6 +1,6 @@
 # KG Pay — Guide développeur
 
-> **État au 29 novembre 2026 :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le CDC-02 v0.2 est cadré pour l'implémentation backend 2A ; `customer-service` reste à créer. Le catalogue initial est à approuver avec la conformité avant recette métier, et le stockage de documents réels reste conditionné à l'étude PlanetHoster et aux protections de production.
+> **État au 30 novembre 2026 :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le socle backend 2A de `customer-service` est en cours : réception HMAC et inbox idempotente sont présentes, mais le relais sortant d'`auth-service` et les parcours métier complets restent à réaliser. Le catalogue initial est à approuver avec la conformité avant recette métier, et le stockage de documents réels reste conditionné à l'étude PlanetHoster et aux protections de production.
 
 ## Démarrage d'une nouvelle tâche
 
@@ -15,7 +15,8 @@ Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un
 
 ## État de la base applicative
 
-- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox, Swagger et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. Le raccordement au CDC-02 ajoutera la langue préférée persistée et les événements d'identité prévus par les deux CDC.
+- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox, Swagger et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. `preferredLocale` est persistée et l'événement `IdentityRegistered` porte maintenant l'e-mail, le téléphone et la langue préférée. Le relais HTTP et les événements de changements de contact/langue restent à raccorder.
+- `services/customer-service` contient le premier socle backend 2A : base PostgreSQL/Prisma dédiée, health check, validation de configuration, réception HTTP HMAC et inbox pour `IdentityRegistered`. Swagger (`/docs`, `/docs-json`) est disponible hors production ; CORS utilise une liste d'origines exacte et reste désactivé si elle est vide. Le relais HTTP sortant d'`auth-service`, les catalogues, le profil complet, les dossiers d'examen et les interfaces restent à implémenter.
 - `apps/customer-portal` est l'espace client du CDC-01 (React/Vite) : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions. Il consomme `auth-service` et les schémas Yup de `@kgpay/contracts/transport`. Pour l'utiliser en développement, ajouter l'origine `http://localhost:5173` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__CUSTOMER_PORTAL` de `.env.example` au `.env` racine.
 - `apps/staff-portal` est l'espace personnel du CDC-01 (React/Vite) : connexion OTP, invitation, administration des identités/rôles réservée à `GLOBAL_SUPER_ADMIN`, récupération d'e-mail staff, audit d'accès et sessions propres pour tout STAFF authentifié. Ajouter également `http://localhost:5174` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__STAFF_PORTAL` au `.env` racine. Le lien du courriel d'invitation est optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
 - `nexus-gate-web` est un exemple séparé de frontend avec des pages d'authentification, Yup, Zustand et Axios. Il sert de référence de conventions, pas de backend, de contrat API ou de modèle d'identité à recopier.
@@ -55,6 +56,7 @@ pnpm test:e2e:auth-service
 pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
+pnpm build:customer-service
 pnpm dev:customer-portal
 pnpm dev:staff-portal
 pnpm build:customer-portal
@@ -66,14 +68,18 @@ pnpm typecheck:staff-portal
 pnpm test:customer-portal
 pnpm test:staff-portal
 pnpm start:auth-service
+pnpm start:customer-service
 pnpm db:auth-service:generate
 pnpm db:auth-service:migrate:dev
 pnpm db:auth-service:migrate:deploy
+pnpm db:customer-service:generate
+pnpm db:customer-service:migrate:dev
+pnpm db:customer-service:migrate:deploy
 ```
 
 La configuration racine déclare Node.js `>=22.20.0` et pnpm `10.28.2` ; les versions résolues sont verrouillées dans `pnpm-lock.yaml`. Les commandes locales, migrations et essais Swagger d'`auth-service` sont documentés dans [son README](./services/auth-service/README.md).
 
-En développement/test, Swagger est accessible sur `/docs` et son contrat OpenAPI JSON sur `/docs-json`. La collection Postman du service est versionnée dans [`services/auth-service/collections/auth-service.postman_collection.json`](./services/auth-service/collections/auth-service.postman_collection.json).
+En développement/test, Swagger est accessible sur `/docs` et son contrat OpenAPI JSON sur `/docs-json`. Les collections Postman sont centralisées dans [`collections/`](./collections/) à la racine, avec un fichier `<service>.postman_collection.json` par service : [auth-service](./collections/auth-service.postman_collection.json) et [customer-service](./collections/customer-service.postman_collection.json). Toute nouvelle collection de service doit suivre cette convention.
 
 Les scripts racine sont les commandes d'entrée pour les opérations courantes ciblées par workspace (`build:auth-service`, `start:auth-service`, `db:auth-service:*`, `test:*:auth-service`). Les scripts `build`, `dev`, `lint`, `typecheck` et `test` restent déclarés dans chaque workspace pour l'orchestration Turbo.
 
@@ -160,7 +166,7 @@ Les chemins réels, la compatibilité des dépendances natives avec le Linux de 
 2. Créer `customer-service`, sa base isolée et ses contrats/permissions, puis réaliser le transport d'événements idempotent et le synchronisme identité/langue.
 3. Implémenter les catalogues versionnés, dossiers, documents de développement, workflow, autorisations, notifications et tests ciblés du CDC-02 2A.
 4. Approuver le catalogue initial avec la conformité et exécuter la recette RECETTE-02 ; garder les décisions non validées hors du seed actif.
-5. Stabiliser l'OpenAPI puis générer la collection Postman pour les consommateurs frontend.
+5. Maintenir à la racine les collections Postman des services avec leurs contrats API pour les consommateurs frontend.
 6. Étudier PlanetHoster, choisir le stockage documentaire de production et valider antivirus, chiffrement, sauvegardes, rétention et limites d'hébergement avant tout document réel ou déploiement métier.
 
 Les points ouverts bloquent les fonctionnalités qui en dépendent, mais pas le socle extensible. Aucun parcours authentifié ne sera implémenté sans MFA vérifié.

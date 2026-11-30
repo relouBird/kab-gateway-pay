@@ -109,7 +109,7 @@ export class AuthController {
   ): Promise<{ message: string; challengeId: string }> {
     return this.auth.register(
       input,
-      getLocale(request),
+      input.locale ?? getLocale(request),
       getRequestMetadata(request),
     );
   }

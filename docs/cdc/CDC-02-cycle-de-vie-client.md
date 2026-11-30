@@ -69,12 +69,12 @@ Demandes d'activation (`CUSTOMER_ACTIVATION_REQUEST`), liens client-partenaire (
 
 ### 3.1 Acteurs
 
-| Acteur | Rôle dans le cœur 2 |
-| --- | --- |
+| Acteur                       | Rôle dans le cœur 2                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `CUSTOMER` (sujet du cœur 1) | Complète son dossier, dépose ses pièces, soumet, consulte son statut. N'accède qu'à **son** dossier (propriété vérifiée par `customer-service`). |
-| `OPERATIONS_ADMIN` | Examine, commente, demande un complément, valide, rejette, suspend, réactive, clôture. |
-| `GLOBAL_SUPER_ADMIN` | Toutes les permissions du catalogue (CDC-01 §3.2). |
-| `CONFIGURATION_ADMIN` | Gère les catalogues client (champs, exigences documentaires et motifs de rejet) ; ne traite pas les dossiers. |
+| `OPERATIONS_ADMIN`           | Examine, commente, demande un complément, valide, rejette, suspend, réactive, clôture.                                                           |
+| `GLOBAL_SUPER_ADMIN`         | Toutes les permissions du catalogue (CDC-01 §3.2).                                                                                               |
+| `CONFIGURATION_ADMIN`        | Gère les catalogues client (champs, exigences documentaires et motifs de rejet) ; ne traite pas les dossiers.                                    |
 
 ### 3.2 Permissions publiées par ce cœur [Δ catalogue CDC-01]
 
@@ -160,7 +160,7 @@ Un dossier `REJETE` est définitif (RP-15). Le client peut ouvrir une **nouvelle
 
 **customer-portal** (zone « Mon dossier », `/file`) :
 
-- Trois états affichés **séparément** : *Identité*, *Dossier*, *Activation* (2B, absent en 2A). Une identité active n'est jamais présentée comme un dossier validé (IAM-F-24).
+- Trois états affichés **séparément** : _Identité_, _Dossier_, _Activation_ (2B, absent en 2A). Une identité active n'est jamais présentée comme un dossier validé (IAM-F-24).
 - Assistant en étapes : profil → pièces → vérification → soumission ; indicateur d'enregistrement du brouillon ; liste des manques en cas d'`INCOMPLET`.
 - Message de complément du personnel affiché tel quel ; motif de rejet affiché par code traduit.
 - Pièces : ajout (caméra sur mobile), aperçu, remplacement, suppression d'un brouillon avec fenêtre annulable de deux secondes (ADR-005 F9).
@@ -180,64 +180,64 @@ Toutes les interfaces sont bilingues (FR/EN) et responsive (CDC-01 IAM-F-23).
 
 Priorités : **P0** indispensable à l'incrément 2A, **P1** souhaitable en 2A, **P2** après 2A, **2B** incrément suivant.
 
-| ID | Exigence | Prio | Critère d'acceptation |
-| --- | --- | --- | --- |
-| CUS-F-01 | Créer un `CUSTOMER` et un dossier `BROUILLON` à la réception d'`IdentityRegistered`. | P0 | Un seul client par `identityId`, même si l'événement est reçu plusieurs fois ; avant traitement, `GET /customers/me` répond « en préparation ». |
-| CUS-F-02 | Tenir à jour la copie de contact (e-mail, téléphone) par événements du cœur 1. | P0 | Après `IdentityContactChanged`, le personnel voit le contact à jour ; le client ne peut pas modifier l'e-mail ici. |
-| CUS-F-03 | Saisie du profil en brouillon avec sauvegarde progressive. | P0 | Les champs du §7.3 sont validés côté serveur ; une modification concurrente produit un 409 (ADR-005 F8). |
-| CUS-F-04 | Catalogue versionné des champs et pièces requis. | P0 | Le dossier est lié à la version publiée au moment de sa création ; le contrôle de complétude utilise cette version jusqu'à la clôture. |
-| CUS-F-05 | Soumission avec contrôle de complétude. | P0 | Dossier complet → `A_VERIFIER` ; incomplet → `INCOMPLET` avec la liste des manques ; après soumission, le contenu est figé. |
-| CUS-F-06 | Dépôt de pièces (JPEG, PNG, PDF) conformément à ADR-004. | P0 | Types vérifiés par signature, taille limitée, nom assaini ; un fichier invalide est refusé avec une erreur normalisée. |
-| CUS-F-07 | Versions de pièces : un remplacement crée une nouvelle version ; l'ancienne reste consultable par le personnel. | P0 | Aucune pièce d'un dossier soumis n'est supprimée ni écrasée. |
-| CUS-F-08 | Lecture de pièces protégée : propriété, permission, `no-store`, jamais d'URL publique ; audit de toute lecture par le personnel. | P0 | Un client ne lit pas la pièce d'un autre ; un agent sans `customer.document.read` est refusé ; chaque lecture produit un événement d'audit. |
-| CUS-F-09 | Suppression logique d'une pièce uniquement dans un dossier `BROUILLON`. | P0 | La suppression d'une pièce d'un dossier soumis est refusée. |
-| CUS-F-10 | Affectation simple d'un dossier à un agent et notes internes. | P0 | L'affectation et chaque note sont horodatées et attribuées ; le client ne voit jamais les notes internes. |
-| CUS-F-11 | Demande de complément structurée (éléments + message). | P0 | Le dossier passe `INCOMPLET` ; le client voit les éléments demandés et le message ; l'historique conserve la demande. |
-| CUS-F-12 | Validation d'un dossier. | P0 | Step-up requis ; état `VALIDE` ; événement `CustomerFileValidated` ; l'historique garde instructeur et horodatage. |
-| CUS-F-13 | Rejet d'un dossier avec motif issu du catalogue versionné et détails au client. | P0 | Step-up requis ; état `REJETE` définitif ; `OTHER` exige une explication ; le code, les libellés FR/EN et les détails utiles sont historisés ; événement `CustomerFileRejected`. |
-| CUS-F-14 | Nouvelle demande après rejet, dossier lié (RP-15). | P0 | Nouveau dossier `BROUILLON` avec `previousFileId` ; profil prérempli ; ancien dossier inchangé ; borne de nouvelles demandes respectée. |
-| CUS-F-15 | Suspension et réactivation d'un client (RP-07). | P0 | Step-up requis ; `CustomerSuspended` publié ; le client reste connecté en lecture ; réactivation restaure l'état précédent. |
-| CUS-F-16 | Clôture d'un client (RP-08) via le port `ClosureEligibility`. | P0 | Refusée si le port signale une obligation ; sinon `CLOTURE` terminal et `CustomerClosed` publié. |
-| CUS-F-17 | Statut global dérivé (RP-09) : dossier `VALIDE` et au moins un lien `ACTIVE`. | P0 | En 2A, un client validé apparaît « validé, sans activation » ; l'autorisation reste évaluée par méthode. |
-| CUS-F-18 | Historique append-only de chaque dossier (`FILE_EVENT`). | P0 | Chaque transition, décision, complément et lecture sensible y figure ; aucune ligne n'est modifiable ni supprimable. |
-| CUS-F-19 | Alerte de doublon d'identité à l'examen. | P1 | Après validation des champs et clés de comparaison, un profil et/ou un numéro de pièce déjà vus déclenche une alerte visible du personnel ; **aucun rejet automatique**. |
-| CUS-F-20 | Consommation d'`IdentityDisabled` pour un `CUSTOMER`. | P1 | Le client passe `SUSPENDU` (motif `IDENTITY_DISABLED`), événement émis. |
-| CUS-F-21 | Émission d'événements via Transactional Outbox et consommation via inbox idempotente (ADR-003). | P0 | Aucun événement perdu en cas de panne du transport ; un événement rejoué n'a aucun nouvel effet. |
-| CUS-F-22 | Notification du client lors des changements d'état du dossier. | P1 | Un e-mail bilingue est envoyé pour complément, validation, rejet (port `Notifier`, adaptateur SMTP, Maildev en développement). Aucune donnée sensible dans le message. |
-| CUS-F-23 | Interface client « Mon dossier » (§4.7). | P0 | Couvre les parcours §4.1 à §4.6 ; les trois états sont distincts ; bilingue ; responsive. |
-| CUS-F-24 | Interface personnel « Dossiers clients » (§4.7). | P0 | Liste, fiche, actions avec step-up ; permissions respectées côté serveur. |
-| CUS-F-25 | Réexamen périodique et alertes d'expiration de pièces. | P2 | Hors 2A ; les dates d'expiration sont déjà stockées. |
-| CUS-F-26 | Demandes d'activation et liens client-partenaire par méthode (RP-06, RP-09). | 2B | Cycle `DEMANDEE → EN_COURS → ACTIVE / REFUSEE / SUSPENDUE` ; activation globale et par méthode distinguées ; dépend du cœur 3. |
-| CUS-F-27 | Administrer des versions de formulaire, de catalogue documentaire et de motifs de rejet. | P0 | `CONFIGURATION_ADMIN` (ou `GLOBAL_SUPER_ADMIN`) crée un brouillon et le publie avec step-up ; une définition publiée est immuable ; un champ utilisé ne peut pas être supprimé physiquement et peut seulement être archivé pour les nouvelles versions. |
-| CUS-F-28 | Conserver la préférence de langue du client pour les communications du dossier. | P0 | `customer-service` reçoit `IdentityRegistered` et `IdentityLocaleChanged` ; les e-mails de statut utilisent la préférence `fr`/`en` courante. |
+| ID       | Exigence                                                                                                                         | Prio | Critère d'acceptation                                                                                                                                                                                                                                   |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CUS-F-01 | Créer un `CUSTOMER` et un dossier `BROUILLON` à la réception d'`IdentityRegistered`.                                             | P0   | Un seul client par `identityId`, même si l'événement est reçu plusieurs fois ; avant traitement, `GET /customers/me` répond « en préparation ».                                                                                                         |
+| CUS-F-02 | Tenir à jour la copie de contact (e-mail, téléphone) par événements du cœur 1.                                                   | P0   | Après `IdentityContactChanged`, le personnel voit le contact à jour ; le client ne peut pas modifier l'e-mail ici.                                                                                                                                      |
+| CUS-F-03 | Saisie du profil en brouillon avec sauvegarde progressive.                                                                       | P0   | Les champs du §7.3 sont validés côté serveur ; une modification concurrente produit un 409 (ADR-005 F8).                                                                                                                                                |
+| CUS-F-04 | Catalogue versionné des champs et pièces requis.                                                                                 | P0   | Le dossier est lié à la version publiée au moment de sa création ; le contrôle de complétude utilise cette version jusqu'à la clôture.                                                                                                                  |
+| CUS-F-05 | Soumission avec contrôle de complétude.                                                                                          | P0   | Dossier complet → `A_VERIFIER` ; incomplet → `INCOMPLET` avec la liste des manques ; après soumission, le contenu est figé.                                                                                                                             |
+| CUS-F-06 | Dépôt de pièces (JPEG, PNG, PDF) conformément à ADR-004.                                                                         | P0   | Types vérifiés par signature, taille limitée, nom assaini ; un fichier invalide est refusé avec une erreur normalisée.                                                                                                                                  |
+| CUS-F-07 | Versions de pièces : un remplacement crée une nouvelle version ; l'ancienne reste consultable par le personnel.                  | P0   | Aucune pièce d'un dossier soumis n'est supprimée ni écrasée.                                                                                                                                                                                            |
+| CUS-F-08 | Lecture de pièces protégée : propriété, permission, `no-store`, jamais d'URL publique ; audit de toute lecture par le personnel. | P0   | Un client ne lit pas la pièce d'un autre ; un agent sans `customer.document.read` est refusé ; chaque lecture produit un événement d'audit.                                                                                                             |
+| CUS-F-09 | Suppression logique d'une pièce uniquement dans un dossier `BROUILLON`.                                                          | P0   | La suppression d'une pièce d'un dossier soumis est refusée.                                                                                                                                                                                             |
+| CUS-F-10 | Affectation simple d'un dossier à un agent et notes internes.                                                                    | P0   | L'affectation et chaque note sont horodatées et attribuées ; le client ne voit jamais les notes internes.                                                                                                                                               |
+| CUS-F-11 | Demande de complément structurée (éléments + message).                                                                           | P0   | Le dossier passe `INCOMPLET` ; le client voit les éléments demandés et le message ; l'historique conserve la demande.                                                                                                                                   |
+| CUS-F-12 | Validation d'un dossier.                                                                                                         | P0   | Step-up requis ; état `VALIDE` ; événement `CustomerFileValidated` ; l'historique garde instructeur et horodatage.                                                                                                                                      |
+| CUS-F-13 | Rejet d'un dossier avec motif issu du catalogue versionné et détails au client.                                                  | P0   | Step-up requis ; état `REJETE` définitif ; `OTHER` exige une explication ; le code, les libellés FR/EN et les détails utiles sont historisés ; événement `CustomerFileRejected`.                                                                        |
+| CUS-F-14 | Nouvelle demande après rejet, dossier lié (RP-15).                                                                               | P0   | Nouveau dossier `BROUILLON` avec `previousFileId` ; profil prérempli ; ancien dossier inchangé ; borne de nouvelles demandes respectée.                                                                                                                 |
+| CUS-F-15 | Suspension et réactivation d'un client (RP-07).                                                                                  | P0   | Step-up requis ; `CustomerSuspended` publié ; le client reste connecté en lecture ; réactivation restaure l'état précédent.                                                                                                                             |
+| CUS-F-16 | Clôture d'un client (RP-08) via le port `ClosureEligibility`.                                                                    | P0   | Refusée si le port signale une obligation ; sinon `CLOTURE` terminal et `CustomerClosed` publié.                                                                                                                                                        |
+| CUS-F-17 | Statut global dérivé (RP-09) : dossier `VALIDE` et au moins un lien `ACTIVE`.                                                    | P0   | En 2A, un client validé apparaît « validé, sans activation » ; l'autorisation reste évaluée par méthode.                                                                                                                                                |
+| CUS-F-18 | Historique append-only de chaque dossier (`FILE_EVENT`).                                                                         | P0   | Chaque transition, décision, complément et lecture sensible y figure ; aucune ligne n'est modifiable ni supprimable.                                                                                                                                    |
+| CUS-F-19 | Alerte de doublon d'identité à l'examen.                                                                                         | P1   | Après validation des champs et clés de comparaison, un profil et/ou un numéro de pièce déjà vus déclenche une alerte visible du personnel ; **aucun rejet automatique**.                                                                                |
+| CUS-F-20 | Consommation d'`IdentityDisabled` pour un `CUSTOMER`.                                                                            | P1   | Le client passe `SUSPENDU` (motif `IDENTITY_DISABLED`), événement émis.                                                                                                                                                                                 |
+| CUS-F-21 | Émission d'événements via Transactional Outbox et consommation via inbox idempotente (ADR-003).                                  | P0   | Aucun événement perdu en cas de panne du transport ; un événement rejoué n'a aucun nouvel effet.                                                                                                                                                        |
+| CUS-F-22 | Notification du client lors des changements d'état du dossier.                                                                   | P1   | Un e-mail bilingue est envoyé pour complément, validation, rejet (port `Notifier`, adaptateur SMTP, Maildev en développement). Aucune donnée sensible dans le message.                                                                                  |
+| CUS-F-23 | Interface client « Mon dossier » (§4.7).                                                                                         | P0   | Couvre les parcours §4.1 à §4.6 ; les trois états sont distincts ; bilingue ; responsive.                                                                                                                                                               |
+| CUS-F-24 | Interface personnel « Dossiers clients » (§4.7).                                                                                 | P0   | Liste, fiche, actions avec step-up ; permissions respectées côté serveur.                                                                                                                                                                               |
+| CUS-F-25 | Réexamen périodique et alertes d'expiration de pièces.                                                                           | P2   | Hors 2A ; les dates d'expiration sont déjà stockées.                                                                                                                                                                                                    |
+| CUS-F-26 | Demandes d'activation et liens client-partenaire par méthode (RP-06, RP-09).                                                     | 2B   | Cycle `DEMANDEE → EN_COURS → ACTIVE / REFUSEE / SUSPENDUE` ; activation globale et par méthode distinguées ; dépend du cœur 3.                                                                                                                          |
+| CUS-F-27 | Administrer des versions de formulaire, de catalogue documentaire et de motifs de rejet.                                         | P0   | `CONFIGURATION_ADMIN` (ou `GLOBAL_SUPER_ADMIN`) crée un brouillon et le publie avec step-up ; une définition publiée est immuable ; un champ utilisé ne peut pas être supprimé physiquement et peut seulement être archivé pour les nouvelles versions. |
+| CUS-F-28 | Conserver la préférence de langue du client pour les communications du dossier.                                                  | P0   | `customer-service` reçoit `IdentityRegistered` et `IdentityLocaleChanged` ; les e-mails de statut utilisent la préférence `fr`/`en` courante.                                                                                                           |
 
 ## 6. Règles métier
 
 ### 6.1 Règles du référentiel applicables [RÉFÉRENTIEL]
 
-| Règle | Application |
-| --- | --- |
+| Règle | Application                                                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | RP-07 | Un client suspendu ne crée plus d'opération ni de versement ; les opérations en cours sont suivies. Appliquée par les cœurs 5 et 7 à partir de `CustomerSuspended`. |
-| RP-08 | Clôture impossible avec solde non nul, réservation ou opération non terminale (port `ClosureEligibility`). |
-| RP-09 | Statut global dérivé ; autorisation évaluée par méthode. |
-| RP-14 | Événements publiés après persistance (outbox). |
-| RP-15 | Dossier rejeté jamais rouvert ; nouvelle demande = nouveau dossier lié. |
-| RP-17 | Toute action sensible produit un événement d'audit. |
+| RP-08 | Clôture impossible avec solde non nul, réservation ou opération non terminale (port `ClosureEligibility`).                                                          |
+| RP-09 | Statut global dérivé ; autorisation évaluée par méthode.                                                                                                            |
+| RP-14 | Événements publiés après persistance (outbox).                                                                                                                      |
+| RP-15 | Dossier rejeté jamais rouvert ; nouvelle demande = nouveau dossier lié.                                                                                             |
+| RP-17 | Toute action sensible produit un événement d'audit.                                                                                                                 |
 
 ### 6.2 Règles propres au cœur 2 [PROPOSITION]
 
-| Règle | Énoncé |
-| --- | --- |
-| CUS-R-01 | Un `identityId` correspond à un seul `CUSTOMER` ; un `CUSTOMER` a un seul dossier **courant**. |
-| CUS-R-02 | Après soumission, le contenu d'un dossier est figé. Un complément ne modifie que les éléments demandés et crée de nouvelles versions de pièces. |
-| CUS-R-03 | Un dossier `REJETE` ou `CLOTURE` est terminal et n'est jamais modifié. |
-| CUS-R-04 | Une décision (valider, rejeter, suspendre, réactiver, clôturer) exige une preuve de step-up valide et produit une entrée d'historique et un événement. |
+| Règle    | Énoncé                                                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CUS-R-01 | Un `identityId` correspond à un seul `CUSTOMER` ; un `CUSTOMER` a un seul dossier **courant**.                                                                       |
+| CUS-R-02 | Après soumission, le contenu d'un dossier est figé. Un complément ne modifie que les éléments demandés et crée de nouvelles versions de pièces.                      |
+| CUS-R-03 | Un dossier `REJETE` ou `CLOTURE` est terminal et n'est jamais modifié.                                                                                               |
+| CUS-R-04 | Une décision (valider, rejeter, suspendre, réactiver, clôturer) exige une preuve de step-up valide et produit une entrée d'historique et un événement.               |
 | CUS-R-05 | Le client n'accède qu'à son propre dossier ; la propriété est vérifiée à chaque requête sur l'`identityId` du jeton, jamais sur un identifiant fourni par le client. |
-| CUS-R-06 | Les notes internes ne sont jamais exposées au client ; le message de complément et le motif de rejet sont des champs distincts, destinés au client. |
-| CUS-R-07 | Une alerte de doublon informe l'agent ; elle ne bloque ni ne rejette automatiquement. |
-| CUS-R-08 | Réactiver un client restaure exactement l'état qu'il avait avant la suspension ; un client `CLOTURE` ne peut pas être réactivé. |
-| CUS-R-09 | La clôture d'un client ne désactive pas son identité (cœur 1) ; le portail affiche un état clos en lecture seule. |
-| CUS-R-10 | Aucune pièce d'un dossier soumis n'est supprimée physiquement ; la durée de conservation est fixée avec le juridique. |
+| CUS-R-06 | Les notes internes ne sont jamais exposées au client ; le message de complément et le motif de rejet sont des champs distincts, destinés au client.                  |
+| CUS-R-07 | Une alerte de doublon informe l'agent ; elle ne bloque ni ne rejette automatiquement.                                                                                |
+| CUS-R-08 | Réactiver un client restaure exactement l'état qu'il avait avant la suspension ; un client `CLOTURE` ne peut pas être réactivé.                                      |
+| CUS-R-09 | La clôture d'un client ne désactive pas son identité (cœur 1) ; le portail affiche un état clos en lecture seule.                                                    |
+| CUS-R-10 | Aucune pièce d'un dossier soumis n'est supprimée physiquement ; la durée de conservation est fixée avec le juridique.                                                |
 
 ## 7. Modèle conceptuel et états
 
@@ -284,23 +284,23 @@ stateDiagram-v2
 
 **Statut global du client (dérivé, RP-09)**
 
-| Statut global | Condition |
-| --- | --- |
-| `EN_PREPARATION` | Client créé, dossier `BROUILLON`, `INCOMPLET` ou en examen. |
-| `VALIDE_SANS_ACTIVATION` | Dossier `VALIDE`, aucun lien `ACTIVE` (seul cas possible en 2A). |
-| `ACTIF` | Dossier `VALIDE` et au moins un lien `ACTIVE` (2B). |
-| `SUSPENDU` / `CLOTURE` / `REJETE` | Selon le dossier courant. |
+| Statut global                     | Condition                                                        |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `EN_PREPARATION`                  | Client créé, dossier `BROUILLON`, `INCOMPLET` ou en examen.      |
+| `VALIDE_SANS_ACTIVATION`          | Dossier `VALIDE`, aucun lien `ACTIVE` (seul cas possible en 2A). |
+| `ACTIF`                           | Dossier `VALIDE` et au moins un lien `ACTIVE` (2B).              |
+| `SUSPENDU` / `CLOTURE` / `REJETE` | Selon le dossier courant.                                        |
 
 ### 7.3 Profil du client [CATALOGUE INITIAL À VALIDER AVEC LA CONFORMITÉ]
 
-| Champ | Remarque |
-| --- | --- |
-| Nom, prénoms | Proposition initiale ; caractère obligatoire à confirmer. |
-| Date de naissance | Proposition initiale ; âge minimal à fixer avec la conformité, aucune valeur n'est activée par défaut. |
-| Nationalité, pays de résidence | Proposition initiale ; codes pays ISO 3166. |
-| Adresse | Proposition initiale : ligne, ville, région/province et pays ; caractère obligatoire à confirmer. |
-| Pièce d'identité | Type, numéro, pays d'émission et date d'expiration proposés ; caractère obligatoire à confirmer. |
-| Contact et langue | Copies de l'e-mail, du téléphone et de la langue préférée de l'identité ; non modifiables dans le formulaire client. |
+| Champ                          | Remarque                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Nom, prénoms                   | Proposition initiale ; caractère obligatoire à confirmer.                                                            |
+| Date de naissance              | Proposition initiale ; âge minimal à fixer avec la conformité, aucune valeur n'est activée par défaut.               |
+| Nationalité, pays de résidence | Proposition initiale ; codes pays ISO 3166.                                                                          |
+| Adresse                        | Proposition initiale : ligne, ville, région/province et pays ; caractère obligatoire à confirmer.                    |
+| Pièce d'identité               | Type, numéro, pays d'émission et date d'expiration proposés ; caractère obligatoire à confirmer.                     |
+| Contact et langue              | Copies de l'e-mail, du téléphone et de la langue préférée de l'identité ; non modifiables dans le formulaire client. |
 
 Le modèle prend en charge les types de champs `TEXT`, `DATE`, `COUNTRY`, `SINGLE_SELECT`, `MULTI_SELECT`, `BOOLEAN` et `FILE`. Les validations restent typées et bornées ; aucune expression ou règle de code fournie par l'administrateur n'est exécutée. Le catalogue initial est chargé par un seed idempotent avant l'ouverture aux utilisateurs réels ; les champs/pièces obligatoires et l'âge minimal doivent être approuvés par la conformité avant la recette métier et la production.
 
@@ -318,43 +318,43 @@ Le catalogue initial comprend `REQUIRED_DOCUMENT_MISSING`, `DOCUMENT_UNREADABLE`
 
 ### 8.1 Service et stack
 
-| Élément | Choix |
-| --- | --- |
-| Service | `customer-service`, NestJS avec Express, TypeScript strict (comme `auth-service`), service dédié décidé pour le cœur 2A (ADR-001 D9). |
-| Base | PostgreSQL dédiée, Prisma, schéma propre (ADR-001 D4). |
-| Authentification | `@kgpay/auth-guard` : vérification locale des JWT HS256 via le secret partagé runtime ; permissions du §3.2 ; step-up sur les décisions et la publication du catalogue. |
-| Événements | ADR-003 : outbox, livraison HTTP signée en V1, inbox idempotente. |
-| Documents | ADR-004 : port `DocumentStore`, adaptateur fichiers local réservé au développement et aux données synthétiques, hors webroot ; choix de production différé. |
-| Courriels | Port `Notifier` avec adaptateur SMTP ; Maildev en développement ; le cœur 12 pourra reprendre le transport sans modifier le domaine. |
-| Chemin public cible | `/customers/*` (routage d'infrastructure, ADR-002 D5) ; `/internal/*` jamais exposé. |
-| Interfaces | ADR-005 : TanStack Query, `packages/ui`, `customerApi`. |
+| Élément             | Choix                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Service             | `customer-service`, NestJS avec Express, TypeScript strict (comme `auth-service`), service dédié décidé pour le cœur 2A (ADR-001 D9).                                   |
+| Base                | PostgreSQL dédiée, Prisma, schéma propre (ADR-001 D4).                                                                                                                  |
+| Authentification    | `@kgpay/auth-guard` : vérification locale des JWT HS256 via le secret partagé runtime ; permissions du §3.2 ; step-up sur les décisions et la publication du catalogue. |
+| Événements          | ADR-003 : outbox, livraison HTTP signée en V1, inbox idempotente.                                                                                                       |
+| Documents           | ADR-004 : port `DocumentStore`, adaptateur fichiers local réservé au développement et aux données synthétiques, hors webroot ; choix de production différé.             |
+| Courriels           | Port `Notifier` avec adaptateur SMTP ; Maildev en développement ; le cœur 12 pourra reprendre le transport sans modifier le domaine.                                    |
+| Chemin public cible | `/customers/*` (routage d'infrastructure, ADR-002 D5) ; `/internal/*` jamais exposé.                                                                                    |
+| Interfaces          | ADR-005 : TanStack Query, `packages/ui`, `customerApi`.                                                                                                                 |
 
 ### 8.2 API indicative (non contractuelle)
 
-| Groupe | Chemins indicatifs |
-| --- | --- |
-| Client | `GET /customers/me`, `GET/PUT /customers/me/file/profile`, `GET /customers/me/file`, `POST /customers/me/file/documents` (multipart), `GET /customers/me/file/documents/{id}/content`, `DELETE /customers/me/file/documents/{id}` (brouillon), `POST /customers/me/file/submit`, `GET /customers/me/file/timeline`, `POST /customers/me/file/reapply` |
-| Personnel | `GET /customers/files`, `GET /customers/files/{id}`, `POST /customers/files/{id}/assign`, `.../comments`, `.../request-complement`, `.../validate`, `.../reject`, `GET /customers/files/{id}/documents/{docId}/content` |
-| Cycle de vie | `POST /customers/{id}/suspend`, `.../reactivate`, `.../close` |
-| Catalogue (staff) | Lecture, édition de brouillon et publication step-up de versions de formulaires, exigences documentaires et motifs de rejet. |
-| Interne | `POST /internal/events` (ADR-003) |
-| Exploitation | `GET /health`, `GET /docs-json` (hors production) |
+| Groupe            | Chemins indicatifs                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client            | `GET /customers/me`, `GET/PUT /customers/me/file/profile`, `GET /customers/me/file`, `POST /customers/me/file/documents` (multipart), `GET /customers/me/file/documents/{id}/content`, `DELETE /customers/me/file/documents/{id}` (brouillon), `POST /customers/me/file/submit`, `GET /customers/me/file/timeline`, `POST /customers/me/file/reapply` |
+| Personnel         | `GET /customers/files`, `GET /customers/files/{id}`, `POST /customers/files/{id}/assign`, `.../comments`, `.../request-complement`, `.../validate`, `.../reject`, `GET /customers/files/{id}/documents/{docId}/content`                                                                                                                               |
+| Cycle de vie      | `POST /customers/{id}/suspend`, `.../reactivate`, `.../close`                                                                                                                                                                                                                                                                                         |
+| Catalogue (staff) | Lecture, édition de brouillon et publication step-up de versions de formulaires, exigences documentaires et motifs de rejet.                                                                                                                                                                                                                          |
+| Interne           | `POST /internal/events` (ADR-003)                                                                                                                                                                                                                                                                                                                     |
+| Exploitation      | `GET /health`, `GET /docs-json` (hors production)                                                                                                                                                                                                                                                                                                     |
 
 ### 8.3 Événements
 
 **Publiés**
 
-| Événement | Moment | Consommateurs prévus |
-| --- | --- | --- |
-| `CustomerCreated` | Création du client | 13 Audit |
-| `CustomerFileSubmitted` | Soumission | 10 Opérations, 12 Notifications, 13 Audit |
-| `CustomerFileComplementRequested` | Demande de complément | 12, 13 |
-| `CustomerFileValidated` (nom v0.2 : `CustomerValidated`) | Validation | 1 Identité (information), 5, 9, 12, 13 |
-| `CustomerFileRejected` | Rejet | 12, 13 |
-| `CustomerSuspended` / `CustomerReactivated` | Suspension / réactivation | 5, 7, 9, 12, 13 |
-| `CustomerClosed` | Clôture | 5, 6, 7, 13 |
-| `CustomerDocumentAccessed` | Lecture d'une pièce par le personnel | 13 |
-| `ActivationGranted` (2B) | Activation d'un moyen | 5, 12, 13 |
+| Événement                                                | Moment                               | Consommateurs prévus                      |
+| -------------------------------------------------------- | ------------------------------------ | ----------------------------------------- |
+| `CustomerCreated`                                        | Création du client                   | 13 Audit                                  |
+| `CustomerFileSubmitted`                                  | Soumission                           | 10 Opérations, 12 Notifications, 13 Audit |
+| `CustomerFileComplementRequested`                        | Demande de complément                | 12, 13                                    |
+| `CustomerFileValidated` (nom v0.2 : `CustomerValidated`) | Validation                           | 1 Identité (information), 5, 9, 12, 13    |
+| `CustomerFileRejected`                                   | Rejet                                | 12, 13                                    |
+| `CustomerSuspended` / `CustomerReactivated`              | Suspension / réactivation            | 5, 7, 9, 12, 13                           |
+| `CustomerClosed`                                         | Clôture                              | 5, 6, 7, 13                               |
+| `CustomerDocumentAccessed`                               | Lecture d'une pièce par le personnel | 13                                        |
+| `ActivationGranted` (2B)                                 | Activation d'un moyen                | 5, 12, 13                                 |
 
 **Consommés** : `IdentityRegistered`, `IdentityContactChanged`, `IdentityLocaleChanged` (Δ CDC-01, voir §12), `IdentityDisabled` (CUS-F-20).
 
@@ -362,18 +362,18 @@ Les schémas vivent dans `@kgpay/contracts`.
 
 ### 8.4 Paramètres configurables et défauts proposés
 
-| Paramètre | Défaut | Remarque |
-| --- | --- | --- |
-| Âge minimal | Non défini | N'activer aucune limite avant validation conformité. |
-| Nouvelles demandes après rejet | 3 | Maximum de nouvelles demandes après le dossier initial ; configurable. |
-| Taille / nombre de pièces | 5 Mo par fichier / 10 par dossier | ADR-004 ; configurable. |
-| Téléversements par identité | 20 par heure | ADR-004 ; configurable. |
-| Tentatives de livraison d'événement | 10 | Délai progressif de 1 s à 15 min ; ADR-003. |
-| Tolérance d'horloge des signatures | 5 min | ADR-003 ; configurable. |
-| Sauvegarde du brouillon (délai de différé) | 1 s | Côté interface. |
-| Intervalle de rafraîchissement du statut | 60 s | Côté interface (ADR-005 F12). |
-| Clés PII | Une clé AES et une clé HMAC actives | 32 octets chacune, base64url ; aucune rotation automatique en 2A. |
-| Stockage documentaire local | Répertoire configurable hors webroot | Développement uniquement ; fichiers synthétiques non chiffrés. |
+| Paramètre                                  | Défaut                               | Remarque                                                               |
+| ------------------------------------------ | ------------------------------------ | ---------------------------------------------------------------------- |
+| Âge minimal                                | Non défini                           | N'activer aucune limite avant validation conformité.                   |
+| Nouvelles demandes après rejet             | 3                                    | Maximum de nouvelles demandes après le dossier initial ; configurable. |
+| Taille / nombre de pièces                  | 5 Mo par fichier / 10 par dossier    | ADR-004 ; configurable.                                                |
+| Téléversements par identité                | 20 par heure                         | ADR-004 ; configurable.                                                |
+| Tentatives de livraison d'événement        | 10                                   | Délai progressif de 1 s à 15 min ; ADR-003.                            |
+| Tolérance d'horloge des signatures         | 5 min                                | ADR-003 ; configurable.                                                |
+| Sauvegarde du brouillon (délai de différé) | 1 s                                  | Côté interface.                                                        |
+| Intervalle de rafraîchissement du statut   | 60 s                                 | Côté interface (ADR-005 F12).                                          |
+| Clés PII                                   | Une clé AES et une clé HMAC actives  | 32 octets chacune, base64url ; aucune rotation automatique en 2A.      |
+| Stockage documentaire local                | Répertoire configurable hors webroot | Développement uniquement ; fichiers synthétiques non chiffrés.         |
 
 ### 8.5 Exigences de sécurité et de protection des données
 
@@ -397,14 +397,14 @@ Journaux structurés avec `correlationId`. Métriques minimales : dossiers par �
 
 ### 8.7 Stratégie de tests
 
-| Niveau | À couvrir |
-| --- | --- |
-| Unitaire | Machine d'états (table de transitions autorisées et interdites), contrôle de complétude, statut global dérivé, calcul d'empreinte de doublon, règles RP-15. |
-| Intégration | Persistance Prisma, inbox (rejeu), outbox, versions/immutabilité des catalogues, `DocumentStore` local et versions de pièces, chiffrement/HMAC du profil, port `ClosureEligibility`. |
-| Contrat | `customer-service` consomme un **vrai** `IdentityRegistered` émis par `auth-service` ; ses jetons sont vérifiés localement avec le secret HS256 runtime partagé, sans appel à `auth-service`. |
-| Sécurité | Accès croisé (client A vers dossier ou pièce de B), pièce de type falsifié, fichier trop gros, nom de fichier piégé, décision sans step-up ou avec step-up d'une autre catégorie, lecture de pièce sans permission, injection dans les champs libres. |
-| E2E | Parcours §4.1 à §4.6 dans les deux portails (Playwright, ADR-005 F13). |
-| Recette | `docs/recette/RECETTE-02-cycle-de-vie-client.md`, à produire après validation de ce CDC avec le même gabarit que RECETTE-01. |
+| Niveau      | À couvrir                                                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unitaire    | Machine d'états (table de transitions autorisées et interdites), contrôle de complétude, statut global dérivé, calcul d'empreinte de doublon, règles RP-15.                                                                                           |
+| Intégration | Persistance Prisma, inbox (rejeu), outbox, versions/immutabilité des catalogues, `DocumentStore` local et versions de pièces, chiffrement/HMAC du profil, port `ClosureEligibility`.                                                                  |
+| Contrat     | `customer-service` consomme un **vrai** `IdentityRegistered` émis par `auth-service` ; ses jetons sont vérifiés localement avec le secret HS256 runtime partagé, sans appel à `auth-service`.                                                         |
+| Sécurité    | Accès croisé (client A vers dossier ou pièce de B), pièce de type falsifié, fichier trop gros, nom de fichier piégé, décision sans step-up ou avec step-up d'une autre catégorie, lecture de pièce sans permission, injection dans les champs libres. |
+| E2E         | Parcours §4.1 à §4.6 dans les deux portails (Playwright, ADR-005 F13).                                                                                                                                                                                |
+| Recette     | `docs/recette/RECETTE-02-cycle-de-vie-client.md`, à produire après validation de ce CDC avec le même gabarit que RECETTE-01.                                                                                                                          |
 
 ### 8.8 Exigences frontend
 
@@ -433,20 +433,20 @@ Journaux structurés avec `correlationId`. Métriques minimales : dossiers par �
 
 ## 10. Décisions clôturées et prérequis différés
 
-| Sujet | Décision ou prérequis | État |
-| --- | --- | --- |
+| Sujet                                                          | Décision ou prérequis                                                                                                                                                                                         | État                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Catalogue initial : champs, pièces obligatoires et âge minimal | Aucun âge ni champ obligatoire n'est activé par défaut. La conformité approuve le catalogue initial avant recette métier et ouverture aux utilisateurs réels ; le socle versionné peut être implémenté avant. | [POINT OUVERT — gate recette/prod] |
-| Courriels de statut | Port `Notifier` et adaptateur SMTP/Maildev en 2A ; le cœur 12 pourra reprendre le transport sans modifier le domaine. | [DÉCISION] |
-| Clôture avant les cœurs financiers | Adaptateur 2A temporaire « aucune obligation » uniquement tant qu'aucun domaine financier ne peut porter d'obligation ; branchement et test de contrat bloquants avant l'arrivée de ces domaines. | [DÉCISION + gate futur] |
-| Comptes bancaires bénéficiaires | Propriété fonctionnelle du cœur 7 ; décision détaillée au CDC-07. | [DÉCISION] |
-| Seconde validation des dossiers sensibles | Non incluse en 2A ; à traiter avec les niveaux de risque du cœur 9. | [DÉCISION / différé] |
-| Identité après clôture | L'identité reste active ; le portail dossier devient en lecture seule. | [DÉCISION] |
-| Durées de conservation et purge | À fixer avec le juridique avant traitement de documents réels et production ; aucune purge automatique en 2A. | [POINT OUVERT — gate prod] |
-| Support en cas de perte d'accès à l'e-mail | À définir avant production, en cohérence avec CDC-01 ; pas de récupération par téléphone. | [POINT OUVERT — gate prod] |
-| Nouvelle demande après rejet | Le profil est prérempli ; les pièces sont redéposées. Maximum de 3 nouvelles demandes après le dossier initial, configurable. | [DÉCISION] |
-| Affectation des dossiers | Affectation manuelle en 2A ; pas d'affectation automatique. | [DÉCISION] |
-| Documents en production | Stockage, limites PlanetHoster, antivirus, chiffrement et sauvegardes restent à étudier/valider ; le stockage local non chiffré est réservé au développement avec données synthétiques. | [POINT OUVERT — gate prod] |
-| Clés de chiffrement/HMAC du profil | Une clé active de chaque type en 2A, 32 octets chacune, générées par la commande documentée ; pas de rotation. Toute rotation ultérieure nécessite une migration planifiée. | [DÉCISION] |
+| Courriels de statut                                            | Port `Notifier` et adaptateur SMTP/Maildev en 2A ; le cœur 12 pourra reprendre le transport sans modifier le domaine.                                                                                         | [DÉCISION]                         |
+| Clôture avant les cœurs financiers                             | Adaptateur 2A temporaire « aucune obligation » uniquement tant qu'aucun domaine financier ne peut porter d'obligation ; branchement et test de contrat bloquants avant l'arrivée de ces domaines.             | [DÉCISION + gate futur]            |
+| Comptes bancaires bénéficiaires                                | Propriété fonctionnelle du cœur 7 ; décision détaillée au CDC-07.                                                                                                                                             | [DÉCISION]                         |
+| Seconde validation des dossiers sensibles                      | Non incluse en 2A ; à traiter avec les niveaux de risque du cœur 9.                                                                                                                                           | [DÉCISION / différé]               |
+| Identité après clôture                                         | L'identité reste active ; le portail dossier devient en lecture seule.                                                                                                                                        | [DÉCISION]                         |
+| Durées de conservation et purge                                | À fixer avec le juridique avant traitement de documents réels et production ; aucune purge automatique en 2A.                                                                                                 | [POINT OUVERT — gate prod]         |
+| Support en cas de perte d'accès à l'e-mail                     | À définir avant production, en cohérence avec CDC-01 ; pas de récupération par téléphone.                                                                                                                     | [POINT OUVERT — gate prod]         |
+| Nouvelle demande après rejet                                   | Le profil est prérempli ; les pièces sont redéposées. Maximum de 3 nouvelles demandes après le dossier initial, configurable.                                                                                 | [DÉCISION]                         |
+| Affectation des dossiers                                       | Affectation manuelle en 2A ; pas d'affectation automatique.                                                                                                                                                   | [DÉCISION]                         |
+| Documents en production                                        | Stockage, limites PlanetHoster, antivirus, chiffrement et sauvegardes restent à étudier/valider ; le stockage local non chiffré est réservé au développement avec données synthétiques.                       | [POINT OUVERT — gate prod]         |
+| Clés de chiffrement/HMAC du profil                             | Une clé active de chaque type en 2A, 32 octets chacune, générées par la commande documentée ; pas de rotation. Toute rotation ultérieure nécessite une migration planifiée.                                   | [DÉCISION]                         |
 
 ## 11. Critères de recette globaux
 
@@ -470,18 +470,27 @@ L'incrément 2A est recevable lorsque :
 
 ### 12.1 Delta par rapport au cœur 1
 
-| Élément modifié ou complété | Cœur 1 / document | Modification |
-| --- | --- | --- |
-| Événement `IdentityRegistered` | CDC-01 §8.3 | Le payload doit porter `identityId`, `subjectType`, e-mail, téléphone de contact et langue préférée ; chaque donnée personnelle est justifiée dans le schéma (ADR-003 §4). |
-| Nouvel événement `IdentityContactChanged` | CDC-01 §8.3 | Publié lors d'un changement d'e-mail ou de téléphone, pour tenir à jour la copie du cœur 2. |
-| Nouvel événement `IdentityLocaleChanged` | CDC-01 §8.3 | Publié lors d'un changement de langue préférée ; `preferredLocale` est persistée dans `auth-service` et copiée dans `customer-service`. |
-| Catalogue de permissions | CDC-01 §8.2, §8.11 | Ajout des permissions `customer.*` ; elles sont sélectionnables dans les rôles personnalisés (la limite « aucun droit sélectionnable » est levée). |
-| Actions sensibles | CDC-01 §8.6 | Ajout de la catégorie de step-up `customer-decision` (valider, rejeter, suspendre, réactiver, clôturer). |
-| IAM-F-24 | CDC-01 §5 | Devient implémentable : le portail client affiche le statut du dossier fourni par `customer-service`. |
-| IAM-F-25 | CDC-01 §5, §10 point 9 | Premier usage réel : suppression d'une pièce en brouillon, fenêtre de deux secondes (ADR-005 F9). |
-| Absence de `GET /auth/me` | CDC-01 §8.11 | À traiter : l'e-mail courant doit être affichable dans « Mon dossier » ; soit ajout de `GET /auth/me`, soit usage de la copie de contact du cœur 2. **Recommandation** : copie de contact, sans nouvel endpoint. |
-| Chaînage du transport | CDC-01 §8.1 | Le relay local journalisant devient l'adaptateur de développement ; ajout de `HttpSignedTransport` (ADR-003). |
-| `lockedUntil` non exposé | CDC-01 §8.11 | Hors cœur 2 ; reste une limite du cœur 1, à traiter si l'administration l'exige. |
+| Élément modifié ou complété               | Cœur 1 / document      | Modification                                                                                                                                                                                                     |
+| ----------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Événement `IdentityRegistered`            | CDC-01 §8.3            | Le payload doit porter `identityId`, `subjectType`, e-mail, téléphone de contact et langue préférée ; chaque donnée personnelle est justifiée dans le schéma (ADR-003 §4).                                       |
+| Nouvel événement `IdentityContactChanged` | CDC-01 §8.3            | Publié lors d'un changement d'e-mail ou de téléphone, pour tenir à jour la copie du cœur 2.                                                                                                                      |
+| Nouvel événement `IdentityLocaleChanged`  | CDC-01 §8.3            | Publié lors d'un changement de langue préférée ; `preferredLocale` est persistée dans `auth-service` et copiée dans `customer-service`.                                                                          |
+| Catalogue de permissions                  | CDC-01 §8.2, §8.11     | Ajout des permissions `customer.*` ; elles sont sélectionnables dans les rôles personnalisés (la limite « aucun droit sélectionnable » est levée).                                                               |
+| Actions sensibles                         | CDC-01 §8.6            | Ajout de la catégorie de step-up `customer-decision` (valider, rejeter, suspendre, réactiver, clôturer).                                                                                                         |
+| IAM-F-24                                  | CDC-01 §5              | Devient implémentable : le portail client affiche le statut du dossier fourni par `customer-service`.                                                                                                            |
+| IAM-F-25                                  | CDC-01 §5, §10 point 9 | Premier usage réel : suppression d'une pièce en brouillon, fenêtre de deux secondes (ADR-005 F9).                                                                                                                |
+| Absence de `GET /auth/me`                 | CDC-01 §8.11           | À traiter : l'e-mail courant doit être affichable dans « Mon dossier » ; soit ajout de `GET /auth/me`, soit usage de la copie de contact du cœur 2. **Recommandation** : copie de contact, sans nouvel endpoint. |
+| Chaînage du transport                     | CDC-01 §8.1            | Le relay local journalisant devient l'adaptateur de développement ; ajout de `HttpSignedTransport` (ADR-003).                                                                                                    |
+| `lockedUntil` non exposé                  | CDC-01 §8.11           | Hors cœur 2 ; reste une limite du cœur 1, à traiter si l'administration l'exige.                                                                                                                                 |
+
+**État technique au 30 novembre 2026 :** `customer-service` possède la base dédiée,
+la validation de configuration, le health check, la réception HMAC et l'inbox
+idempotente. `IdentityRegistered` crée un client et un dossier `BROUILLON` sans
+catalogue attaché tant qu'aucune version n'est publiée. `auth-service` persiste
+`preferredLocale` et ajoute le contact et la langue au payload de cet événement.
+Le relais HTTP sortant, les événements de changement de contact/langue et les
+rejouages opérateur restent à réaliser ; cette tranche ne vaut pas livraison de
+bout en bout ni recette du CDC-02.
 
 ### 12.2 Écarts à reporter dans le référentiel (v0.4)
 
@@ -493,32 +502,32 @@ L'incrément 2A est recevable lorsque :
 
 ### 12.3 Impacts sur les cœurs suivants
 
-| Cœur | Impact |
-| --- | --- |
-| 3 Référentiel partenaires | Fournit le catalogue partenaires/méthodes nécessaire à l'incrément 2B. |
-| 5 Orchestration | Consomme `CustomerFileValidated`, `CustomerSuspended`, `CustomerClosed` ; refuse toute opération d'un client suspendu ou clos (RP-07). |
-| 6 Comptes | Implémente `ClosureEligibility` (RP-08) ; consomme `CustomerClosed`. |
-| 7 Versements | Consomme `CustomerSuspended` ; héberge les bénéficiaires bancaires (recommandation). |
-| 9 Risque | Consomme `CustomerFileValidated` ; prend en charge niveaux de KYC, listes et seconde validation. |
-| 10 Opérations | Reprend l'affectation et les files de travail ; consomme `CustomerFileSubmitted`. |
-| 12 Notifications | Reprend les courriels (port `Notifier`) ; consomme les événements de statut. |
-| 13 Audit | Reçoit `CustomerDocumentAccessed` et les événements de décision. |
+| Cœur                      | Impact                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 3 Référentiel partenaires | Fournit le catalogue partenaires/méthodes nécessaire à l'incrément 2B.                                                                 |
+| 5 Orchestration           | Consomme `CustomerFileValidated`, `CustomerSuspended`, `CustomerClosed` ; refuse toute opération d'un client suspendu ou clos (RP-07). |
+| 6 Comptes                 | Implémente `ClosureEligibility` (RP-08) ; consomme `CustomerClosed`.                                                                   |
+| 7 Versements              | Consomme `CustomerSuspended` ; héberge les bénéficiaires bancaires (recommandation).                                                   |
+| 9 Risque                  | Consomme `CustomerFileValidated` ; prend en charge niveaux de KYC, listes et seconde validation.                                       |
+| 10 Opérations             | Reprend l'affectation et les files de travail ; consomme `CustomerFileSubmitted`.                                                      |
+| 12 Notifications          | Reprend les courriels (port `Notifier`) ; consomme les événements de statut.                                                           |
+| 13 Audit                  | Reçoit `CustomerDocumentAccessed` et les événements de décision.                                                                       |
 
 ### 12.4 Journal des décisions du cœur 2
 
-| Décision | Origine |
-| --- | --- |
-| Service `customer-service` dédié, créé à la validation du CDC | [PROPOSITION] (ADR-001 D9) |
-| Interfaces client et personnel dans le même CDC que le backend | [DÉCISION] (ADR-002 D1) |
-| Objet `CUSTOMER_FILE` pour porter RP-15 | [PROPOSITION] |
-| Incrément 2A (dossier) puis 2B (activation partenaire) | [PROPOSITION] |
-| Catalogues de formulaire, documents et motifs versionnés, administrables en 2A ; champs utilisés archivables, jamais supprimés | [DÉCISION] |
-| Permissions `customer.catalog.*` attribuées à `CONFIGURATION_ADMIN`, publication avec step-up | [DÉCISION] |
-| Step-up sur les décisions de dossier et la publication des catalogues | [DÉCISION] |
-| Motifs de rejet versionnés et bilingues ; `OTHER` exige un détail | [DÉCISION] |
-| Types de champ bornés (`TEXT`, `DATE`, `COUNTRY`, `SINGLE_SELECT`, `MULTI_SELECT`, `BOOLEAN`, `FILE`) ; validation sans code/regex arbitraire | [DÉCISION] |
-| Comptes bancaires bénéficiaires hors cœur 2 | [PROPOSITION] |
-| Langue préférée persistée dans l'identité et utilisée pour les e-mails de statut | [DÉCISION] |
-| Transport d'événements HTTP signé avec inbox, retries et `DEAD` | ADR-003 [DÉCISION] |
-| Stockage local non chiffré pour données synthétiques seulement ; protections et hébergement de production différés | ADR-004 [DÉCISION + gates] |
-| Interfaces client et personnel et éditeur de catalogue en 2A | [DÉCISION] (ADR-005) |
+| Décision                                                                                                                                      | Origine                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Service `customer-service` dédié, créé à la validation du CDC                                                                                 | [PROPOSITION] (ADR-001 D9) |
+| Interfaces client et personnel dans le même CDC que le backend                                                                                | [DÉCISION] (ADR-002 D1)    |
+| Objet `CUSTOMER_FILE` pour porter RP-15                                                                                                       | [PROPOSITION]              |
+| Incrément 2A (dossier) puis 2B (activation partenaire)                                                                                        | [PROPOSITION]              |
+| Catalogues de formulaire, documents et motifs versionnés, administrables en 2A ; champs utilisés archivables, jamais supprimés                | [DÉCISION]                 |
+| Permissions `customer.catalog.*` attribuées à `CONFIGURATION_ADMIN`, publication avec step-up                                                 | [DÉCISION]                 |
+| Step-up sur les décisions de dossier et la publication des catalogues                                                                         | [DÉCISION]                 |
+| Motifs de rejet versionnés et bilingues ; `OTHER` exige un détail                                                                             | [DÉCISION]                 |
+| Types de champ bornés (`TEXT`, `DATE`, `COUNTRY`, `SINGLE_SELECT`, `MULTI_SELECT`, `BOOLEAN`, `FILE`) ; validation sans code/regex arbitraire | [DÉCISION]                 |
+| Comptes bancaires bénéficiaires hors cœur 2                                                                                                   | [PROPOSITION]              |
+| Langue préférée persistée dans l'identité et utilisée pour les e-mails de statut                                                              | [DÉCISION]                 |
+| Transport d'événements HTTP signé avec inbox, retries et `DEAD`                                                                               | ADR-003 [DÉCISION]         |
+| Stockage local non chiffré pour données synthétiques seulement ; protections et hébergement de production différés                            | ADR-004 [DÉCISION + gates] |
+| Interfaces client et personnel et éditeur de catalogue en 2A                                                                                  | [DÉCISION] (ADR-005)       |

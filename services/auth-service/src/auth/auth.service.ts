@@ -115,6 +115,7 @@ export class AuthService {
           email,
           emailNormalized: email,
           phone: normalizePhone(input.phone),
+          preferredLocale: locale,
           passwordHash,
           passwordChangedAt: new Date(),
           status: IdentityStatus.PENDING_VERIFICATION,
@@ -199,7 +200,13 @@ export class AuthService {
       `;
       const identity = await transaction.identity.findUniqueOrThrow({
         where: { id: consumed.identityId },
-        select: { subjectType: true, status: true },
+        select: {
+          subjectType: true,
+          status: true,
+          email: true,
+          phone: true,
+          preferredLocale: true,
+        },
       });
       if (identity.status !== IdentityStatus.PENDING_VERIFICATION) {
         throw new BadRequestException('The identity cannot be activated.');
@@ -225,12 +232,21 @@ export class AuthService {
             identity.subjectType === 'CUSTOMER'
               ? 'IdentityRegistered'
               : 'IdentityActivated',
-          payload: {
-            eventId: randomUUID(),
-            identityId: consumed.identityId,
-            subjectType: identity.subjectType,
-            occurredAt: now.toISOString(),
-          },
+          payload:
+            identity.subjectType === 'CUSTOMER'
+              ? {
+                  identityId: consumed.identityId,
+                  subjectType: identity.subjectType,
+                  email: identity.email,
+                  phone: identity.phone,
+                  preferredLocale: identity.preferredLocale,
+                }
+              : {
+                  eventId: randomUUID(),
+                  identityId: consumed.identityId,
+                  subjectType: identity.subjectType,
+                  occurredAt: now.toISOString(),
+                },
           occurredAt: now,
         },
       });

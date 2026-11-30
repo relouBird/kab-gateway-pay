@@ -1,0 +1,210 @@
+{
+  "info": {
+    "name": "KG Pay — customer-service",
+    "description": "Collection locale de développement pour customer-service.\n\nConfigurez un environnement Postman local non partagé avec baseUrl=http://localhost:3001 et eventHmacSecret égal à EVENT_HMAC_SECRET__CUSTOMER_SERVICE dans votre .env local. Ne partagez jamais cette clé.\n\nLa collection teste le health check puis l'ingestion HMAC d'un IdentityRegistered synthétique. Le second envoi rejoue le même eventId et doit répondre duplicate. Pour tester une nouvelle identité, changez eventId et identityId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('health check returns 200 and ok', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Identity events",
+      "item": [
+        {
+          "name": "POST /internal/events — IdentityRegistered",
+          "description": "Envoie un événement synthétique signé. Les variables timestamp, occurredAt et signature sont calculées avant chaque requête.",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timestamp = Math.floor(Date.now() / 1000).toString();",
+                  "pm.variables.set('timestamp', timestamp);",
+                  "pm.variables.set('occurredAt', new Date().toISOString());",
+                  "const secret = pm.variables.get('eventHmacSecret');",
+                  "if (typeof secret !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(secret)) {",
+                  "  throw new Error('Configurez eventHmacSecret (clé base64url de 32 octets) dans un environnement local Postman.');",
+                  "}",
+                  "const rawBody = pm.variables.replaceIn(pm.request.body.raw || '');",
+                  "let base64Key = secret.replace(/-/g, '+').replace(/_/g, '/');",
+                  "base64Key += '='.repeat((4 - (base64Key.length % 4)) % 4);",
+                  "const key = CryptoJS.enc.Base64.parse(base64Key);",
+                  "if (key.sigBytes !== 32) throw new Error('eventHmacSecret doit représenter exactement 32 octets.');",
+                  "const digest = CryptoJS.HmacSHA256(timestamp + '.' + rawBody, key).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('signature', 'sha256=' + digest);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('event is acknowledged', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.be.oneOf(['processed', 'duplicate']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Timestamp",
+                "value": "{{timestamp}}",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Signature",
+                "value": "{{signature}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"type\": \"IdentityRegistered\",\n  \"version\": 1,\n  \"occurredAt\": \"{{occurredAt}}\",\n  \"producer\": \"auth-service\",\n  \"aggregateType\": \"Identity\",\n  \"aggregateId\": \"{{identityId}}\",\n  \"sequence\": 1,\n  \"correlationId\": \"postman-customer-registration\",\n  \"payload\": {\n    \"identityId\": \"{{identityId}}\",\n    \"subjectType\": \"CUSTOMER\",\n    \"email\": \"postman-customer@example.test\",\n    \"phone\": \"+237600000001\",\n    \"preferredLocale\": \"fr\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/internal/events",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /internal/events — replay same eventId",
+          "description": "Répète le même événement synthétique pour vérifier que l'inbox ne le traite pas deux fois. Attendu : status=duplicate.",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timestamp = Math.floor(Date.now() / 1000).toString();",
+                  "pm.variables.set('timestamp', timestamp);",
+                  "pm.variables.set('occurredAt', new Date().toISOString());",
+                  "const secret = pm.variables.get('eventHmacSecret');",
+                  "if (typeof secret !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(secret)) {",
+                  "  throw new Error('Configurez eventHmacSecret (clé base64url de 32 octets) dans un environnement local Postman.');",
+                  "}",
+                  "const rawBody = pm.variables.replaceIn(pm.request.body.raw || '');",
+                  "let base64Key = secret.replace(/-/g, '+').replace(/_/g, '/');",
+                  "base64Key += '='.repeat((4 - (base64Key.length % 4)) % 4);",
+                  "const key = CryptoJS.enc.Base64.parse(base64Key);",
+                  "if (key.sigBytes !== 32) throw new Error('eventHmacSecret doit représenter exactement 32 octets.');",
+                  "const digest = CryptoJS.HmacSHA256(timestamp + '.' + rawBody, key).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('signature', 'sha256=' + digest);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('replayed event is not processed again', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('duplicate');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Timestamp",
+                "value": "{{timestamp}}",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Signature",
+                "value": "{{signature}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"type\": \"IdentityRegistered\",\n  \"version\": 1,\n  \"occurredAt\": \"{{occurredAt}}\",\n  \"producer\": \"auth-service\",\n  \"aggregateType\": \"Identity\",\n  \"aggregateId\": \"{{identityId}}\",\n  \"sequence\": 1,\n  \"correlationId\": \"postman-customer-registration\",\n  \"payload\": {\n    \"identityId\": \"{{identityId}}\",\n    \"subjectType\": \"CUSTOMER\",\n    \"email\": \"postman-customer@example.test\",\n    \"phone\": \"+237600000001\",\n    \"preferredLocale\": \"fr\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/internal/events",
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "018bcfe5-6800-7000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "identityId",
+      "value": "018bcfe5-6800-7000-8000-000000000002",
+      "type": "string"
+    }
+  ]
+}

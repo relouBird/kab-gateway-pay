@@ -9,11 +9,11 @@
 - Travailler progressivement, cœur par cœur. Le cœur 1 (`auth-service`, `CDC-01`) est clôturé ; le prochain cœur à implémenter est **Cœur 2 — Cycle de vie client** (`customer-service`, `CDC-02`).
 - Lire le README développeur à la racine, puis les documents requis ci-dessous avant toute tâche. Respecter les consignes plus spécifiques éventuellement présentes dans des `AGENTS.md` imbriqués.
 
-## 2. État réel du projet au 29 novembre 2026
+## 2. État réel du projet au 30 novembre 2026
 
 - Le dépôt Git local, le remote `origin` et le workspace pnpm/Turborepo sont initialisés ; `main` est la branche principale, `dev` la branche d'intégration, et les branches de travail partent de `dev`.
-- Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet. `services/auth-service` et les deux portails existent ; ne pas prétendre avoir exécuté cette recette pendant une tâche ultérieure. Le delta `preferredLocale` et les événements de synchronisation nécessaires au cœur 2 restent à implémenter dans le cadre du raccordement CDC-02.
-- Le CDC-02 v0.2 est cadré pour l'implémentation backend 2A. `customer-service` n'existe pas encore ; les prérequis du catalogue initial restent une gate de recette métier, et les protections de documents réels restent une gate de production.
+- Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet. `services/auth-service` et les deux portails existent ; ne pas prétendre avoir exécuté cette recette pendant une tâche ultérieure. `preferredLocale` est persistée et `IdentityRegistered` transporte maintenant le contact et la préférence de langue ; le relais HTTP sortant et les événements de changements de contact/langue restent à implémenter.
+- Le CDC-02 v0.2 est cadré pour l'implémentation backend 2A. `customer-service` commence son socle technique ; les prérequis du catalogue initial restent une gate de recette métier, et les protections de documents réels restent une gate de production.
 - Des workflows de déploiement PlanetHoster sont présents ; leur présence ne prouve pas la recette de l'hébergement ni l'approbation des protections de production du CDC-02.
 - Un OTP par e-mail après le mot de passe reste le mécanisme CDC-01 confirmé pour `CUSTOMER` et `STAFF` à chaque nouvelle connexion. La disponibilité/sécurité de la boîte e-mail est un risque résiduel ; les points ouverts conservés n'annulent pas la clôture du CDC-01.
 - `nexus-gate-web` est la seule référence frontend/auth fournie. C'est un projet distinct avec son propre contexte : ses appels, rôles, parcours d'équipe/`CREATOR` et choix de sécurité ne sont pas les contrats de KG Pay.

@@ -1,0 +1,68 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  engineType   = "client"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PreferredLocale {
+  fr
+  en
+}
+
+enum CustomerFileStatus {
+  BROUILLON
+  SOUMIS
+  A_VERIFIER
+  INCOMPLET
+  VALIDE
+  REJETE
+  SUSPENDU
+  CLOTURE
+}
+
+model Customer {
+  id                   String          @id @db.Uuid
+  identityId           String          @unique @db.Uuid
+  contactCiphertext    String
+  contactIv            String
+  contactAuthTag       String
+  emailSearchHash      String
+  preferredLocale      PreferredLocale
+  lastIdentitySequence Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  files                CustomerFile[]
+
+  @@index([emailSearchHash])
+}
+
+model CustomerFile {
+  id               String             @id @db.Uuid
+  customerId       String             @db.Uuid
+  status           CustomerFileStatus @default(BROUILLON)
+  catalogVersionId String?            @db.Uuid
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  customer         Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, status])
+}
+
+model InboxEvent {
+  eventId       String    @id @db.Uuid
+  eventType     String
+  producer      String
+  aggregateId   String    @db.Uuid
+  sequence      Int
+  correlationId String
+  receivedAt    DateTime  @default(now())
+  processedAt   DateTime?
+
+  @@index([aggregateId, sequence])
+  @@index([processedAt, receivedAt])
+}

@@ -43,6 +43,8 @@ export type SubjectType = (typeof SUBJECT_TYPES)[number];
 
 export const AUTH_EVENT_NAMES = [
   "IdentityRegistered",
+  "IdentityContactChanged",
+  "IdentityLocaleChanged",
   "IdentityActivated",
   "IdentityInvited",
   "IdentitySuspended",
@@ -59,10 +61,22 @@ export type AuthEventName = (typeof AUTH_EVENT_NAMES)[number];
 
 export interface AuthEventPayloadMap {
   IdentityRegistered: {
-    eventId: string;
     identityId: string;
     subjectType: "CUSTOMER";
-    occurredAt: string;
+    email: string;
+    phone: string;
+    preferredLocale: "fr" | "en";
+  };
+  IdentityContactChanged: {
+    identityId: string;
+    subjectType: "CUSTOMER";
+    email?: string;
+    phone?: string;
+  };
+  IdentityLocaleChanged: {
+    identityId: string;
+    subjectType: "CUSTOMER";
+    preferredLocale: "fr" | "en";
   };
   IdentityActivated: {
     eventId: string;

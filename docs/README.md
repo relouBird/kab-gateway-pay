@@ -8,22 +8,22 @@ Plateforme d'agrégation et d'orchestration de paiements : elle centralise plusi
 
 ## 1. État d'avancement
 
-| Cœur | Intitulé                            | Service                | CDC                                                                             | Code                                                                                      |
-| ---- | ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Implémenté ; delta de langue/événements à réaliser pour le raccordement CDC-02 |
-| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`) | À créer ; catalogue conformité et protections documents réels restent des gates |
-| 3    | Référentiel partenaires et méthodes | `partner-service`      | À faire                                                                         | —                                                                                         |
-| 4    | Configuration des intégrations      | `partner-service`      | À faire                                                                         | —                                                                                         |
-| 5    | Orchestration des paiements         | `payment-service`      | À faire                                                                         | —                                                                                         |
-| 6    | Comptes et comptabilité interne     | `ledger-service`       | À faire                                                                         | —                                                                                         |
-| 7    | Versements                          | `payout-service`       | À faire                                                                         | —                                                                                         |
-| 8    | Tarification                        | `ledger-service`       | À faire                                                                         | —                                                                                         |
-| 9    | Risque et conformité                | `risk-service`         | À faire                                                                         | —                                                                                         |
-| 10   | Opérations internes                 | `ops-service`          | À faire                                                                         | —                                                                                         |
-| 11   | Rapprochement                       | `ops-service`          | À faire                                                                         | —                                                                                         |
-| 12   | Notifications et reporting          | `notification-service` | À faire                                                                         | —                                                                                         |
-| 13   | Audit et traçabilité                | `audit-service`        | À faire                                                                         | —                                                                                         |
-| 14   | Litiges et contestations            | `ops-service`          | À faire                                                                         | —                                                                                         |
+| Cœur | Intitulé                            | Service                | CDC                                                                                            | Code                                                                                          |
+| ---- | ----------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Implémenté ; relais HTTP et événements de changements de contact/langue à raccorder au CDC-02 |
+| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`)                 | Socle technique backend en cours ; relais sortant et parcours métier à faire                  |
+| 3    | Référentiel partenaires et méthodes | `partner-service`      | À faire                                                                                        | —                                                                                             |
+| 4    | Configuration des intégrations      | `partner-service`      | À faire                                                                                        | —                                                                                             |
+| 5    | Orchestration des paiements         | `payment-service`      | À faire                                                                                        | —                                                                                             |
+| 6    | Comptes et comptabilité interne     | `ledger-service`       | À faire                                                                                        | —                                                                                             |
+| 7    | Versements                          | `payout-service`       | À faire                                                                                        | —                                                                                             |
+| 8    | Tarification                        | `ledger-service`       | À faire                                                                                        | —                                                                                             |
+| 9    | Risque et conformité                | `risk-service`         | À faire                                                                                        | —                                                                                             |
+| 10   | Opérations internes                 | `ops-service`          | À faire                                                                                        | —                                                                                             |
+| 11   | Rapprochement                       | `ops-service`          | À faire                                                                                        | —                                                                                             |
+| 12   | Notifications et reporting          | `notification-service` | À faire                                                                                        | —                                                                                             |
+| 13   | Audit et traçabilité                | `audit-service`        | À faire                                                                                        | —                                                                                             |
+| 14   | Litiges et contestations            | `ops-service`          | À faire                                                                                        | —                                                                                             |
 
 Mettre à jour ce tableau à chaque validation de CDC et à chaque livraison de code.
 
@@ -38,7 +38,7 @@ Les documents sont dans `docs/`. En cas de conflit, l'ordre de priorité est le 
 5. Les versions v0.1 et v0.2 : **historique uniquement**, ne pas les utiliser pour décider.
 
 Le dépôt Git local est initialisé à sa racine sur `main`, avec une branche `dev` pour l'intégration et des branches de
-travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents.
+travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents. `customer-service` commence par une base dédiée, un endpoint interne HMAC et une inbox idempotente ; le relais d'événements sortant d'`auth-service` n'est pas encore implémenté.
 
 Le template de dossier est mentionné dans des documents existants, mais aucun fichier de template n'est présent dans `docs/` à la date de cette revue. Ne pas supposer qu'il existe ; le créer ou corriger les références avant de l'utiliser.
 
@@ -150,6 +150,7 @@ pnpm test:e2e:auth-service
 pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
+pnpm build:customer-service
 pnpm dev:customer-portal
 pnpm build:customer-portal
 pnpm lint:customer-portal
@@ -161,9 +162,13 @@ pnpm lint:staff-portal
 pnpm typecheck:staff-portal
 pnpm test:staff-portal
 pnpm start:auth-service
+pnpm start:customer-service
 pnpm db:auth-service:generate
 pnpm db:auth-service:migrate:dev
 pnpm db:auth-service:migrate:deploy
+pnpm db:customer-service:generate
+pnpm db:customer-service:migrate:dev
+pnpm db:customer-service:migrate:deploy
 ```
 
 Les commandes racine fournissent les alias ciblés par workspace, par exemple `build:customer-portal`, `build:staff-portal`, `dev:staff-portal`, `lint:staff-portal`, `typecheck:staff-portal` et `test:staff-portal`, ainsi que les commandes d'`auth-service`. Les scripts `build`, `dev`, `lint`, `typecheck` et `test` restent dans le manifest de chaque workspace car Turbo les appelle directement.
@@ -172,7 +177,7 @@ Pour `auth-service`, fournir une configuration locale puis démarrer avec `pnpm 
 
 Les workflows PlanetHoster et leur configuration sont décrits dans le [README développeur](../README.md#builds-et-déploiements-planethoster). La branche `main` utilise l'environnement GitHub `production`; la branche `test` utilise `test`. Ces environnements ont des secrets de mêmes noms mais des valeurs propres : `KG_PAY_APP_ENV` doit notamment fournir une base de données de test distincte, et les APP_ROOT/racines de portails doivent être séparés. Le workflow ajoute `/test` à la valeur de base de `SERVER_DEPLOY_ROOT` pour isoler clone, releases, dossier temporaire et verrou ; la variable GitHub non secrète `KG_PAY_DEPLOY_TARGET=test` est requise dans l'environnement de test. GitHub reconstruit temporairement `.env` depuis le `KG_PAY_APP_ENV` sélectionné, construit les workspaces et génère un fichier par workspace depuis ce profil; le `.env` source est ensuite supprimé. Seul le fichier filtré d'`auth-service` est transféré séparément vers son APP_ROOT privé, jamais dans l'archive GitHub. Le secret HS256 est fourni dans `JWT_SIGNING_SECRET__AUTH_SERVICE`; aucune clé RSA ni fichier de clé distinct n'est créé sur PH. Avant archivage, `argon2` est compilé depuis ses sources dans une image AlmaLinux 8.10 AMD64 à GLIBC 2.28 avec Node 22.23.5, puis testé par chargement, hachage et vérification dans cette image; aucun compilateur n'est requis sur PH. Les étapes GitHub Actions séparent le transfert vers `incoming/` de l'application de la release sur PH. Les portails sont publiés sous `$SERVER_KGAPPS_ROOT/customer-app/` et `$SERVER_KGAPPS_ROOT/staff-app/` avec des permissions web `755`/`644`; `SERVER_DEPLOY_ROOT/dist/` est supprimé après succès et l'historique demeure dans `local-builds/`. Le clone source reste dans `SERVER_DEPLOY_ROOT/repository/` pour les opérations manuelles et ne reçoit aucun `.env`. À la première initialisation de chaque environnement, le démarrage d'`auth-service` attend les migrations manuelles et le bootstrap du premier super-admin. Les migrations restent manuelles et distinctes du déploiement ; suivre la [procédure dédiée](./deployment/planethoster-manual-migrations.md).
 
-En développement/test, `/docs` expose Swagger UI et `/docs-json` le contrat OpenAPI exploitable par un outil ou un agent. Une collection Postman couvrant les opérations documentées est disponible dans [`services/auth-service/collections/auth-service.postman_collection.json`](../services/auth-service/collections/auth-service.postman_collection.json).
+En développement/test, `auth-service` et `customer-service` exposent Swagger UI sur `/docs` et le contrat OpenAPI sur `/docs-json`; ces routes sont désactivées en production. Les collections Postman sont centralisées dans [`collections/`](../collections/) à la racine du dépôt, avec un fichier par service : [auth-service](../collections/auth-service.postman_collection.json) et [customer-service](../collections/customer-service.postman_collection.json). Toute nouvelle collection de service suit cette convention.
 
 ## 9. Workflow d'un cœur métier
 
