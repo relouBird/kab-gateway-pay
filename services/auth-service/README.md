@@ -40,10 +40,13 @@ Depuis la racine du dépôt, créer le `.env` local à partir du modèle :
 Copy-Item .env.example .env
 ```
 
-Le `.env` racine ignoré par Git est l'unique fichier de configuration à modifier. Renseigner notamment :
+Le `.env` racine ignoré par Git est l'unique fichier de configuration à modifier.
+Le détail de toutes les variables est dans le [guide central de configuration](../../docs/CONFIGURATION-ENVIRONNEMENT.md).
+Renseigner notamment :
 
 - `DATABASE_URL__AUTH_SERVICE` avec l'URL PostgreSQL et les identifiants configurés sur la machine ; encoder les caractères spéciaux du mot de passe selon le format URL.
-- Les paramètres `SMTP_*__AUTH_SERVICE` si Maildev n'écoute pas à l'adresse/au port par défaut du modèle.
+- Les paramètres `GLOBAL__SMTP_*` si Maildev n'écoute pas à l'adresse/au port par défaut du modèle. Ces valeurs sont partagées avec `customer-service`.
+- `GLOBAL__CORS_ORIGINS` avec les origines exactes des portails web, séparées par des virgules.
 - `STAFF_PORTAL_URL__AUTH_SERVICE` est optionnelle : si elle est renseignée, l'e-mail d'invitation inclut un lien vers `/accept-invitation`; sinon, l'e-mail conserve le jeton et le formulaire reste accessible manuellement.
 
 Générer des secrets aléatoires distincts pour la signature JWT et le hachage OTP :
@@ -63,7 +66,7 @@ Le workflow génère le fichier filtré depuis `KG_PAY_APP_ENV` et le transfère
 
 ### Emplacement et cycle de vie des fichiers générés
 
-Le générateur lit `.env` à la racine et filtre les variables avec `services/auth-service/env.schema.json`. Il ne lit pas `.env` directement dans le code métier.
+Le générateur lit `.env` à la racine et filtre les variables avec `services/auth-service/env.schema.json`. Il ne lit pas `.env` directement dans le code métier. Le package `@kgpay/runtime` charge le fichier généré au démarrage et depuis les commandes d'exploitation.
 
 - `.generated/env/auth-service.env` : toutes les variables déclarées pour `auth-service`, y compris `DATABASE_URL` et les secrets nécessaires au service. `build`, `start`, la CLI d'initialisation et les commandes de migration régénèrent le fichier ciblé avant exécution.
 - Un seul fichier par workspace est généré sous `.generated/env/` à la racine et ignoré par Git. Les portails ont leurs propres fichiers, limités à leurs variables `VITE_*` publiques.

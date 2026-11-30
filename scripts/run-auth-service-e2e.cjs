@@ -14,6 +14,23 @@ const serviceEnv = path.join(rootDir, ".generated", "env", "auth-service.env");
 class RunnerError extends Error {}
 
 async function main() {
+  const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+  const runtimeBuild = spawnSync(
+    pnpmCommand,
+    ["--filter", "@kgpay/runtime", "build"],
+    {
+      cwd: rootDir,
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    },
+  );
+  if (runtimeBuild.error) throw runtimeBuild.error;
+  if (runtimeBuild.status !== 0) {
+    throw new RunnerError(
+      `Building @kgpay/runtime failed with exit code ${runtimeBuild.status}.`,
+    );
+  }
+
   const generated = spawnSync(
     process.execPath,
     [
@@ -76,7 +93,6 @@ async function main() {
       JWT_SIGNING_SECRET: randomBytes(48).toString("base64url"),
       KG_PAY_ENV_FILE: serviceEnv,
     };
-    const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
     const migration = spawnSync(
       pnpmCommand,
       [

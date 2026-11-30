@@ -25,18 +25,6 @@ describe('readAuthConfig', () => {
     );
   });
 
-  it('rejects non-HTTPS production origins', () => {
-    const env = validAuthEnvironment();
-    env.NODE_ENV = 'production';
-    env.AUTH_COOKIE_SECURE = 'true';
-    env.IP_HASH_KEY = 'b'.repeat(64);
-    env.AUTH_CORS_ORIGINS = 'http://web.example.com';
-
-    expect(() => readAuthConfig(env)).toThrow(
-      'AUTH_CORS_ORIGINS contains an unsafe origin.',
-    );
-  });
-
   it('allows the staff portal URL to be omitted and validates it when configured', () => {
     const env = validAuthEnvironment();
     expect(readAuthConfig(env).staffPortalUrl).toBeUndefined();

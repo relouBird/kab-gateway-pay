@@ -74,3 +74,12 @@
 - **Validations exécutées :** builds et typechecks de `auth-service` et `customer-service` réussis ; lint des deux services réussi (un avertissement `unicorn(no-useless-fallback-in-spread)` subsiste dans `customer-lifecycle.service.ts`) ; tests `customer-service` : 12 suites, 53 tests réussis ; tests `auth-service` : 13 suites, 39 tests réussis. `git diff --check` ne signale pas d’erreur.
 - **Gates et points ouverts :** les événements sortants de `customer-service` restent persistés sans relais vers les autres cœurs ; les destinataires doivent être définis avant d’inventer leurs URLs. Le catalogue initial reste à faire approuver par la conformité. Les protections de production des documents réels ne sont pas validées et l’upload réel reste désactivé. Aucune migration n’a été appliquée à une base réelle et aucune recette PostgreSQL de bout en bout n’a été exécutée.
 - **Suite attendue :** définir les consommateurs du relais sortant, faire approuver le catalogue initial et valider les protections de production avant toute recette métier ou activation de documents réels. Les chantiers transversaux de mutualisation SMTP/CORS/environnement et de documentation des écarts de protection CDC feront l’objet d’une branche distincte après la PR.
+
+## Complément — Runtime SMTP et environnement partagé
+
+- **Statut :** terminé pour l'intégration technique ; recette d'exploitation en attente.
+- **Changements :** le module de notifications de `customer-service` utilise maintenant le transport SMTP fourni par `@kgpay/runtime`. Les origines CORS et paramètres SMTP sont définis via les clés globales, puis filtrés dans le schéma propre au service. Les validations de configuration restent strictes et les erreurs SMTP sont conservées dans le mécanisme de notification/retry existant.
+- **Chemins concernés :** `services/customer-service/`, `packages/runtime/`, `.env.example`, [guide de configuration](../../CONFIGURATION-ENVIRONNEMENT.md) et [registre de protections](../../SECURITE-RENFORCEMENTS-PAR-CDC.md).
+- **Références :** configuration des notifications du CDC-02 ; ADR-001 D11.
+- **Validations :** tests customer — 10 suites/43 tests ; lint, `tsc --noEmit` et build NestJS réussis. Le lint signale encore l'avertissement `unicorn(no-useless-fallback-in-spread)` dans `customer-lifecycle.service.ts`.
+- **Points ouverts et suite :** aucune livraison SMTP réelle ni recette sur base PostgreSQL n'a été effectuée. Migrer les variables du profil de déploiement, puis valider le fournisseur SMTP, CORS et les migrations en environnement autorisé.

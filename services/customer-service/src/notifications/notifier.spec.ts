@@ -1,16 +1,20 @@
 import { jest as jestApi } from '@jest/globals';
+import type { MailerService } from '@kgpay/runtime';
 import { PrismaService } from '../database/prisma.service';
 import { encryptContact } from '../security/pii-crypto';
 import type { CustomerConfig } from '../config/customer.config';
 import { NotificationDispatcherService } from './notification-dispatcher.service';
-import { createCustomerNotificationTemplate, type Notifier } from './notifier';
+import {
+  createCustomerNotificationTemplate,
+  SmtpCustomerNotifier,
+  type Notifier,
+} from './notifier';
 
 const config = {
   nodeEnv: 'test',
   logLevel: 'error',
   databaseUrl: 'postgresql://localhost/kgpay_customer',
   port: 3001,
-  corsOrigins: [],
   eventHmacSecret: Buffer.alloc(32, 1),
   jwtVerificationSecrets: ['A'.repeat(64)],
   authIssuer: 'https://auth.example.test',
@@ -21,14 +25,32 @@ const config = {
   piiEncryptionKey: Buffer.alloc(32, 2),
   piiHashKey: Buffer.alloc(32, 3),
   eventSignatureToleranceSeconds: 300,
-  smtpHost: '127.0.0.1',
-  smtpPort: 1025,
-  smtpSecure: false,
-  smtpRequireTls: false,
-  smtpFrom: 'no-reply@kgpay.local',
 } as CustomerConfig;
 
 describe('customer status notifications', () => {
+  it('sends through the shared SMTP mailer', async () => {
+    const sendMail = jestApi
+      .fn<MailerService['sendMail']>()
+      .mockResolvedValue(undefined);
+    const notifier = new SmtpCustomerNotifier({
+      from: 'no-reply@kgpay.local',
+      sendMail,
+    });
+
+    await notifier.send({
+      to: 'customer@example.test',
+      locale: 'en',
+      eventName: 'CustomerFileValidated',
+    });
+
+    expect(sendMail).toHaveBeenCalledWith({
+      from: '"KG Pay, Support" <no-reply@kgpay.local>',
+      to: 'customer@example.test',
+      subject: 'Your KG Pay file has been approved',
+      text: 'Your customer file has been approved. Sign in to KG Pay to review its status.',
+    });
+  });
+
   it('renders the state notification in the selected language without case data', () => {
     expect(
       createCustomerNotificationTemplate(

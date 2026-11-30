@@ -5,7 +5,6 @@ export interface CustomerConfig {
   logLevel: 'debug' | 'info' | 'warn' | 'error';
   databaseUrl: string;
   port: number;
-  corsOrigins: readonly string[];
   eventHmacSecret: Buffer;
   jwtVerificationSecrets: readonly string[];
   authIssuer: string;
@@ -16,13 +15,6 @@ export interface CustomerConfig {
   piiEncryptionKey: Buffer;
   piiHashKey: Buffer;
   eventSignatureToleranceSeconds: number;
-  smtpHost: string;
-  smtpPort: number;
-  smtpSecure: boolean;
-  smtpRequireTls: boolean;
-  smtpUser?: string;
-  smtpPassword?: string;
-  smtpFrom: string;
 }
 
 function readInteger(
@@ -115,29 +107,6 @@ function readOptionalBoolean(
   throw new Error(`${name} must be "true" or "false".`);
 }
 
-function readCorsOrigins(env: NodeJS.ProcessEnv): string[] {
-  return (env.CORS_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-    .map((origin) => {
-      let parsed: URL;
-      try {
-        parsed = new URL(origin);
-      } catch {
-        throw new Error('CORS_ORIGINS must contain valid origin URLs.');
-      }
-      if (
-        !['http:', 'https:'].includes(parsed.protocol) ||
-        parsed.origin !== origin ||
-        (env.NODE_ENV === 'production' && parsed.protocol !== 'https:')
-      ) {
-        throw new Error('CORS_ORIGINS contains an unsafe origin.');
-      }
-      return parsed.origin;
-    });
-}
-
 function readJwtSecrets(env: NodeJS.ProcessEnv): string[] {
   const active = env.JWT_SIGNING_SECRET?.trim();
   if (
@@ -212,45 +181,6 @@ export function readCustomerConfig(env: NodeJS.ProcessEnv): CustomerConfig {
       ? 3
       : readInteger(env, 'CUSTOMER_MAX_REAPPLICATIONS', 1, 10);
   const documentStorageDirectory = readDocumentStorageDirectory(env);
-  const smtpHost =
-    env.SMTP_HOST?.trim() || (nodeEnv === 'production' ? '' : '127.0.0.1');
-  const smtpPort =
-    env.SMTP_PORT === undefined || env.SMTP_PORT === ''
-      ? nodeEnv === 'production'
-        ? 465
-        : 1025
-      : readInteger(env, 'SMTP_PORT', 1, 65535);
-  const smtpSecure = readOptionalBoolean(
-    env,
-    'SMTP_SECURE',
-    nodeEnv === 'production',
-  );
-  const smtpRequireTls = readOptionalBoolean(
-    env,
-    'SMTP_REQUIRE_TLS',
-    nodeEnv === 'production',
-  );
-  const smtpUser = env.SMTP_USER?.trim() || undefined;
-  const smtpPassword = env.SMTP_PASSWORD || undefined;
-  const smtpFrom =
-    env.SMTP_FROM?.trim() ||
-    (nodeEnv === 'production' ? '' : 'no-reply@kgpay.local');
-  if (
-    !smtpHost ||
-    !/^[A-Za-z0-9.:-]{1,253}$/.test(smtpHost) ||
-    !smtpFrom ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(smtpFrom)
-  ) {
-    throw new Error('SMTP_HOST and SMTP_FROM must be valid.');
-  }
-  if (Boolean(smtpUser) !== Boolean(smtpPassword)) {
-    throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together.');
-  }
-  if (nodeEnv === 'production' && !smtpSecure && !smtpRequireTls) {
-    throw new Error(
-      'Production SMTP must use implicit TLS or require STARTTLS.',
-    );
-  }
   const syntheticDocumentUploadsEnabled = readOptionalBoolean(
     env,
     'CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED',
@@ -270,7 +200,6 @@ export function readCustomerConfig(env: NodeJS.ProcessEnv): CustomerConfig {
     logLevel,
     databaseUrl: readDatabaseUrl(env.DATABASE_URL),
     port,
-    corsOrigins: readCorsOrigins(env),
     eventHmacSecret,
     jwtVerificationSecrets: readJwtSecrets(env),
     authIssuer,
@@ -281,13 +210,6 @@ export function readCustomerConfig(env: NodeJS.ProcessEnv): CustomerConfig {
     piiEncryptionKey,
     piiHashKey,
     eventSignatureToleranceSeconds,
-    smtpHost,
-    smtpPort,
-    smtpSecure,
-    smtpRequireTls,
-    ...(smtpUser ? { smtpUser } : {}),
-    ...(smtpPassword ? { smtpPassword } : {}),
-    smtpFrom,
   };
 }
 

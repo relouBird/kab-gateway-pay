@@ -1,10 +1,29 @@
 {
   "info": {
     "name": "KG Pay — customer-service",
-    "description": "Collection locale de développement pour customer-service.\n\nConfigurez un environnement Postman local non partagé avec baseUrl=http://localhost:3001 et eventHmacSecret égal à EVENT_HMAC_SECRET__CUSTOMER_SERVICE dans votre .env local. Ne partagez jamais cette clé.\n\nLa collection teste le health check puis l'ingestion HMAC d'un IdentityRegistered synthétique. Le second envoi rejoue le même eventId et doit répondre duplicate. Pour tester une nouvelle identité, changez eventId et identityId.",
+    "description": "Collection de developpement pour les clients, les agents et l administration des catalogues de customer-service.\n\nOpenAPI complet : GET {{baseUrl}}/docs-json ; interface Swagger : {{baseUrl}}/docs (hors production). Cette collection donne des exemples d appels ; elle ne remplace pas le contrat OpenAPI.\n\nDans un environnement Postman local non partage, configurez baseUrl, customerAccessToken, staffAccessToken, configurationAdminAccessToken et stepUpProof. Les tokens peuvent etre obtenus avec la collection auth-service. La cle des evenements doit rester dans une variable privee eventHmacSecret ; aucune cle ni aucun token n est inclus ici.\n\nLe profil et les requirementCode/items dependent du catalogue publie : remplacez les exemples par ses codes reels. Les exemples de catalogue sont synthetiques et ne valent pas approbation conformite. Les uploads sont reserves aux fichiers synthetiques en developpement/test.\n\nLe dossier est cree automatiquement par IdentityRegistered emis par auth-service. Utilisez un access token CUSTOMER correspondant a une identite reellement enregistree pour les requetes du portail. La section Identity events sert seulement a tester la reception et l idempotence.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "API contract",
+      "description": "Contrat OpenAPI des controllers NestJS en execution. C est la reference pour les schemas de requete/reponse.",
+      "item": [
+        {
+          "name": "GET /docs-json - OpenAPI document",
+          "description": "Contrat OpenAPI JSON, disponible hors production.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/docs-json",
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
     {
       "name": "Health",
       "item": [
@@ -188,6 +207,703 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Customer portal",
+      "description": "CUSTOMER. Utilisez le token d une identite reellement creee via auth-service. Le service limite chaque appel au dossier du sujet du token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{customerAccessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "GET /customers/me",
+          "description": "Resume client et statut global. Avant la consommation de l evenement d inscription, le resultat peut etre EN_PREPARATION.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (data.customerId) pm.environment.set('customerId', data.customerId);",
+                  "  if (data.file && data.file.id) pm.environment.set('fileId', data.file.id);",
+                  "  if (data.file && data.file.profileVersion !== undefined) pm.environment.set('profileVersion', String(data.file.profileVersion));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /customers/me/file",
+          "description": "Dossier courant, profil dechiffre pour son proprietaire, documents, champs manquants et catalogue. Les champs du profil dependent du catalogue.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (data.id) pm.environment.set('fileId', data.id);",
+                  "  if (data.customer && data.customer.customerId) pm.environment.set('customerId', data.customer.customerId);",
+                  "  if (data.profileVersion !== undefined) pm.environment.set('profileVersion', String(data.profileVersion));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /customers/me/file/profile",
+          "description": "Profil courant et profileVersion, a relire avant une mise a jour optimiste.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/profile",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (data.profileVersion !== undefined) pm.environment.set('profileVersion', String(data.profileVersion));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /customers/me/file/profile",
+          "description": "Sauvegarde progressive. Remplacez FIELD_CODE_FROM_PUBLISHED_CATALOG par un code actif du catalogue. expectedVersion doit etre profileVersion a jour.",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/profile",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{profileVersion}},\n  \"values\": {\n    \"FIELD_CODE_FROM_PUBLISHED_CATALOG\": \"Synthetic example value\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/me/file/submit",
+          "description": "Soumet un dossier BROUILLON ou INCOMPLET. Le service verifie la completude et renvoie A_VERIFIER ou INCOMPLET avec missingItems.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/submit",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/me/file/timeline",
+          "description": "Historique visible par le client ; les notes internes du personnel n y apparaissent pas.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/timeline",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/me/file/reapply",
+          "description": "Apres un rejet definitif, cree un nouveau dossier lie a l ancien. Le profil actif est pre-rempli ; les pieces sont a redeposer.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/reapply",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/me/file/documents - upload multipart",
+          "description": "Upload d un fichier synthetique uniquement en developpement/test. Maximum 5 Mio par fichier ; requirementCode doit correspondre a une exigence du catalogue. Selectionnez le fichier dans Postman.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/documents",
+              "query": []
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "requirementCode",
+                  "value": "{{requirementCode}}",
+                  "type": "text",
+                  "description": "Code de document du catalogue actif."
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Fichier synthetique PDF, JPEG ou PNG ; aucun document reel."
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (data.documentId) pm.environment.set('documentId', data.documentId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /customers/me/file/documents/:documentId/content",
+          "description": "Lit une piece appartenant au client authentifie. Reponse binaire, sans URL publique.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/documents/{{documentId}}/content",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /customers/me/file/documents/:documentId",
+          "description": "Suppression logique possible uniquement tant que le dossier est en BROUILLON.",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file/documents/{{documentId}}",
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Staff - review and lifecycle",
+      "description": "OPERATIONS_ADMIN (ou GLOBAL_SUPER_ADMIN) avec la permission indiquee. Les decisions et actions de cycle de vie exigent une preuve step-up customer-decision dans X-KGPay-Step-Up.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{staffAccessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "GET /customers/files - list and filter",
+          "description": "Liste paginee des dossiers. Filtres facultatifs : status, assignedTo, search (UUID ou e-mail exact), limit et cursor.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files",
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "assignedTo",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (Array.isArray(data.items) && data.items.length && data.items[0].id) pm.environment.set('fileId', data.items[0].id);",
+                  "  if (Array.isArray(data.items) && data.items.length && data.items[0].customer && data.items[0].customer.customerId) pm.environment.set('customerId', data.items[0].customer.customerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /customers/files/:fileId",
+          "description": "Fiche du dossier pour le personnel : profil, contact, historique, notes et documents.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/files/:fileId/assign",
+          "description": "S affecte le dossier. Permission : customer.file.assign. Aucun corps requis.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/assign",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/files/:fileId/comments",
+          "description": "Ajoute une note interne non visible du client. Permission : customer.file.comment.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/comments",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Synthetic internal note: document needs review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/files/:fileId/request-complement",
+          "description": "Demande un complement sur un dossier A_VERIFIER. items doit contenir au moins un code actif du catalogue ou DOC:<code>. Permission : customer.file.request-complement.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/request-complement",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    \"FIELD_CODE_FROM_CATALOG\"\n  ],\n  \"message\": \"Synthetic example: please complete the requested field.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/files/:fileId/validate",
+          "description": "Valide un dossier en cours d examen. Permission : customer.file.validate. Preuve step-up requise avec action customer-decision.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/validate",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/files/:fileId/reject",
+          "description": "Rejette definitivement le dossier. reasonCode doit exister dans le catalogue ; OTHER exige detail. Permission : customer.file.reject. Preuve step-up customer-decision requise.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/reject",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasonCode\": \"OTHER\",\n  \"detail\": \"Synthetic demonstration reason.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/files/:fileId/documents/:documentId/content",
+          "description": "Lecture du document par le personnel. Permission : customer.document.read. La lecture est auditee.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/documents/{{documentId}}/content",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/files/:fileId/documents/:documentId/versions/:version/content",
+          "description": "Lecture d une version historique. Permission : customer.document.read. La lecture est auditee.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/files/{{fileId}}/documents/{{documentId}}/versions/{{documentVersion}}/content",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/:customerId/suspend",
+          "description": "Suspend un client valide ; permission customer.account.suspend et preuve step-up customer-decision requises.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/suspend",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Synthetic demonstration suspension.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/:customerId/reactivate",
+          "description": "Reactive un client suspendu et restaure son etat anterieur ; permission customer.account.reactivate et step-up requis.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/reactivate",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Synthetic demonstration reactivation.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/:customerId/close",
+          "description": "Cloture terminale ; permission customer.account.close et step-up requis. Le controle financier actuel est provisoire : ne pas traiter cette route comme validee avec des obligations financieres reelles.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/close",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Synthetic demonstration closure.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Staff - catalog administration",
+      "description": "CONFIGURATION_ADMIN (ou GLOBAL_SUPER_ADMIN) avec customer.catalog.*. Le catalogue initial reste a faire approuver par la conformite ; les exemples sont locaux seulement.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{configurationAdminAccessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "GET /customer-catalogs/versions",
+          "description": "Liste les versions de catalogue. Permission : customer.catalog.read.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer-catalogs/versions",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (Array.isArray(data) && data.length && data[0].id) pm.environment.set('catalogVersionId', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /customer-catalogs/versions/:versionId",
+          "description": "Lit les definitions de champs, documents et motifs d une version. Permission : customer.catalog.read.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer-catalogs/versions/{{catalogVersionId}}",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customer-catalogs/drafts",
+          "description": "Cree un brouillon depuis le dernier catalogue. Permission : customer.catalog.manage.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer-catalogs/drafts",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment && typeof pm.environment.set === 'function') {",
+                  "  const data = pm.response.json();",
+                  "  if (data.id) pm.environment.set('catalogVersionId', data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /customer-catalogs/drafts/:versionId",
+          "description": "Remplace les trois listes du brouillon. Gardez les champs publies et archivez ceux qui ne sont plus utilises. Cet exemple est local et non approuve.",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer-catalogs/drafts/{{catalogVersionId}}",
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formFields\": [\n    {\n      \"code\": \"EXAMPLE_TEXT\",\n      \"type\": \"TEXT\",\n      \"label\": {\n        \"fr\": \"Champ exemple\",\n        \"en\": \"Example field\"\n      },\n      \"required\": false,\n      \"archived\": false,\n      \"validation\": {\n        \"maxLength\": 120\n      }\n    },\n    {\n      \"code\": \"EXAMPLE_DOCUMENT\",\n      \"type\": \"FILE\",\n      \"label\": {\n        \"fr\": \"Document exemple\",\n        \"en\": \"Example document\"\n      },\n      \"required\": false,\n      \"archived\": false\n    }\n  ],\n  \"documentRequirements\": [\n    {\n      \"code\": \"EXAMPLE_DOCUMENT\",\n      \"label\": {\n        \"fr\": \"Document exemple\",\n        \"en\": \"Example document\"\n      },\n      \"required\": false,\n      \"allowedMimeTypes\": [\n        \"application/pdf\",\n        \"image/jpeg\",\n        \"image/png\"\n      ]\n    }\n  ],\n  \"rejectionReasons\": [\n    {\n      \"code\": \"OTHER\",\n      \"label\": {\n        \"fr\": \"Autre motif\",\n        \"en\": \"Other reason\"\n      },\n      \"help\": {\n        \"fr\": \"Precisez le motif.\",\n        \"en\": \"Specify the reason.\"\n      },\n      \"detailRequired\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customer-catalogs/drafts/:versionId/publish",
+          "description": "Publie le dernier brouillon, qui devient immuable. Permission : customer.catalog.publish et preuve step-up customer-decision requises. Publier uniquement un catalogue approuve.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer-catalogs/drafts/{{catalogVersionId}}/publish",
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -205,6 +921,72 @@
       "key": "identityId",
       "value": "018bcfe5-6800-7000-8000-000000000002",
       "type": "string"
+    },
+    {
+      "key": "customerAccessToken",
+      "value": "",
+      "type": "string",
+      "description": "Jeton CUSTOMER obtenu via auth-service ; garder dans un environnement local non partage."
+    },
+    {
+      "key": "staffAccessToken",
+      "value": "",
+      "type": "string",
+      "description": "Jeton OPERATIONS_ADMIN ou GLOBAL_SUPER_ADMIN ; garder dans un environnement local non partage."
+    },
+    {
+      "key": "configurationAdminAccessToken",
+      "value": "",
+      "type": "string",
+      "description": "Jeton CONFIGURATION_ADMIN ou GLOBAL_SUPER_ADMIN ; garder dans un environnement local non partage."
+    },
+    {
+      "key": "stepUpProof",
+      "value": "",
+      "type": "string",
+      "description": "Preuve step-up fraiche pour customer-decision ; a usage unique."
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "string",
+      "description": "Rempli depuis GET /customers/me ou GET /customers/files."
+    },
+    {
+      "key": "fileId",
+      "value": "",
+      "type": "string",
+      "description": "Rempli depuis GET /customers/me/file ou GET /customers/files."
+    },
+    {
+      "key": "profileVersion",
+      "value": "0",
+      "type": "string",
+      "description": "Rempli depuis GET /customers/me/file/profile avant PUT du profil."
+    },
+    {
+      "key": "documentId",
+      "value": "",
+      "type": "string",
+      "description": "Rempli apres un upload local autorise ou depuis le dossier."
+    },
+    {
+      "key": "documentVersion",
+      "value": "1",
+      "type": "string",
+      "description": "Numero de version a lire pour un document historique."
+    },
+    {
+      "key": "requirementCode",
+      "value": "EXAMPLE_DOCUMENT",
+      "type": "string",
+      "description": "Remplacer par un code d exigence documentaire du catalogue actif."
+    },
+    {
+      "key": "catalogVersionId",
+      "value": "",
+      "type": "string",
+      "description": "Rempli par la liste ou la creation d un brouillon."
     }
   ]
 }

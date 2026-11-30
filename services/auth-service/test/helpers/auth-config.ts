@@ -8,7 +8,6 @@ export function validAuthEnvironment(): NodeJS.ProcessEnv {
     OTP_HASH_KEY: 'a'.repeat(64),
     AUTH_COOKIE_SECURE: 'false',
     AUTH_COOKIE_SAME_SITE: 'lax',
-    AUTH_CORS_ORIGINS: '',
     AUTH_ACCESS_TTL_SECONDS: '600',
     CUSTOMER_REFRESH_TTL_DAYS: '30',
     STAFF_REFRESH_TTL_SECONDS: '28800',

@@ -1,3 +1,5 @@
+import type { MailMessage } from '@kgpay/runtime';
+
 export type OtpEmailPurpose =
   'contact_verification' | 'login' | 'password_recovery' | 'step_up';
 
@@ -11,13 +13,7 @@ export interface SendOtpEmailInput {
   expiresInMinutes: number;
 }
 
-export interface EmailMessage {
-  from: string;
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-}
+export type EmailMessage = MailMessage;
 
 export interface EmailTransport {
   sendMail(message: EmailMessage): Promise<unknown>;

@@ -10,8 +10,8 @@ Plateforme d'agrégation et d'orchestration de paiements : elle centralise plusi
 
 | Cœur | Intitulé                            | Service                | CDC                                                                                            | Code                                                                                          |
 | ---- | ----------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Implémenté ; relais HTTP et événements de changements de contact/langue à raccorder au CDC-02 |
-| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`)                 | Socle technique backend en cours ; relais sortant et parcours métier à faire                  |
+| 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Backend livré ; relais HTTP signé et événements contact/langue implémentés                    |
+| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`)                 | Backend livré en code ; gates conformité/production et parcours frontend restent              |
 | 3    | Référentiel partenaires et méthodes | `partner-service`      | À faire                                                                                        | —                                                                                             |
 | 4    | Configuration des intégrations      | `partner-service`      | À faire                                                                                        | —                                                                                             |
 | 5    | Orchestration des paiements         | `payment-service`      | À faire                                                                                        | —                                                                                             |
@@ -38,7 +38,7 @@ Les documents sont dans `docs/`. En cas de conflit, l'ordre de priorité est le 
 5. Les versions v0.1 et v0.2 : **historique uniquement**, ne pas les utiliser pour décider.
 
 Le dépôt Git local est initialisé à sa racine sur `main`, avec une branche `dev` pour l'intégration et des branches de
-travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents. `customer-service` commence par une base dédiée, un endpoint interne HMAC et une inbox idempotente ; le relais d'événements sortant d'`auth-service` n'est pas encore implémenté.
+travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents. Le backend CDC-02 couvre les API de cycle de vie, catalogues, événements et notifications ; l'outbox sortante de `customer-service`, l'approbation du catalogue et les protections de production restent ouvertes.
 
 Le template de dossier est mentionné dans des documents existants, mais aucun fichier de template n'est présent dans `docs/` à la date de cette revue. Ne pas supposer qu'il existe ; le créer ou corriger les références avant de l'utiliser.
 
@@ -48,6 +48,12 @@ Le template de dossier est mentionné dans des documents existants, mais aucun f
 
 Un document distingue toujours ce qui est **[RÉFÉRENTIEL]**, **[DÉCISION]** (du porteur du projet) et **[PROPOSITION]** (à valider). Ne jamais présenter une proposition comme une décision, ni un point ouvert comme déjà implémenté.
 
+Le guide [Configuration locale et variables d'environnement](./CONFIGURATION-ENVIRONNEMENT.md)
+décrit le fichier source unique, toutes les variables, le SMTP et CORS partagés
+ainsi que la génération ciblée ou complète. Le registre
+[Protections à renforcer par CDC](./SECURITE-RENFORCEMENTS-PAR-CDC.md) reprend
+les gates et points ouverts attestés par les documents de référence.
+
 ## 3. Architecture en bref
 
 Détails et justifications : `docs/architecture/ADR-001-monorepo-microservices.md`.
@@ -56,11 +62,11 @@ Détails et justifications : `docs/architecture/ADR-001-monorepo-microservices.m
 - **Une base par service.** Aucun accès à la base d'un autre service. Un schéma Prisma par service, aucun package Prisma partagé.
 - **Communication** : événements asynchrones avec Transactional Outbox ; appels HTTP inter-services seulement s'ils sont justifiés dans un CDC.
 - **Authentification** : `auth-service` émet des JWT HS256 ; les services de confiance les vérifient localement avec le secret partagé runtime via `@kgpay/auth-guard`. Ce secret permet aussi de fabriquer des JWT et n'est jamais publié comme JWKS.
-- **Packages partagés** (`packages/`) : strictement techniques (`config`, `contracts`, `common`, `auth-guard`, `testing`). `@kgpay/contracts` partage les schémas Yup/types de transport frontend/backend conformément à ADR-002 D3 ; jamais de modèle de persistance ni de décision métier côté interface.
+- **Packages partagés** (`packages/`) : strictement techniques. `@kgpay/runtime` mutualise le loader d'environnement, les règles CORS et le transport SMTP ; `@kgpay/contracts` partage les schémas Yup/types de transport frontend/backend conformément à ADR-002 D3. Aucun modèle de persistance ni règle métier n'est partagé.
 - **Frontend** : interfaces cadrées cœur par cœur dans les CDC correspondants ; voir [ADR-002](./architecture/ADR-002-applications-frontend-et-routage-mutualise.md) pour les propositions d'organisation, de contrats partagés et de routage.
 - `apps/customer-portal` couvre les parcours client du CDC-01 : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up et sessions.
 - `apps/staff-portal` couvre les parcours personnels : connexion OTP, acceptation d'invitation, récupération de mot de passe, identités STAFF, rôles, récupération d'e-mail STAFF, revue/journal des accès et sessions propres accessibles à tout STAFF authentifié. L'administration est réservée visuellement à `GLOBAL_SUPER_ADMIN` ; les autorisations restent contrôlées par `auth-service`.
-- En développement, autoriser `http://localhost:5173` et `http://localhost:5174` dans `AUTH_CORS_ORIGINS__AUTH_SERVICE` et ajouter les clés `VITE_*__CUSTOMER_PORTAL` et `VITE_*__STAFF_PORTAL` de `.env.example` au `.env` racine.
+- En développement, autoriser `http://localhost:5173` et `http://localhost:5174` dans `GLOBAL__CORS_ORIGINS` et ajouter les clés `VITE_*__CUSTOMER_PORTAL` et `VITE_*__STAFF_PORTAL` de `.env.example` au `.env` racine.
 - **Un service n'est créé que lorsque le CDC de son cœur est validé.**
 
 ```text
@@ -70,7 +76,7 @@ kgpay/
 ├── .env             # source locale unique, ignorée par Git
 ├── .env.example     # modèle versionné sans secrets
 ├── .generated/env/  # sorties générées et ignorées, par workspace et usage
-├── packages/        # @kgpay/config, contracts, common, auth-guard, testing
+├── packages/        # @kgpay/runtime, contracts, auth-guard, etc.
 ├── services/        # un dossier par microservice
 └── scripts/         # generate-env.cjs, etc.
 ```
@@ -129,10 +135,10 @@ Les clés communes prennent la forme `GLOBAL__<KEY>` ; les clés propres à un w
 
 Les sorties sont centralisées et ignorées dans `.generated/env/`, à la racine du dépôt :
 
-- `.generated/env/auth-service.env` contient toutes les variables déclarées et requises par `auth-service`, y compris ses secrets. Le loader commun le charge au démarrage, pour la CLI de bootstrap et depuis Prisma Config. Il n'est pas copié dans `dist` et ne doit pas être publié.
+- `.generated/env/auth-service.env` contient toutes les variables déclarées et requises par `auth-service`, y compris ses secrets. `@kgpay/runtime` le charge au démarrage, pour les CLI et depuis Prisma Config. Il n'est pas copié dans `dist` et ne doit pas être publié.
 - Chaque workspace déclarant un `env.schema.json` reçoit un fichier unique `.generated/env/<workspace>.env`. Les variables sont filtrées par schéma; les portails ne reçoivent que leurs variables `VITE_*` publiques. Les packages partagés n'ont pas d'environnement par défaut ; leur configuration leur est passée par le consommateur.
 
-`pnpm env:generate` génère un fichier par workspace déclaré; `pnpm env:generate --target auth-service` limite l'opération à un workspace. Les scripts `build`, `dev`, `test`, `typecheck` et les commandes de base de données régénèrent le fichier ciblé avant exécution. Les variables déjà injectées dans le processus gardent la priorité sur les valeurs du `.env`. Un `--source-file` explicite est prioritaire et un `--output-dir` temporaire peut éviter d'écrire les sorties dans le dépôt.
+`pnpm env:generate` génère un fichier par workspace déclaré; `pnpm env:generate --target auth-service` ou `--target customer-service` limite l'opération à un workspace. Les scripts `build`, `dev`, `test`, `typecheck` et les commandes de base de données régénèrent le fichier ciblé avant exécution. Les variables déjà injectées dans le processus gardent la priorité sur les valeurs du `.env`. Un `--source-file` explicite est prioritaire et un `--output-dir` temporaire peut éviter d'écrire les sorties dans le dépôt. SMTP et CORS sont définis une fois sous `GLOBAL__SMTP_*` et `GLOBAL__CORS_ORIGINS`, puis filtrés dans les schémas des services backend.
 
 ## 8. Commandes disponibles et cibles
 
@@ -146,6 +152,10 @@ pnpm run build
 pnpm run lint
 pnpm run typecheck
 pnpm run test
+pnpm build:runtime
+pnpm lint:runtime
+pnpm typecheck:runtime
+pnpm test:runtime
 pnpm test:e2e:auth-service
 pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev

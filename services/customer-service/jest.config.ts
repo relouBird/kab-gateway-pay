@@ -19,6 +19,7 @@ const config: Config = {
   },
   moduleNameMapper: {
     '^@kgpay/auth-guard$': '<rootDir>/../../packages/auth-guard/src/index.ts',
+    '^@kgpay/runtime$': '<rootDir>/../../packages/runtime/src/index.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   testEnvironment: 'node',
