@@ -25,32 +25,194 @@ enum CustomerFileStatus {
   CLOTURE
 }
 
+enum CatalogVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum HistoryVisibility {
+  CUSTOMER
+  STAFF
+}
+
 model Customer {
-  id                   String          @id @db.Uuid
-  identityId           String          @unique @db.Uuid
+  id                   String                 @id @db.Uuid
+  identityId           String                 @unique @db.Uuid
   contactCiphertext    String
   contactIv            String
   contactAuthTag       String
   emailSearchHash      String
   preferredLocale      PreferredLocale
-  lastIdentitySequence Int             @default(0)
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
+  lastIdentitySequence Int                    @default(0)
+  eventSequence        Int                    @default(0)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
   files                CustomerFile[]
+  outboxEvents         DomainOutboxEvent[]
+  notifications        NotificationDelivery[]
 
   @@index([emailSearchHash])
 }
 
 model CustomerFile {
-  id               String             @id @db.Uuid
-  customerId       String             @db.Uuid
-  status           CustomerFileStatus @default(BROUILLON)
-  catalogVersionId String?            @db.Uuid
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  customer         Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  id                  String              @id @db.Uuid
+  customerId          String              @db.Uuid
+  status              CustomerFileStatus  @default(BROUILLON)
+  catalogVersionId    String?             @db.Uuid
+  profileCiphertext   String?
+  profileIv           String?
+  profileAuthTag      String?
+  profileVersion      Int                 @default(0)
+  version             Int                 @default(1)
+  assignedTo          String?             @db.Uuid
+  previousFileId      String?             @db.Uuid
+  isCurrent           Boolean             @default(true)
+  suspendedFromStatus CustomerFileStatus?
+  rejectionReasonCode String?
+  rejectionDetail     String?
+  submittedAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  customer            Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  catalogVersion      CatalogVersion?     @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  previousFile        CustomerFile?       @relation("FileReapplication", fields: [previousFileId], references: [id], onDelete: Restrict)
+  nextFiles           CustomerFile[]      @relation("FileReapplication")
+  events              FileEvent[]
+  comments            FileComment[]
+  complementRequests  ComplementRequest[]
+  documents           CustomerDocument[]
 
   @@index([customerId, status])
+  @@index([status, assignedTo, createdAt])
+}
+
+model CatalogVersion {
+  id                   String               @id @db.Uuid
+  version              Int                  @unique
+  status               CatalogVersionStatus @default(DRAFT)
+  formFields           Json
+  documentRequirements Json
+  rejectionReasons     Json
+  createdBy            String               @db.Uuid
+  publishedBy          String?              @db.Uuid
+  publishedAt          DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  files                CustomerFile[]
+}
+
+model FileEvent {
+  id             String            @id @db.Uuid
+  customerFileId String            @db.Uuid
+  actorId        String?           @db.Uuid
+  eventType      String
+  visibility     HistoryVisibility @default(CUSTOMER)
+  message        String?
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+  customerFile   CustomerFile      @relation(fields: [customerFileId], references: [id], onDelete: Restrict)
+
+  @@index([customerFileId, createdAt])
+}
+
+model FileComment {
+  id             String       @id @db.Uuid
+  customerFileId String       @db.Uuid
+  authorId       String       @db.Uuid
+  body           String
+  createdAt      DateTime     @default(now())
+  customerFile   CustomerFile @relation(fields: [customerFileId], references: [id], onDelete: Restrict)
+
+  @@index([customerFileId, createdAt])
+}
+
+model ComplementRequest {
+  id             String       @id @db.Uuid
+  customerFileId String       @db.Uuid
+  requestedBy    String       @db.Uuid
+  requestedItems Json
+  message        String
+  createdAt      DateTime     @default(now())
+  fulfilledAt    DateTime?
+  customerFile   CustomerFile @relation(fields: [customerFileId], references: [id], onDelete: Restrict)
+
+  @@index([customerFileId, createdAt])
+}
+
+model CustomerDocument {
+  id              String            @id @db.Uuid
+  customerFileId  String            @db.Uuid
+  requirementCode String
+  currentVersion  Int               @default(1)
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  customerFile    CustomerFile      @relation(fields: [customerFileId], references: [id], onDelete: Restrict)
+  versions        DocumentVersion[]
+
+  @@index([customerFileId, requirementCode, deletedAt])
+}
+
+model DocumentVersion {
+  id                 String           @id @db.Uuid
+  customerDocumentId String           @db.Uuid
+  version            Int
+  storageKey         String           @unique
+  originalName       String
+  mimeType           String
+  sizeBytes          Int
+  sha256             String
+  uploadedBy         String           @db.Uuid
+  uploadedAt         DateTime         @default(now())
+  customerDocument   CustomerDocument @relation(fields: [customerDocumentId], references: [id], onDelete: Restrict)
+
+  @@unique([customerDocumentId, version])
+  @@index([customerDocumentId, uploadedAt])
+}
+
+model StepUpUse {
+  jti        String   @id @db.Uuid
+  identityId String   @db.Uuid
+  action     String
+  usedAt     DateTime @default(now())
+}
+
+model DomainOutboxEvent {
+  eventId       String                 @id @db.Uuid
+  eventName     String
+  aggregateId   String                 @db.Uuid
+  sequence      Int
+  correlationId String
+  payload       Json
+  attempts      Int                    @default(0)
+  nextAttemptAt DateTime               @default(now())
+  publishedAt   DateTime?
+  deadAt        DateTime?
+  lastError     String?
+  createdAt     DateTime               @default(now())
+  customer      Customer               @relation(fields: [aggregateId], references: [id], onDelete: Restrict)
+  notifications NotificationDelivery[]
+
+  @@unique([aggregateId, sequence])
+  @@index([publishedAt, deadAt, nextAttemptAt])
+}
+
+model NotificationDelivery {
+  id            String            @id @db.Uuid
+  eventId       String            @unique @db.Uuid
+  customerId    String            @db.Uuid
+  eventName     String
+  attempts      Int               @default(0)
+  nextAttemptAt DateTime          @default(now())
+  leaseUntil    DateTime?
+  sentAt        DateTime?
+  deadAt        DateTime?
+  lastError     String?
+  createdAt     DateTime          @default(now())
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  event         DomainOutboxEvent @relation(fields: [eventId], references: [eventId], onDelete: Restrict)
+
+  @@index([sentAt, deadAt, nextAttemptAt])
 }
 
 model InboxEvent {

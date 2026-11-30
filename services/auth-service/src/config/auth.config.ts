@@ -26,6 +26,8 @@ export interface AuthConfig {
   cookieSameSite: 'strict' | 'lax' | 'none';
   corsOrigins: readonly string[];
   staffPortalUrl?: string;
+  customerServiceEventsUrl?: string;
+  customerServiceEventHmacSecret?: Buffer;
 }
 
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
@@ -86,6 +88,53 @@ function readOptionalPortalUrl(
   return url.toString().replace(/\/+$/, '');
 }
 
+function readCustomerEventTransport(env: NodeJS.ProcessEnv): {
+  url?: string;
+  secret?: Buffer;
+} {
+  const rawUrl = env.CUSTOMER_SERVICE_EVENTS_URL?.trim();
+  const rawSecret = env.CUSTOMER_SERVICE_EVENT_HMAC_SECRET?.trim();
+  if (!rawUrl && !rawSecret) {
+    return {};
+  }
+  if (!rawUrl || !rawSecret) {
+    throw new Error(
+      'CUSTOMER_SERVICE_EVENTS_URL and CUSTOMER_SERVICE_EVENT_HMAC_SECRET must be configured together.',
+    );
+  }
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error('CUSTOMER_SERVICE_EVENTS_URL must be a valid URL.');
+  }
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.pathname !== '/internal/events' ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (env.NODE_ENV === 'production' && url.protocol !== 'https:')
+  ) {
+    throw new Error(
+      'CUSTOMER_SERVICE_EVENTS_URL must be a safe /internal/events URL.',
+    );
+  }
+  if (!/^[A-Za-z0-9_-]{43}$/.test(rawSecret)) {
+    throw new Error(
+      'CUSTOMER_SERVICE_EVENT_HMAC_SECRET must be a base64url 32-byte key.',
+    );
+  }
+  const secret = Buffer.from(rawSecret, 'base64url');
+  if (secret.length !== 32 || secret.toString('base64url') !== rawSecret) {
+    throw new Error(
+      'CUSTOMER_SERVICE_EVENT_HMAC_SECRET must be a base64url 32-byte key.',
+    );
+  }
+  return { url: url.toString(), secret };
+}
+
 export function readAuthConfig(env: NodeJS.ProcessEnv): AuthConfig {
   const issuer = env.AUTH_ISSUER?.trim();
   const audience = env.AUTH_AUDIENCE?.trim();
@@ -116,6 +165,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv): AuthConfig {
   if (otpLength > 10) {
     throw new Error('OTP_LENGTH must not exceed 10.');
   }
+  const customerEventTransport = readCustomerEventTransport(env);
 
   const corsOrigins = (env.AUTH_CORS_ORIGINS ?? '')
     .split(',')
@@ -170,5 +220,7 @@ export function readAuthConfig(env: NodeJS.ProcessEnv): AuthConfig {
     cookieSameSite: sameSite,
     corsOrigins,
     staffPortalUrl: readOptionalPortalUrl(env, 'STAFF_PORTAL_URL'),
+    customerServiceEventsUrl: customerEventTransport.url,
+    customerServiceEventHmacSecret: customerEventTransport.secret,
   };
 }

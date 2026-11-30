@@ -14,6 +14,6 @@ import { InternalEventsController } from './internal-events.controller';
     PrismaService,
     IdentityEventsService,
   ],
-  exports: [IdentityEventsService],
+  exports: [CUSTOMER_CONFIG, PrismaService, IdentityEventsService],
 })
 export class EventsModule {}

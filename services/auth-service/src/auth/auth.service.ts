@@ -26,6 +26,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
+import { appendCustomerIdentityEvent } from '../database/identity-event-outbox';
 import { isEmail } from 'class-validator';
 import { OtpService } from './otp.service';
 import { PasswordService } from '../security/password.service';
@@ -225,31 +226,35 @@ export class AuthService {
       if (update.count !== 1) {
         throw new BadRequestException('The identity cannot be activated.');
       }
-      await transaction.outboxEvent.create({
-        data: {
-          id: randomUUID(),
-          eventName:
-            identity.subjectType === 'CUSTOMER'
-              ? 'IdentityRegistered'
-              : 'IdentityActivated',
-          payload:
-            identity.subjectType === 'CUSTOMER'
-              ? {
-                  identityId: consumed.identityId,
-                  subjectType: identity.subjectType,
-                  email: identity.email,
-                  phone: identity.phone,
-                  preferredLocale: identity.preferredLocale,
-                }
-              : {
-                  eventId: randomUUID(),
-                  identityId: consumed.identityId,
-                  subjectType: identity.subjectType,
-                  occurredAt: now.toISOString(),
-                },
+      if (identity.subjectType === 'CUSTOMER') {
+        await appendCustomerIdentityEvent(transaction, {
+          identityId: consumed.identityId,
+          eventName: 'IdentityRegistered',
+          correlationId: metadata.correlationId,
           occurredAt: now,
-        },
-      });
+          payload: {
+            identityId: consumed.identityId,
+            subjectType: 'CUSTOMER',
+            email: identity.email,
+            phone: identity.phone,
+            preferredLocale: identity.preferredLocale,
+          },
+        });
+      } else {
+        await transaction.outboxEvent.create({
+          data: {
+            id: randomUUID(),
+            eventName: 'IdentityActivated',
+            payload: {
+              eventId: randomUUID(),
+              identityId: consumed.identityId,
+              subjectType: identity.subjectType,
+              occurredAt: now.toISOString(),
+            },
+            occurredAt: now,
+          },
+        });
+      }
       await appendAuditEvent(transaction, {
         identityId: consumed.identityId,
         eventType: 'CONTACT_VERIFIED',
@@ -1364,18 +1369,34 @@ export class AuthService {
         metadata: { actorId },
       });
       if (eventType.startsWith('Identity')) {
-        await transaction.outboxEvent.create({
-          data: {
-            id: randomUUID(),
-            eventName: eventType,
+        if (eventType === 'IdentityDisabled') {
+          await appendCustomerIdentityEvent(transaction, {
+            identityId,
+            eventName: 'IdentityDisabled',
+            correlationId: metadata.correlationId,
+            occurredAt: now,
             payload: {
-              eventId: randomUUID(),
               identityId,
+              subjectType: identity.subjectType,
               changedBy: actorId,
               occurredAt: now.toISOString(),
             },
-          },
-        });
+          });
+        } else {
+          await transaction.outboxEvent.create({
+            data: {
+              id: randomUUID(),
+              eventName: eventType,
+              payload: {
+                eventId: randomUUID(),
+                identityId,
+                subjectType: identity.subjectType,
+                changedBy: actorId,
+                occurredAt: now.toISOString(),
+              },
+            },
+          });
+        }
       }
       return { status, lockedUntil };
     });
@@ -2018,7 +2039,11 @@ export class AuthService {
         `;
         const current = await transaction.identity.findUnique({
           where: { id: auth.identityId },
-          select: { status: true, emailNormalized: true },
+          select: {
+            status: true,
+            emailNormalized: true,
+            subjectType: true,
+          },
         });
         if (
           !current ||
@@ -2035,6 +2060,19 @@ export class AuthService {
             emailVerifiedAt: now,
           },
         });
+        if (current.subjectType === 'CUSTOMER') {
+          await appendCustomerIdentityEvent(transaction, {
+            identityId: auth.identityId,
+            eventName: 'IdentityContactChanged',
+            correlationId: metadata.correlationId,
+            occurredAt: now,
+            payload: {
+              identityId: auth.identityId,
+              subjectType: 'CUSTOMER',
+              email: normalizedEmail,
+            },
+          });
+        }
         await transaction.sessionFamily.updateMany({
           where: {
             identityId: auth.identityId,
@@ -2094,7 +2132,7 @@ export class AuthService {
       `;
       const current = await transaction.identity.findUnique({
         where: { id: auth.identityId },
-        select: { phone: true, status: true },
+        select: { phone: true, status: true, subjectType: true },
       });
       if (
         !current ||
@@ -2107,6 +2145,19 @@ export class AuthService {
         where: { id: auth.identityId },
         data: { phone },
       });
+      if (current.subjectType === 'CUSTOMER') {
+        await appendCustomerIdentityEvent(transaction, {
+          identityId: auth.identityId,
+          eventName: 'IdentityContactChanged',
+          correlationId: metadata.correlationId,
+          occurredAt: now,
+          payload: {
+            identityId: auth.identityId,
+            subjectType: 'CUSTOMER',
+            phone,
+          },
+        });
+      }
       await transaction.sessionFamily.updateMany({
         where: {
           identityId: auth.identityId,
@@ -2134,6 +2185,58 @@ export class AuthService {
           },
         },
       });
+    });
+  }
+
+  async changePreferredLocale(
+    auth: AuthContext,
+    locale: 'fr' | 'en',
+    metadata: RequestMetadata,
+  ): Promise<{ preferredLocale: 'fr' | 'en' }> {
+    if (locale !== 'fr' && locale !== 'en') {
+      throw new BadRequestException('Preferred locale must be fr or en.');
+    }
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtext(${auth.identityId}))::text
+      `;
+      const current = await transaction.identity.findUnique({
+        where: { id: auth.identityId },
+        select: { status: true, subjectType: true, preferredLocale: true },
+      });
+      if (!current || current.status !== IdentityStatus.ACTIVE) {
+        throw new ConflictException(
+          'The preferred language cannot be changed for this identity.',
+        );
+      }
+      if (current.preferredLocale === locale) {
+        return { preferredLocale: locale };
+      }
+      const now = new Date();
+      await transaction.identity.update({
+        where: { id: auth.identityId },
+        data: { preferredLocale: locale },
+      });
+      if (current.subjectType === 'CUSTOMER') {
+        await appendCustomerIdentityEvent(transaction, {
+          identityId: auth.identityId,
+          eventName: 'IdentityLocaleChanged',
+          correlationId: metadata.correlationId,
+          occurredAt: now,
+          payload: {
+            identityId: auth.identityId,
+            subjectType: 'CUSTOMER',
+            preferredLocale: locale,
+          },
+        });
+      }
+      await appendAuditEvent(transaction, {
+        identityId: auth.identityId,
+        eventType: 'PREFERRED_LOCALE_CHANGED',
+        result: 'SUCCESS',
+        ...metadata,
+      });
+      return { preferredLocale: locale };
     });
   }
 
@@ -2587,6 +2690,7 @@ export class AuthService {
 }
 
 export const SENSITIVE_ACTIONS = new Set([
+  'customer-decision',
   'iam.identity.create',
   'iam.role.assign',
   'iam.role.revoke',

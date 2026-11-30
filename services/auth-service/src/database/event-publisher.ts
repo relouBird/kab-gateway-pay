@@ -8,6 +8,10 @@ export interface EventPublisher {
     eventName: string;
     schemaVersion: number;
     occurredAt: Date;
+    aggregateType: string | null;
+    aggregateId: string | null;
+    sequence: number | null;
+    correlationId: string | null;
     payload: Prisma.JsonValue;
   }): Promise<void>;
 }

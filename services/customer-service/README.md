@@ -9,15 +9,20 @@ Déclarer les variables ci-dessous dans le `.env` local à la racine. Les valeur
 communes `GLOBAL__NODE_ENV` et `GLOBAL__LOG_LEVEL` sont partagées avec le reste
 du workspace ; le dépôt ne fournit aucune valeur secrète.
 
-| Variable                                              | Valeur et rôle                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL__CUSTOMER_SERVICE`                      | URL PostgreSQL vers la base dédiée `kgpay_customer`. Pour une installation locale, utiliser les identifiants réellement créés dans PostgreSQL et `?schema=public` (ou omettre `schema`, qui vaut `public`). Encoder les caractères spéciaux du mot de passe selon le format URL. |
-| `PORT__CUSTOMER_SERVICE`                              | Port HTTP du service ; `3001` par défaut.                                                                                                                                                                                                                                        |
-| `CORS_ORIGINS__CUSTOMER_SERVICE`                      | Liste facultative d'origines exactes, séparées par des virgules sans espaces (par exemple `http://localhost:5173`). Vide par défaut : CORS désactivé. En production, seules les origines HTTPS sont acceptées.                                                                   |
-| `EVENT_HMAC_SECRET__CUSTOMER_SERVICE`                 | Clé HMAC qui authentifie les événements reçus. Elle doit être partagée avec le producteur autorisé quand son relais sera raccordé.                                                                                                                                               |
-| `EVENT_SIGNATURE_TOLERANCE_SECONDS__CUSTOMER_SERVICE` | Écart maximal accepté entre l'horodatage signé et l'heure locale, en secondes ; `300` signifie cinq minutes.                                                                                                                                                                     |
-| `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE`       | Clé dédiée au chiffrement AES-256-GCM des coordonnées sensibles stockées.                                                                                                                                                                                                        |
-| `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE`             | Clé HMAC indépendante utilisée pour rechercher un e-mail sans conserver son empreinte en clair.                                                                                                                                                                                  |
+| Variable                                                               | Valeur et rôle                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL__CUSTOMER_SERVICE`                                       | URL PostgreSQL vers la base dédiée `kgpay_customer`. Pour une installation locale, utiliser les identifiants réellement créés dans PostgreSQL et `?schema=public` (ou omettre `schema`, qui vaut `public`). Encoder les caractères spéciaux du mot de passe selon le format URL. |
+| `PORT__CUSTOMER_SERVICE`                                               | Port HTTP du service ; `3001` par défaut.                                                                                                                                                                                                                                        |
+| `CORS_ORIGINS__CUSTOMER_SERVICE`                                       | Liste facultative d'origines exactes, séparées par des virgules sans espaces (par exemple `http://localhost:5173`). Vide par défaut : CORS désactivé. En production, seules les origines HTTPS sont acceptées.                                                                   |
+| `EVENT_HMAC_SECRET__CUSTOMER_SERVICE`                                  | Clé HMAC qui authentifie les événements reçus. Elle doit être partagée avec le producteur autorisé quand son relais sera raccordé.                                                                                                                                               |
+| `EVENT_SIGNATURE_TOLERANCE_SECONDS__CUSTOMER_SERVICE`                  | Écart maximal accepté entre l'horodatage signé et l'heure locale, en secondes ; `300` signifie cinq minutes.                                                                                                                                                                     |
+| `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE`                        | Clé dédiée au chiffrement AES-256-GCM des coordonnées sensibles stockées.                                                                                                                                                                                                        |
+| `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE`                              | Clé HMAC indépendante utilisée pour rechercher un e-mail sans conserver son empreinte en clair.                                                                                                                                                                                  |
+| `SMTP_HOST__CUSTOMER_SERVICE`                                          | Hôte SMTP des e-mails de statut ; Maildev local `127.0.0.1` par défaut en développement.                                                                                                                                                                                         |
+| `SMTP_PORT__CUSTOMER_SERVICE`                                          | Port SMTP ; `1025` avec Maildev en développement.                                                                                                                                                                                                                                |
+| `SMTP_FROM__CUSTOMER_SERVICE`                                          | Adresse expéditrice des e-mails.                                                                                                                                                                                                                                                 |
+| `SMTP_SECURE__CUSTOMER_SERVICE` / `SMTP_REQUIRE_TLS__CUSTOMER_SERVICE` | TLS implicite ou STARTTLS ; en production, au moins l'un des deux est obligatoire.                                                                                                                                                                                               |
+| `SMTP_USER__CUSTOMER_SERVICE` / `SMTP_PASSWORD__CUSTOMER_SERVICE`      | Identifiants facultatifs, à renseigner ensemble lorsque le relais SMTP les exige.                                                                                                                                                                                                |
 
 Les trois clés doivent être distinctes, chacune base64url et représenter 32 octets.
 Pour obtenir une valeur aléatoire localement, exécuter la commande suivante trois
@@ -54,6 +59,12 @@ pas autorisés à CORS : cette route est serveur-à-serveur et sa clé ne doit j
 être exposée au frontend. Postman et les appels serveur-à-serveur ne sont pas
 soumis à CORS.
 
+Les e-mails de complément, validation et rejet sont bilingues selon la
+préférence enregistrée sur le client. En développement, configurer Maildev sur
+`127.0.0.1:1025` pour les recevoir ; l'absence de Maildev ne bloque pas le
+démarrage, les notifications sont conservées et réessayées. Les messages ne
+contiennent ni coordonnées, ni profil, ni pièces, ni détails de décision.
+
 En développement/test, Swagger est disponible sur `/docs` et OpenAPI JSON sur
 `/docs-json`. Ces routes sont désactivées en production. La documentation décrit
 les headers de signature, les trois variantes d'événements acceptées, ainsi que
@@ -69,7 +80,10 @@ La collection contient le health check et des requêtes d'exemple signées pour
 L'événement synthétique ne crée pas de données réelles ; changer ses identifiants
 UUID pour tester une nouvelle identité.
 
-Le dossier initial est créé sans catalogue publié ; `catalogVersionId` reste
-vide tant que le catalogue de conformité n'a pas été approuvé. Le relais HTTP
-sortant d'`auth-service`, les rejouages opérateur et les parcours métier autres
-que la création/inbox sont encore à implémenter.
+Le catalogue initial doit être approuvé par la conformité. Les brouillons créés
+avant sa première publication lui sont rattachés transactionnellement ; les
+dossiers ultérieurs conservent la version active à leur création. Les
+téléversements restent réservés aux documents synthétiques en développement/test.
+La livraison des événements sortants de `customer-service` attend la définition
+des endpoints des cœurs consommateurs ; les événements sont persistés dans
+l'outbox transactionnelle.

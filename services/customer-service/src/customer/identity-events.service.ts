@@ -8,6 +8,7 @@ import {
 } from '../config/customer.config';
 import { createUuidV7 } from '../common/uuid-v7';
 import { decryptContact, encryptContact } from '../security/pii-crypto';
+import { appendCustomerEvent } from '../events/domain-outbox';
 
 @Injectable()
 export class IdentityEventsService {
@@ -49,6 +50,13 @@ export class IdentityEventsService {
           where: { identityId: event.aggregateId },
         });
         if (!customer) {
+          if (
+            event.type === 'IdentityDisabled' &&
+            event.payload.subjectType === 'STAFF'
+          ) {
+            await this.markProcessed(transaction, event.eventId);
+            return;
+          }
           if (event.type !== 'IdentityRegistered' || event.sequence !== 1) {
             throw new ConflictException('Identity event sequence is deferred.');
           }
@@ -114,13 +122,18 @@ export class IdentityEventsService {
     transaction: Prisma.TransactionClient,
     event: Extract<IdentityEvent, { type: 'IdentityRegistered' }>,
   ): Promise<void> {
+    const catalog = await transaction.catalogVersion.findFirst({
+      where: { status: 'PUBLISHED' },
+      orderBy: { version: 'desc' },
+      select: { id: true },
+    });
     const contact = encryptContact(
       { email: event.payload.email, phone: event.payload.phone },
       event.payload.identityId,
       this.config.piiEncryptionKey,
       this.config.piiHashKey,
     );
-    await transaction.customer.create({
+    const customer = await transaction.customer.create({
       data: {
         id: createUuidV7(),
         identityId: event.payload.identityId,
@@ -134,9 +147,27 @@ export class IdentityEventsService {
           create: {
             id: createUuidV7(),
             status: 'BROUILLON',
+            ...(catalog ? { catalogVersionId: catalog.id } : {}),
           },
         },
       },
+      include: { files: { select: { id: true } } },
+    });
+    const file = customer.files[0];
+    await transaction.fileEvent.create({
+      data: {
+        id: createUuidV7(),
+        customerFileId: file.id,
+        eventType: 'CUSTOMER_FILE_CREATED',
+        visibility: 'CUSTOMER',
+        metadata: { status: 'BROUILLON' },
+      },
+    });
+    await appendCustomerEvent(transaction, {
+      customerId: customer.id,
+      eventName: 'CustomerCreated',
+      correlationId: event.correlationId,
+      payload: { customerId: customer.id, customerFileId: file.id },
     });
   }
 
@@ -149,7 +180,46 @@ export class IdentityEventsService {
       lastIdentitySequence: event.sequence,
     };
 
-    if (event.type === 'IdentityLocaleChanged') {
+    if (event.type === 'IdentityDisabled') {
+      const currentFile = await transaction.customerFile.findFirst({
+        where: { customerId: customer.id, isCurrent: true },
+      });
+      if (
+        currentFile &&
+        currentFile.status !== 'CLOTURE' &&
+        currentFile.status !== 'REJETE' &&
+        currentFile.status !== 'SUSPENDU'
+      ) {
+        await transaction.customerFile.update({
+          where: { id: currentFile.id },
+          data: {
+            status: 'SUSPENDU',
+            suspendedFromStatus: currentFile.status,
+            version: { increment: 1 },
+          },
+        });
+        await transaction.fileEvent.create({
+          data: {
+            id: createUuidV7(),
+            customerFileId: currentFile.id,
+            eventType: 'CUSTOMER_SUSPENDED',
+            visibility: 'CUSTOMER',
+            message: 'IDENTITY_DISABLED',
+            metadata: { reason: 'IDENTITY_DISABLED' },
+          },
+        });
+        await appendCustomerEvent(transaction, {
+          customerId: customer.id,
+          eventName: 'CustomerSuspended',
+          correlationId: event.correlationId,
+          payload: {
+            customerId: customer.id,
+            customerFileId: currentFile.id,
+            reason: 'IDENTITY_DISABLED',
+          },
+        });
+      }
+    } else if (event.type === 'IdentityLocaleChanged') {
       data.preferredLocale = event.payload.preferredLocale;
     } else {
       const current = this.decryptCustomerContact(customer);

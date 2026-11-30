@@ -32,7 +32,12 @@ import {
     PrismaService,
     RoleSeederService,
     ServiceClientSeederService,
-    { provide: EVENT_PUBLISHER, useClass: LoggingEventPublisher },
+    {
+      provide: EVENT_PUBLISHER,
+      inject: [AUTH_CONFIG],
+      useFactory: (config: ReturnType<typeof readAuthConfig>) =>
+        new LoggingEventPublisher(config),
+    },
     OutboxLogPublisherService,
     {
       provide: AccessReviewScheduler,

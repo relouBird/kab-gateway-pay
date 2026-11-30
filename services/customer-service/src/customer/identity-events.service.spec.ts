@@ -33,8 +33,19 @@ const config = {
   piiEncryptionKey: Buffer.alloc(32, 2),
   piiHashKey: Buffer.alloc(32, 3),
   eventSignatureToleranceSeconds: 300,
+  jwtVerificationSecrets: ['A'.repeat(64)],
+  authIssuer: 'https://auth.example.test',
+  authAudience: 'kgpay-services',
+  maxReapplications: 3,
+  documentStorageDirectory: 'C:\\kgpay-private\\customer-documents',
+  syntheticDocumentUploadsEnabled: false,
   nodeEnv: 'test',
   logLevel: 'error',
+  smtpHost: '127.0.0.1',
+  smtpPort: 1025,
+  smtpSecure: false,
+  smtpRequireTls: false,
+  smtpFrom: 'no-reply@kgpay.local',
 } as const;
 
 function createHarness(initialCustomer: unknown = null) {
@@ -57,8 +68,16 @@ function createHarness(initialCustomer: unknown = null) {
       ),
       create: jestApi.fn<(args: { data: unknown }) => Promise<unknown>>(
         async ({ data }) => {
-          currentCustomer = data;
-          return data;
+          const created = data as {
+            id: string;
+            identityId: string;
+            files: { create: { id: string } };
+          };
+          currentCustomer = created;
+          return {
+            ...created,
+            files: [{ id: created.files.create.id }],
+          };
         },
       ),
       update: jestApi
@@ -68,7 +87,16 @@ function createHarness(initialCustomer: unknown = null) {
             data: Record<string, unknown>;
           }) => Promise<unknown>
         >()
-        .mockResolvedValue({}),
+        .mockResolvedValue({ eventSequence: 1 }),
+    },
+    catalogVersion: {
+      findFirst: jestApi.fn<() => Promise<null>>().mockResolvedValue(null),
+    },
+    fileEvent: {
+      create: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({}),
+    },
+    domainOutboxEvent: {
+      create: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({}),
     },
   };
   const prisma = {
