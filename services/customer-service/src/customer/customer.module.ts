@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MailerModule } from '@kgpay/runtime';
 import {
   AccessTokenGuard,
   AUTH_TOKEN_OPTIONS,
@@ -26,7 +27,7 @@ import {
 import { NotificationDispatcherService } from '../notifications/notification-dispatcher.service';
 
 @Module({
-  imports: [EventsModule],
+  imports: [EventsModule, MailerModule],
   controllers: [CustomerController, CustomerCatalogController],
   providers: [
     AccessTokenGuard,

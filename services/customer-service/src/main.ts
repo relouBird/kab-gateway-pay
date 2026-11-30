@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { loadEnvironment } from './config/environment';
 import { readCustomerConfig } from './config/customer.config';
-import { createCustomerCorsOptions } from './config/cors-options';
+import { createCorsOptions } from '@kgpay/runtime';
 
 async function bootstrap(): Promise<void> {
   loadEnvironment();
@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   });
-  app.enableCors(createCustomerCorsOptions(config.corsOrigins));
+  app.enableCors(createCorsOptions(process.env));
   const swaggerConfig = new DocumentBuilder()
     .setTitle('KG Pay Customer API')
     .setDescription(

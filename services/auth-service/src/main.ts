@@ -11,11 +11,12 @@ import { loadEnvironment } from './config/environment';
 import type { AuthConfig } from './config/auth.config';
 import { AppModule } from './app.module';
 import { normalizeOpenApiSecurity } from './common/openapi-security';
+import { createCorsOptions } from '@kgpay/runtime';
 
 async function bootstrap() {
   loadEnvironment();
   const app = await NestFactory.create(AppModule);
-  const config = app.select(AuthModule).get<AuthConfig>(AUTH_CONFIG);
+  app.select(AuthModule).get<AuthConfig>(AUTH_CONFIG);
   app.use(cookieParser());
   app.use(correlationMiddleware);
   app.use((_request: Request, response: Response, next: NextFunction) => {
@@ -25,21 +26,7 @@ async function bootstrap() {
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  app.enableCors({
-    origin: config.corsOrigins.length ? config.corsOrigins : false,
-    credentials: true,
-    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Authorization',
-      'Content-Type',
-      'X-Correlation-Id',
-      'X-CSRF-Token',
-      'X-KGPay-Portal',
-      'X-Step-Up-Proof',
-      'X-Service-Client',
-      'X-Service-Secret',
-    ],
-  });
+  app.enableCors(createCorsOptions(process.env, { credentials: true }));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

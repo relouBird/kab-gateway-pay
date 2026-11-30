@@ -229,11 +229,36 @@ importers:
         specifier: ^6.0.2
         version: 6.0.3
 
+  packages/runtime:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.0.1
+        version: 12.6.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      nodemailer:
+        specifier: ^10.6.1
+        version: 10.6.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
+      oxlint:
+        specifier: ^1.58.0
+        version: 1.94.0(oxlint-tsgolint@7.0.2008)
+      oxlint-tsgolint:
+        specifier: ^7.0.2001
+        version: 7.0.2008
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.3
+
   services/auth-service:
     dependencies:
       '@kgpay/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@kgpay/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@nestjs/common':
         specifier: ^12.0.1
         version: 12.6.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -267,9 +292,6 @@ importers:
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
-      nodemailer:
-        specifier: ^10.6.1
-        version: 10.6.1
       pg:
         specifier: 8.16.3
         version: 8.16.3
@@ -355,6 +377,9 @@ importers:
       '@kgpay/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@kgpay/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@nestjs/common':
         specifier: ^12.0.1
         version: 12.6.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -373,9 +398,6 @@ importers:
       '@prisma/client':
         specifier: 7.8.0
         version: 7.8.0(prisma@7.8.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
-      nodemailer:
-        specifier: ^10.6.1
-        version: 10.6.1
       pg:
         specifier: 8.16.3
         version: 8.16.3

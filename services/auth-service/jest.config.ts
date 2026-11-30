@@ -28,6 +28,7 @@ const config: Config = {
     ],
   },
   moduleNameMapper: {
+    '^@kgpay/runtime$': '<rootDir>/../../packages/runtime/src/index.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',
     ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
   },

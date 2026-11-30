@@ -167,6 +167,7 @@ jobs:
             test ! -e .env
             node <<'NODE'
           require('@kgpay/contracts');
+          require('@kgpay/runtime');
           require('@nestjs/core');
           require('argon2');
           const { PrismaClient } = require('./dist/generated/prisma/client.js');
@@ -182,6 +183,7 @@ jobs:
           )
 
           test -f "$release_dir/packages/contracts/dist/index.js"
+          test -f "$release_dir/packages/runtime/dist/index.js"
           test -f "$release_dir/services/auth-service/dist/main.js"
           test -f "$release_dir/services/auth-service/dist/generated/prisma/client.js"
           test -f "$release_dir/services/auth-service/dist/cli/bootstrap-super-admin.js"
@@ -189,6 +191,7 @@ jobs:
           test -f "$release_dir/services/auth-service/prisma/migrations/migration_lock.toml"
           test -f "$release_dir/services/auth-service/node_modules/@nestjs/core/package.json"
           test -f "$release_dir/services/auth-service/node_modules/@kgpay/contracts/package.json"
+          test -f "$release_dir/services/auth-service/node_modules/@kgpay/runtime/package.json"
           find "$release_dir/services/auth-service/prisma/migrations" \
             -mindepth 2 -name migration.sql -print -quit | grep -q .
           if find "$release_dir" -type f \

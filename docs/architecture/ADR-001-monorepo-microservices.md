@@ -33,6 +33,7 @@ Enseignement tiré d'un projet précédent (NexusGate) : plusieurs services part
 | D8 | **Authentification inter-services stateless** : JWT HS256 vérifiés localement avec un secret runtime partagé par `auth-service` et les services consommateurs. Rotation par chevauchement de secrets ; aucun JWKS ni `kid`. | [DÉCISION] porteur, 25 nov. 2026 |
 | D9 | **Création progressive** : un service n'est créé dans `services/` que lorsque le CDC de son cœur est validé. | [PROPOSITION] |
 | D10 | **Conventions communes** : TypeScript strict, identifiants UUIDv7, horodatages en UTC, montants en entiers (unité mineure) accompagnés du code devise, erreurs normalisées, `correlationId` propagé. | [PROPOSITION] |
+| D11 | **Runtime partagé** : `@kgpay/runtime` centralise le chargement des environnements générés, la configuration CORS et le transport SMTP utilisés par les services backend. Chaque service conserve son schéma, ses variables propres et ses contrôles d'identité/autorisation. | [DÉCISION] principe demandé par le porteur ; nom du package et API proposés pour l'implémentation |
 
 ## 3. Structure du dépôt
 
@@ -55,17 +56,13 @@ kgpay/
 │       ├── customer-portal.env
 │       └── staff-portal.env
 ├── packages/                     # packages partagés (techniques)
-│   ├── config/                   # @kgpay/config
+│   ├── runtime/                  # @kgpay/runtime
 │   ├── contracts/                # @kgpay/contracts
-│   ├── common/                   # @kgpay/common
 │   ├── auth-guard/               # @kgpay/auth-guard
-│   └── testing/                  # @kgpay/testing
+│   └── ...
 ├── services/
-│   └── auth-service/             # cœur 1 (premier service)
-│       ├── src/
-│       ├── prisma/schema.prisma  # propre à ce service
-│       ├── env.schema.json       # contrat des variables attendues et partagées
-│       └── Dockerfile
+│   ├── auth-service/             # cœur 1
+│   └── customer-service/         # cœur 2
 ├── scripts/
 │   └── generate-env.cjs         # génération filtrée par workspace
 ├── pnpm-workspace.yaml
@@ -76,7 +73,7 @@ kgpay/
 
 | Package | Contenu autorisé | Contenu interdit |
 | --- | --- | --- |
-| `@kgpay/config` | Chargement et validation des variables d'environnement (schéma zod), helpers de configuration. | Valeurs de secrets, valeurs spécifiques à un service. |
+| `@kgpay/runtime` | Chargement des fichiers d'environnement générés, validation des paramètres SMTP, transport SMTP réutilisable, lecture de la liste d'origines CORS et options CORS communes. | Secrets codés en dur, schémas/valeurs propres à un service, authentification ou autorisation métier. |
 | `@kgpay/contracts` | **Contrats backend/frontend et interservices** : schémas d'événements (nom, version, payload), schémas/types de transport HTTP (requêtes/réponses), codes d'erreur, catalogue des permissions et des rôles, types d'états normalisés. Les schémas Yup et leurs types inférés sont une proposition d'ADR-002. | Entités de base de données, logique métier ou décisions d'autorisation prises côté interface. |
 | `@kgpay/common` | Logger structuré, gestion du `correlationId`, filtre d'exceptions, pagination, helpers d'idempotence, gestion des montants, horloge injectable. | Règles métier d'un cœur. |
 | `@kgpay/auth-guard` | Vérification HS256 via le secret partagé runtime et les secrets précédents pendant une rotation ; décorateurs `@RequirePermission`, `@RequireStepUp`. | Création de tokens, accès à la base d'`auth-service`, publication du secret. |
@@ -102,6 +99,7 @@ kgpay/
 ├── .env.example
 ├── .generated/env/
 │   ├── auth-service.env
+│   ├── customer-service.env
 │   ├── customer-portal.env
 │   └── staff-portal.env
 └── services/auth-service/env.schema.json
@@ -113,7 +111,7 @@ Le `.env` racine est la seule source modifiée à la main. Les noms `GLOBAL__<KE
 
 1. `pnpm env:generate` produit un unique `.env` généré par workspace qui déclare un schéma; `--target` limite la génération à une cible. Les scripts du workspace le régénèrent avant les opérations concernées.
 2. Chaque fichier contient les variables requises et optionnelles déclarées par son schéma, y compris les secrets nécessaires au service. Les portails ne déclarent que des variables `VITE_*` publiques. Aucun fichier d'environnement n'est placé dans `dist`, un bundle web ou une archive de release.
-3. Le loader d'`auth-service` charge `.generated/env/auth-service.env` au démarrage, pour le bootstrap et depuis Prisma Config. Cette dernière utilise donc le même `DATABASE_URL` que le service; il n'existe ni résolveur dédié Prisma ni wrapper Prisma d'environnement. `KG_PAY_ENV_FILE` permet de sélectionner un fichier privé externe, notamment depuis le clone source PlanetHoster.
+3. `@kgpay/runtime` charge `.generated/env/<workspace>.env` au démarrage des services, pour leurs CLI et depuis Prisma Config. Prisma utilise donc le même `DATABASE_URL` que le service ; il n'existe ni résolveur Prisma dupliqué ni wrapper Prisma d'environnement. `KG_PAY_ENV_FILE` permet de sélectionner un fichier privé externe, notamment depuis le clone source PlanetHoster.
 4. Les fichiers générés résident sous `.generated/env/` à la racine du dépôt, sont ignorés par Git et peuvent être recréés depuis `.env`. Les packages partagés n'ont pas d'environnement par défaut : une librairie reçoit sa configuration par le service ou l'application qui l'utilise.
 
 Les noms suffixés permettent de stocker dans un seul `.env` les valeurs de services ou d'applications ayant le même nom de variable sans collision. Les packages partagés n'ont pas d'environnement par défaut : une librairie reçoit sa configuration par le service ou l'application qui l'utilise ; une cible dédiée ne sera ajoutée que si un besoin de build réel l'exige.
@@ -148,7 +146,8 @@ Basé sur l'hypothèse du référentiel v0.3 §8.1, précisé pour des services 
 **Coûts assumés**
 
 - Plus d'infrastructure (une base par service, un broker) et de la cohérence à terme entre services : certaines vues (ex. client + solde) se composent côté client ou par lecture dérivée d'événements.
-- Sans gateway, chaque service doit appliquer lui-même authentification, limitation de débit et CORS : c'est le rôle de `@kgpay/auth-guard` et de `@kgpay/common`.
+- Sans gateway, chaque service applique lui-même authentification et autorisation (`@kgpay/auth-guard`), ainsi que CORS via `@kgpay/runtime`. CORS est une politique navigateur, pas une frontière d'autorisation ; chaque service protège ses routes côté serveur.
+- Les configurations partagées SMTP et CORS réduisent les divergences, mais ne choisissent ni le fournisseur SMTP de production ni les origines de chaque déploiement.
 - Le secret HS256 permet à tout service vérificateur de fabriquer aussi des jetons. Son partage élargit l'impact d'une compromission ; il doit être limité aux services de confiance, protégé comme un secret de signature et ne jamais être publié comme JWKS.
 - Le frontend appelle plusieurs bases d'URL (une par service) ou passe par un reverse proxy d'infrastructure.
 
@@ -158,6 +157,7 @@ Basé sur l'hypothèse du référentiel v0.3 §8.1, précisé pour des services 
 2. Reverse proxy en production : oui/non, et qui gère TLS et limites globales.
 3. Hébergement cible (support des processus persistants, bases séparées, broker) : à confirmer avant la première mise en production.
 4. Politique de versionnement des événements et des contrats (compatibilité ascendante, durée de coexistence de deux versions).
+5. Fournisseur SMTP de production et allowlist CORS par environnement : la mutualisation technique ne lève pas les gates métier et opérationnelles des CDC.
 
 ## 8. Journal des mises à jour par cœur
 
@@ -169,3 +169,4 @@ Basé sur l'hypothèse du référentiel v0.3 §8.1, précisé pour des services 
 | Cœur 1 — signature des jetons | 25 nov. 2026 | D8 est remplacée par la décision HS256 avec secret runtime partagé et vérification/rotation par chevauchement ; aucun JWKS, `kid` ni fichier de clé RSA. Le risque de fabrication de jetons par un vérificateur compromis est documenté. |
 | Cœur 1 — outillage Prisma | 27 nov. 2026 | Prisma ORM 7.8.0 et le client généré dans `src/generated/prisma` sont adoptés. Prisma Config charge uniquement l'URL PostgreSQL requise; l'adapter `pg` remplace le moteur natif Prisma. Les migrations serveur restent exécutables avec npm, sans installer pnpm ni les dépendances du workspace. |
 | Cœur 1 — environnement unique | 27 nov. 2026 | Le porteur du projet demande un fichier généré unique par workspace, commun au build, au démarrage et à Prisma Config. Les sorties build/runtime et wrappers Prisma dédiés sont retirés; `KG_PAY_ENV_FILE` reste le sélecteur générique pour un fichier privé externe. |
+| Runtime partagé | 30 nov. 2026 | Ajout de `@kgpay/runtime` pour centraliser le loader des fichiers générés, les options CORS et l'envoi SMTP ; les paramètres et secrets propres aux services restent dans leurs schémas et fichiers générés. |

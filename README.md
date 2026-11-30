@@ -1,6 +1,6 @@
 # KG Pay — Guide développeur
 
-> **État au 30 novembre 2026 :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le socle backend 2A de `customer-service` est en cours : réception HMAC et inbox idempotente sont présentes, mais le relais sortant d'`auth-service` et les parcours métier complets restent à réaliser. Le catalogue initial est à approuver avec la conformité avant recette métier, et le stockage de documents réels reste conditionné à l'étude PlanetHoster et aux protections de production.
+> **État du workspace :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le code backend CDC-02 couvre les parcours client, les catalogues versionnés, la réception et livraison des événements d'identité ainsi que les notifications. Le catalogue initial attend l'approbation conformité ; les documents réels restent bloqués par les protections et validations de production. Le frontend du Cœur 2 demeure à réaliser.
 
 ## Démarrage d'une nouvelle tâche
 
@@ -8,23 +8,23 @@
 2. Lire [`docs/README.md`](./docs/README.md) pour les sources de vérité, l'état des cœurs et les invariants.
 3. Lire [`docs/architecture/ADR-001-monorepo-microservices.md`](./docs/architecture/ADR-001-monorepo-microservices.md).
 4. Pour toute tâche frontend, routage ou déploiement, lire aussi [`docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md`](./docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md).
-5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le prochain cœur à implémenter est CDC-02 — Cycle de vie client : [`docs/cdc/CDC-02-cycle-de-vie-client.md`](./docs/cdc/CDC-02-cycle-de-vie-client.md).
+5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le backend CDC-02 est livré en code ; le travail frontend suit maintenant la roadmap du CDC-02 : [`docs/cdc/CDC-02-cycle-de-vie-client.md`](./docs/cdc/CDC-02-cycle-de-vie-client.md).
 6. Ignorer `master/` (références PDF/Word administratives) sauf demande explicite du porteur du projet. Ne pas lire `node_modules`, les secrets `.env` ni les sorties générées.
 
 Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un cahier des charges global distinct pour le frontend.
 
 ## État de la base applicative
 
-- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox, Swagger et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. `preferredLocale` est persistée et l'événement `IdentityRegistered` porte maintenant l'e-mail, le téléphone et la langue préférée. Le relais HTTP et les événements de changements de contact/langue restent à raccorder.
-- `services/customer-service` contient le premier socle backend 2A : base PostgreSQL/Prisma dédiée, health check, validation de configuration, réception HTTP HMAC et inbox pour `IdentityRegistered`. Swagger (`/docs`, `/docs-json`) est disponible hors production ; CORS utilise une liste d'origines exacte et reste désactivé si elle est vide. Le relais HTTP sortant d'`auth-service`, les catalogues, le profil complet, les dossiers d'examen et les interfaces restent à implémenter.
-- `apps/customer-portal` est l'espace client du CDC-01 (React/Vite) : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions. Il consomme `auth-service` et les schémas Yup de `@kgpay/contracts/transport`. Pour l'utiliser en développement, ajouter l'origine `http://localhost:5173` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__CUSTOMER_PORTAL` de `.env.example` au `.env` racine.
-- `apps/staff-portal` est l'espace personnel du CDC-01 (React/Vite) : connexion OTP, invitation, administration des identités/rôles réservée à `GLOBAL_SUPER_ADMIN`, récupération d'e-mail staff, audit d'accès et sessions propres pour tout STAFF authentifié. Ajouter également `http://localhost:5174` à `AUTH_CORS_ORIGINS__AUTH_SERVICE` et les clés `VITE_*__STAFF_PORTAL` au `.env` racine. Le lien du courriel d'invitation est optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
+- `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. `preferredLocale` et les changements de contact/langue sont transmis par l'outbox avec un relais HTTP signé, retries et rejeu opérateur.
+- `services/customer-service` implémente les API backend CDC-02 : base dédiée, réception HMAC/inbox idempotente, profil et cycle de vie client, catalogues versionnés, documents synthétiques, notifications durables, Swagger et outbox. Les événements sortants n'ont pas encore de relais vers des consommateurs non définis ; le catalogue initial attend la conformité et les documents réels sont désactivés tant que leurs protections de production ne sont pas validées.
+- `apps/customer-portal` est l'espace client du CDC-01 (React/Vite) : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions. Il consomme `auth-service` et les schémas Yup de `@kgpay/contracts/transport`. En développement, renseigner l'origine `http://localhost:5173` dans `GLOBAL__CORS_ORIGINS` et les clés `VITE_*__CUSTOMER_PORTAL` de `.env.example` dans le `.env` racine.
+- `apps/staff-portal` est l'espace personnel du CDC-01 (React/Vite) : connexion OTP, invitation, administration des identités/rôles réservée à `GLOBAL_SUPER_ADMIN`, récupération d'e-mail staff, audit d'accès et sessions propres pour tout STAFF authentifié. Ajouter également `http://localhost:5174` à `GLOBAL__CORS_ORIGINS` et les clés `VITE_*__STAFF_PORTAL` au `.env` racine. Le lien du courriel d'invitation est optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
 - `nexus-gate-web` est un exemple séparé de frontend avec des pages d'authentification, Yup, Zustand et Axios. Il sert de référence de conventions, pas de backend, de contrat API ou de modèle d'identité à recopier.
 - Le CDC-01 exige un OTP par e-mail après le mot de passe, à chaque nouvelle connexion, pour `CUSTOMER` comme pour `STAFF`. La boîte e-mail devient un facteur de sécurité critique ; cette solution est moins indépendante qu'un authenticator.
 - Seul l'e-mail est un identifiant vérifié. Le téléphone est conservé comme moyen de contact non vérifié, sans login, OTP SMS ni récupération de compte.
 - Les rôles intégrés V1 sont `GLOBAL_SUPER_ADMIN`, `OPERATIONS_ADMIN`, `CONFIGURATION_ADMIN` et `CUSTOMER`. Le super-admin crée les comptes STAFF et les rôles personnalisés à partir d'un catalogue fermé de permissions ; RP-10 reste obligatoire.
 - Le routage par chemin et l'hébergement mutualisé doivent être vérifiés avant le déploiement backend.
-- Le cœur 1 est clôturé ; le CDC-02 v0.2 est le prochain périmètre d'implémentation. Son code n'a pas encore commencé. Ne pas traiter les gates de conformité et de production comme des décisions acquises.
+- Le backend CDC-02 est livré en code, mais la recette métier et les gates de production restent distinctes de l'implémentation. Le parcours frontend du Cœur 2 suit sa roadmap CDC-02.
 
 ## Architecture cible de travail
 
@@ -34,6 +34,7 @@ L'architecture ci-dessous est cadrée par ADR-001/ADR-002 ; les éléments expli
 - Frontends responsive en français et en anglais ; espace client et back-office distincts fonctionnellement.
 - Services déployables de manière autonome, avec une base isolée par service. Aucun accès croisé à une base.
 - `@kgpay/contracts` partage les schémas Yup et types de transport frontend/backend (ADR-002 D3) ; le serveur reste toujours responsable de valider et d'autoriser.
+- `@kgpay/runtime` fournit le chargement des environnements générés, les options CORS communes et le transport SMTP réutilisable ; les secrets métier restent configurés par workspace.
 - Une fabrique Axios réutilisable doit créer/configurer une instance par service, avec `baseURL` par service et environnement. Pas de secrets dans les variables `VITE_*`.
 - Routage par chemin sous un domaine commun préféré si l'hébergeur peut fournir un reverse proxy compatible. API publique d'intégration sur domaine distinct : piste future, hors premier incrément.
 - PWA et cache hors ligne ultérieurs ; aucune donnée privée/financière authentifiée ne doit être mise en cache hors ligne.
@@ -57,6 +58,10 @@ pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
 pnpm build:customer-service
+pnpm build:runtime
+pnpm lint:runtime
+pnpm typecheck:runtime
+pnpm test:runtime
 pnpm dev:customer-portal
 pnpm dev:staff-portal
 pnpm build:customer-portal
@@ -83,7 +88,7 @@ En développement/test, Swagger est accessible sur `/docs` et son contrat OpenAP
 
 Les scripts racine sont les commandes d'entrée pour les opérations courantes ciblées par workspace (`build:auth-service`, `start:auth-service`, `db:auth-service:*`, `test:*:auth-service`). Les scripts `build`, `dev`, `lint`, `typecheck` et `test` restent déclarés dans chaque workspace pour l'orchestration Turbo.
 
-La configuration locale a une seule source éditable à la racine (`.env`, ignoré par Git). `.env.example` est un modèle sans secrets. Les fichiers par workspace sont générés sous `.generated/env/` ; leur rôle, leur contenu et leur cycle de vie sont décrits dans [docs/README.md](./docs/README.md) et [ADR-001](./docs/architecture/ADR-001-monorepo-microservices.md).
+La configuration locale a une seule source éditable à la racine (`.env`, ignoré par Git). `.env.example` est un modèle sans secrets. Les fichiers par workspace sont générés sous `.generated/env/`. Le détail de chaque variable, les commandes PowerShell et la configuration SMTP/CORS sont décrits dans [Configuration locale et variables d'environnement](./docs/CONFIGURATION-ENVIRONNEMENT.md) ; les gates de sécurité connues sont recensées dans [Protections à renforcer par CDC](./docs/SECURITE-RENFORCEMENTS-PAR-CDC.md).
 
 ## Git, hooks et validation
 
@@ -109,7 +114,7 @@ La production part uniquement de `main`; l'environnement de test part uniquement
 
 Ces entrées appellent le workflow réutilisable [Build and deploy KG Pay to PlanetHoster](./.github/workflows/deploy-planet-host.yml), qui sélectionne l'environnement GitHub `production` ou `test` et partage les mêmes étapes de build. La publication est séparée en deux étapes GitHub Actions : **Upload release to PlanetHoster** transfère l'archive et les fichiers runtime vers `incoming/`; **Apply release on PlanetHoster** installe la release, publie les portails et redémarre `auth-service`.
 
-GitHub construit avec pnpm sur le runner, puis envoie une archive contenant les builds statiques des portails, les packages compilés, les migrations Prisma et un paquet runtime autonome pour `auth-service`. Ce paquet est produit par `pnpm deploy --prod --legacy` et contient ses dépendances de production, `@kgpay/contracts` et l'adapter PostgreSQL de Prisma. Prisma 7 génère le client `prisma-client` dans `services/auth-service/src/generated/prisma`; le build NestJS le compile sous `dist/generated/prisma`. L'adapter pilote le pool `pg`, sans moteur natif Query Engine Prisma à sélectionner ou empaqueter. Le workflow vérifie le client compilé et l'adapter dans le paquet runtime. Avant archivage, le workflow remplace le binaire précompilé d'`argon2` par une compilation depuis les sources, dans une image AlmaLinux 8.10 AMD64 (GLIBC 2.28), avec Node 22.23.5 comme sur PH. Un test de chargement, de hachage et de vérification s'exécute dans cette image cible. Les outils de compilation restent sur le runner/conteneur et ne sont pas requis sur PlanetHoster. PlanetHoster n'a pas besoin de pnpm ni d'exécuter `npm ci` pour ce déploiement. Les `node_modules` présents dans l'archive sont limités au paquet runtime d'`auth-service`; les portails Vite restent des fichiers statiques.
+GitHub construit avec pnpm sur le runner, puis envoie une archive contenant les builds statiques des portails, les packages compilés, les migrations Prisma et un paquet runtime autonome pour `auth-service`. Ce paquet est produit par `pnpm deploy --prod --legacy` et contient ses dépendances de production, `@kgpay/contracts`, `@kgpay/runtime` et l'adapter PostgreSQL de Prisma. Le profil `KG_PAY_APP_ENV` doit utiliser les variables globales `GLOBAL__CORS_ORIGINS` et `GLOBAL__SMTP_*` ; voir le guide de configuration. Prisma 7 génère le client `prisma-client` dans `services/auth-service/src/generated/prisma`; le build NestJS le compile sous `dist/generated/prisma`. L'adapter pilote le pool `pg`, sans moteur natif Query Engine Prisma à sélectionner ou empaqueter. Le workflow vérifie le client compilé et l'adapter dans le paquet runtime. Avant archivage, le workflow remplace le binaire précompilé d'`argon2` par une compilation depuis les sources, dans une image AlmaLinux 8.10 AMD64 (GLIBC 2.28), avec Node 22.23.5 comme sur PH. Un test de chargement, de hachage et de vérification s'exécute dans cette image cible. Les outils de compilation restent sur le runner/conteneur et ne sont pas requis sur PlanetHoster. PlanetHoster n'a pas besoin de pnpm ni d'exécuter `npm ci` pour ce déploiement. Les `node_modules` présents dans l'archive sont limités au paquet runtime d'`auth-service`; les portails Vite restent des fichiers statiques.
 
 Sur PH, le workflow garde le clone dans `repository/` et les cinq releases datées les plus récentes dans `local-builds/<YYYYMMDDTHHMMSSZ>/`. Après copie des builds web vers `$SERVER_KGAPPS_ROOT/customer-app` et `$SERVER_KGAPPS_ROOT/staff-app`, puis promotion du runtime, le dossier temporaire `SERVER_DEPLOY_ROOT/dist/` est supprimé après succès. En cas d'échec, il reste disponible pour diagnostiquer la release partiellement préparée. `local-builds/` reste l'historique et conserve les artefacts versionnés. Le workflow règle les permissions des dossiers statiques à `755` et des fichiers à `644` pour qu'Apache puisse les lire. Les portails ne nécessitent pas de redémarrage. `auth-service` est redémarré via `cloudlinux-selector` avec son environnement Node dédié.
 

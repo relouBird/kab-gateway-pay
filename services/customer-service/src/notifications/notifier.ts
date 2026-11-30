@@ -1,9 +1,5 @@
-import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
-import nodemailer, { type Transporter } from 'nodemailer';
-import {
-  CUSTOMER_CONFIG,
-  type CustomerConfig,
-} from '../config/customer.config';
+import { Inject, Injectable } from '@nestjs/common';
+import { MailerService } from '@kgpay/runtime';
 
 export const CUSTOMER_NOTIFIER = Symbol('CUSTOMER_NOTIFIER');
 
@@ -21,25 +17,11 @@ export interface Notifier {
 }
 
 @Injectable()
-export class SmtpCustomerNotifier implements Notifier, OnApplicationShutdown {
-  private readonly transport: Transporter;
-
+export class SmtpCustomerNotifier implements Notifier {
   constructor(
-    @Inject(CUSTOMER_CONFIG) private readonly config: CustomerConfig,
-  ) {
-    this.transport = nodemailer.createTransport({
-      host: config.smtpHost,
-      port: config.smtpPort,
-      secure: config.smtpSecure,
-      requireTLS: config.smtpRequireTls,
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-      ...(config.smtpUser && config.smtpPassword
-        ? { auth: { user: config.smtpUser, pass: config.smtpPassword } }
-        : {}),
-    });
-  }
+    @Inject(MailerService)
+    private readonly mailer: Pick<MailerService, 'from' | 'sendMail'>,
+  ) {}
 
   async send(input: {
     to: string;
@@ -50,15 +32,11 @@ export class SmtpCustomerNotifier implements Notifier, OnApplicationShutdown {
       input.eventName,
       input.locale,
     );
-    await this.transport.sendMail({
-      from: this.config.smtpFrom,
+    await this.mailer.sendMail({
+      from: `"KG Pay, Support" <${this.mailer.from}>`,
       to: input.to,
       ...template,
     });
-  }
-
-  onApplicationShutdown(): void {
-    this.transport.close();
   }
 }
 

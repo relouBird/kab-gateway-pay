@@ -12,7 +12,6 @@ const config = {
   logLevel: 'error',
   databaseUrl: 'postgresql://localhost/kgpay_customer',
   port: 3001,
-  corsOrigins: [],
   eventHmacSecret: Buffer.alloc(32, 1),
   jwtVerificationSecrets: ['A'.repeat(64)],
   authIssuer: 'https://auth.example.test',
@@ -23,11 +22,6 @@ const config = {
   piiEncryptionKey: Buffer.alloc(32, 2),
   piiHashKey: Buffer.alloc(32, 3),
   eventSignatureToleranceSeconds: 300,
-  smtpHost: '127.0.0.1',
-  smtpPort: 1025,
-  smtpSecure: false,
-  smtpRequireTls: false,
-  smtpFrom: 'no-reply@kgpay.local',
 } as CustomerConfig;
 
 describe('CustomerLifecycleService', () => {

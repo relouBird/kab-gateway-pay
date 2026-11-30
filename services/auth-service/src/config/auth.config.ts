@@ -24,7 +24,6 @@ export interface AuthConfig {
   staffInactivityDays: number;
   cookieSecure: boolean;
   cookieSameSite: 'strict' | 'lax' | 'none';
-  corsOrigins: readonly string[];
   staffPortalUrl?: string;
   customerServiceEventsUrl?: string;
   customerServiceEventHmacSecret?: Buffer;
@@ -167,27 +166,6 @@ export function readAuthConfig(env: NodeJS.ProcessEnv): AuthConfig {
   }
   const customerEventTransport = readCustomerEventTransport(env);
 
-  const corsOrigins = (env.AUTH_CORS_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-    .map((origin) => {
-      let parsed: URL;
-      try {
-        parsed = new URL(origin);
-      } catch {
-        throw new Error('AUTH_CORS_ORIGINS must contain valid origin URLs.');
-      }
-      if (
-        !['http:', 'https:'].includes(parsed.protocol) ||
-        parsed.origin !== origin ||
-        (env.NODE_ENV === 'production' && parsed.protocol !== 'https:')
-      ) {
-        throw new Error('AUTH_CORS_ORIGINS contains an unsafe origin.');
-      }
-      return parsed.origin;
-    });
-
   return {
     issuer,
     audience,
@@ -218,7 +196,6 @@ export function readAuthConfig(env: NodeJS.ProcessEnv): AuthConfig {
     staffInactivityDays: readInteger(env, 'STAFF_INACTIVITY_DAYS', 1),
     cookieSecure,
     cookieSameSite: sameSite,
-    corsOrigins,
     staffPortalUrl: readOptionalPortalUrl(env, 'STAFF_PORTAL_URL'),
     customerServiceEventsUrl: customerEventTransport.url,
     customerServiceEventHmacSecret: customerEventTransport.secret,
