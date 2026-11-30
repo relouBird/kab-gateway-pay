@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Req,
@@ -302,6 +303,32 @@ export class AuthController {
     return this.auth.changePhoneContact(
       request.auth,
       input.phone,
+      getRequestMetadata(request),
+    );
+  }
+
+  @Patch('preferences/locale')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['preferredLocale'],
+      properties: { preferredLocale: { type: 'string', enum: ['fr', 'en'] } },
+    },
+  })
+  @ApiOperation({ summary: 'Change the authenticated identity language' })
+  changePreferredLocale(
+    @Body() input: { preferredLocale?: unknown },
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ preferredLocale: 'fr' | 'en' }> {
+    if (input.preferredLocale !== 'fr' && input.preferredLocale !== 'en') {
+      throw new BadRequestException('Preferred locale must be fr or en.');
+    }
+    return this.auth.changePreferredLocale(
+      request.auth,
+      input.preferredLocale,
       getRequestMetadata(request),
     );
   }

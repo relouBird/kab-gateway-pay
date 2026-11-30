@@ -22,6 +22,7 @@ async function bootstrap(): Promise<void> {
       'CDC-02 customer lifecycle API. Internal identity events are authenticated with HMAC.',
     )
     .setVersion('0.1.0')
+    .addBearerAuth()
     .build();
   if (config.nodeEnv !== 'production') {
     const document = SwaggerModule.createDocument(app, swaggerConfig);

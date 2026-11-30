@@ -42,6 +42,7 @@ model Identity {
   emailVerifiedAt       DateTime?
   phone                 String
   preferredLocale       PreferredLocale  @default(fr)
+  eventSequence         Int              @default(0)
   passwordHash          String?
   status                IdentityStatus  @default(PENDING_VERIFICATION)
   failedLoginCount      Int             @default(0)
@@ -183,14 +184,22 @@ model OutboxEvent {
   eventName     String
   schemaVersion Int       @default(1)
   payload       Json
+  aggregateType String?
+  aggregateId   String?   @db.Uuid
+  sequence      Int?
+  correlationId String?
   occurredAt    DateTime  @default(now())
   publishedAt   DateTime?
   loggedAt      DateTime?
   attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  deadAt        DateTime?
   lastError     String?
 
   @@index([publishedAt, occurredAt])
   @@index([loggedAt, occurredAt])
+  @@index([aggregateId, sequence])
+  @@index([publishedAt, deadAt, nextAttemptAt])
 }
 
 model StepUpProof {

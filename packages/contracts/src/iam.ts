@@ -1,4 +1,4 @@
-export const PERMISSION_CATALOG_VERSION = 1;
+export const PERMISSION_CATALOG_VERSION = 2;
 
 export const BUILT_IN_ROLES = [
   "CUSTOMER",
@@ -21,21 +21,51 @@ export const PERMISSION_CATALOG = [
   "iam.session.revoke",
   "iam.access-event.read",
   "iam.access-review.read",
+  "customer.self.read",
+  "customer.self.write",
+  "customer.file.read",
+  "customer.file.assign",
+  "customer.file.comment",
+  "customer.file.request-complement",
+  "customer.file.validate",
+  "customer.file.reject",
+  "customer.document.read",
+  "customer.account.suspend",
+  "customer.account.reactivate",
+  "customer.account.close",
+  "customer.catalog.read",
+  "customer.catalog.manage",
+  "customer.catalog.publish",
 ] as const;
 
 export type Permission = (typeof PERMISSION_CATALOG)[number];
 
 export const SUPER_ADMIN_ONLY_PERMISSIONS: ReadonlySet<Permission> = new Set(
-  PERMISSION_CATALOG,
+  PERMISSION_CATALOG.filter((permission) => permission.startsWith("iam.")),
 );
 
 export const ROLE_PERMISSIONS: Readonly<
   Record<BuiltInRole, readonly Permission[]>
 > = {
-  CUSTOMER: [],
+  CUSTOMER: ["customer.self.read", "customer.self.write"],
   GLOBAL_SUPER_ADMIN: PERMISSION_CATALOG,
-  OPERATIONS_ADMIN: [],
-  CONFIGURATION_ADMIN: [],
+  OPERATIONS_ADMIN: [
+    "customer.file.read",
+    "customer.file.assign",
+    "customer.file.comment",
+    "customer.file.request-complement",
+    "customer.file.validate",
+    "customer.file.reject",
+    "customer.document.read",
+    "customer.account.suspend",
+    "customer.account.reactivate",
+    "customer.account.close",
+  ],
+  CONFIGURATION_ADMIN: [
+    "customer.catalog.read",
+    "customer.catalog.manage",
+    "customer.catalog.publish",
+  ],
 };
 
 export const SUBJECT_TYPES = ["CUSTOMER", "STAFF"] as const;
@@ -146,6 +176,7 @@ export type AuthEventEnvelope<K extends AuthEventName = AuthEventName> = {
 interface IdentityChangedEventPayload {
   eventId: string;
   identityId: string;
+  subjectType?: SubjectType;
   changedBy?: string;
   reason?: string;
   occurredAt: string;

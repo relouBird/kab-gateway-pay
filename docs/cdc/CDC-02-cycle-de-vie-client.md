@@ -133,7 +133,7 @@ Si le client se connecte **avant** que l'événement soit traité, `GET /custome
 1. Le client renseigne son profil (§7.3) et dépose les pièces requises (§7.4). Chaque modification est sauvegardée en brouillon.
 2. Il lance la soumission après une **confirmation explicite** (non annulable, ADR-005 F9).
 3. Le contrôle de complétude vérifie les champs obligatoires et les pièces requises : **complet** → `A_VERIFIER` ; **incomplet** → `INCOMPLET` avec la liste des manques.
-4. À partir de la soumission, le contenu du dossier est **figé** ; seul un complément demandé par le personnel le rouvre pour les éléments concernés.
+4. Si la soumission initiale est `INCOMPLET`, le client peut corriger uniquement les champs et pièces signalés manquants, sans attendre une demande du personnel. Une soumission complète (`A_VERIFIER`) fige le dossier ; après une demande du personnel, seuls les éléments explicitement demandés peuvent être modifiés.
 
 ### 4.3 Examen et décision
 
@@ -144,7 +144,7 @@ Si le client se connecte **avant** que l'événement soit traité, `GET /custome
 
 ### 4.4 Complément demandé
 
-L'agent désigne les éléments à compléter (champs ou types de pièces) et rédige un message au client. Le client voit la demande, complète, et soumet à nouveau : le dossier repasse `SOUMIS` → contrôle → `A_VERIFIER`.
+L'agent désigne les éléments à compléter (champs ou types de pièces) et rédige un message au client. Le client voit la demande, complète uniquement ces éléments, et soumet à nouveau : le dossier repasse `SOUMIS` → contrôle → `A_VERIFIER`. Ce parcours s'applique après examen ; il est distinct de l'auto-correction des manques détectés lors de la soumission initiale.
 
 ### 4.5 Rejet et nouvelle demande
 
@@ -186,7 +186,7 @@ Priorités : **P0** indispensable à l'incrément 2A, **P1** souhaitable en 2A, 
 | CUS-F-02 | Tenir à jour la copie de contact (e-mail, téléphone) par événements du cœur 1.                                                   | P0   | Après `IdentityContactChanged`, le personnel voit le contact à jour ; le client ne peut pas modifier l'e-mail ici.                                                                                                                                      |
 | CUS-F-03 | Saisie du profil en brouillon avec sauvegarde progressive.                                                                       | P0   | Les champs du §7.3 sont validés côté serveur ; une modification concurrente produit un 409 (ADR-005 F8).                                                                                                                                                |
 | CUS-F-04 | Catalogue versionné des champs et pièces requis.                                                                                 | P0   | Le dossier est lié à la version publiée au moment de sa création ; le contrôle de complétude utilise cette version jusqu'à la clôture.                                                                                                                  |
-| CUS-F-05 | Soumission avec contrôle de complétude.                                                                                          | P0   | Dossier complet → `A_VERIFIER` ; incomplet → `INCOMPLET` avec la liste des manques ; après soumission, le contenu est figé.                                                                                                                             |
+| CUS-F-05 | Soumission avec contrôle de complétude.                                                                                          | P0   | Dossier complet → `A_VERIFIER` ; incomplet → `INCOMPLET` avec la liste des manques, seuls ces éléments manquants peuvent être corrigés avant examen ; une soumission complète fige le contenu.                                                          |
 | CUS-F-06 | Dépôt de pièces (JPEG, PNG, PDF) conformément à ADR-004.                                                                         | P0   | Types vérifiés par signature, taille limitée, nom assaini ; un fichier invalide est refusé avec une erreur normalisée.                                                                                                                                  |
 | CUS-F-07 | Versions de pièces : un remplacement crée une nouvelle version ; l'ancienne reste consultable par le personnel.                  | P0   | Aucune pièce d'un dossier soumis n'est supprimée ni écrasée.                                                                                                                                                                                            |
 | CUS-F-08 | Lecture de pièces protégée : propriété, permission, `no-store`, jamais d'URL publique ; audit de toute lecture par le personnel. | P0   | Un client ne lit pas la pièce d'un autre ; un agent sans `customer.document.read` est refusé ; chaque lecture produit un événement d'audit.                                                                                                             |
@@ -226,18 +226,18 @@ Priorités : **P0** indispensable à l'incrément 2A, **P1** souhaitable en 2A, 
 
 ### 6.2 Règles propres au cœur 2 [PROPOSITION]
 
-| Règle    | Énoncé                                                                                                                                                               |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CUS-R-01 | Un `identityId` correspond à un seul `CUSTOMER` ; un `CUSTOMER` a un seul dossier **courant**.                                                                       |
-| CUS-R-02 | Après soumission, le contenu d'un dossier est figé. Un complément ne modifie que les éléments demandés et crée de nouvelles versions de pièces.                      |
-| CUS-R-03 | Un dossier `REJETE` ou `CLOTURE` est terminal et n'est jamais modifié.                                                                                               |
-| CUS-R-04 | Une décision (valider, rejeter, suspendre, réactiver, clôturer) exige une preuve de step-up valide et produit une entrée d'historique et un événement.               |
-| CUS-R-05 | Le client n'accède qu'à son propre dossier ; la propriété est vérifiée à chaque requête sur l'`identityId` du jeton, jamais sur un identifiant fourni par le client. |
-| CUS-R-06 | Les notes internes ne sont jamais exposées au client ; le message de complément et le motif de rejet sont des champs distincts, destinés au client.                  |
-| CUS-R-07 | Une alerte de doublon informe l'agent ; elle ne bloque ni ne rejette automatiquement.                                                                                |
-| CUS-R-08 | Réactiver un client restaure exactement l'état qu'il avait avant la suspension ; un client `CLOTURE` ne peut pas être réactivé.                                      |
-| CUS-R-09 | La clôture d'un client ne désactive pas son identité (cœur 1) ; le portail affiche un état clos en lecture seule.                                                    |
-| CUS-R-10 | Aucune pièce d'un dossier soumis n'est supprimée physiquement ; la durée de conservation est fixée avec le juridique.                                                |
+| Règle    | Énoncé                                                                                                                                                                                                                                                |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CUS-R-01 | Un `identityId` correspond à un seul `CUSTOMER` ; un `CUSTOMER` a un seul dossier **courant**.                                                                                                                                                        |
+| CUS-R-02 [DÉCISION — 2026-11-30] | Une soumission complète fige le dossier. Après une demande de complément du personnel, seuls les éléments demandés sont modifiables ; avant examen, un dossier initialement `INCOMPLET` n'autorise la correction que des éléments signalés manquants. |
+| CUS-R-03 | Un dossier `REJETE` ou `CLOTURE` est terminal et n'est jamais modifié.                                                                                                                                                                                |
+| CUS-R-04 | Une décision (valider, rejeter, suspendre, réactiver, clôturer) exige une preuve de step-up valide et produit une entrée d'historique et un événement.                                                                                                |
+| CUS-R-05 | Le client n'accède qu'à son propre dossier ; la propriété est vérifiée à chaque requête sur l'`identityId` du jeton, jamais sur un identifiant fourni par le client.                                                                                  |
+| CUS-R-06 | Les notes internes ne sont jamais exposées au client ; le message de complément et le motif de rejet sont des champs distincts, destinés au client.                                                                                                   |
+| CUS-R-07 | Une alerte de doublon informe l'agent ; elle ne bloque ni ne rejette automatiquement.                                                                                                                                                                 |
+| CUS-R-08 | Réactiver un client restaure exactement l'état qu'il avait avant la suspension ; un client `CLOTURE` ne peut pas être réactivé.                                                                                                                       |
+| CUS-R-09 | La clôture d'un client ne désactive pas son identité (cœur 1) ; le portail affiche un état clos en lecture seule.                                                                                                                                     |
+| CUS-R-10 | Aucune pièce d'un dossier soumis n'est supprimée physiquement ; la durée de conservation est fixée avec le juridique.                                                                                                                                 |
 
 ## 7. Modèle conceptuel et états
 

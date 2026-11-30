@@ -1,6 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { PERMISSION_CATALOG_VERSION } from '@kgpay/contracts';
 import { PrismaService } from '../database/prisma.service';
 import { validAuthConfig } from '../../test/helpers/auth-config';
 import { TokenService } from './token.service';
@@ -51,7 +52,7 @@ describe('TokenService', () => {
       typ: 'CUSTOMER',
       roles: ['CUSTOMER'],
       permissions: [],
-      pv: 1,
+      pv: PERMISSION_CATALOG_VERSION,
       amr: ['pwd', 'otp'],
     });
     expect(jwt.decode(token, { complete: true })?.header).toEqual({
@@ -94,7 +95,7 @@ describe('TokenService', () => {
         typ: 'STAFF',
         roles: ['GLOBAL_SUPER_ADMIN'],
         permissions: [],
-        pv: 1,
+        pv: PERMISSION_CATALOG_VERSION,
         amr: ['pwd', 'otp'],
       },
       previousSecret,
@@ -145,7 +146,7 @@ describe('TokenService', () => {
         typ: 'STAFF',
         roles: ['GLOBAL_SUPER_ADMIN'],
         permissions: [],
-        pv: 1,
+        pv: PERMISSION_CATALOG_VERSION,
         amr: ['pwd', 'otp'],
       },
       signingSecret,
@@ -170,7 +171,7 @@ describe('TokenService', () => {
         typ: 'STAFF',
         roles: ['GLOBAL_SUPER_ADMIN'],
         permissions: ['iam.permission.unknown'],
-        pv: 1,
+        pv: PERMISSION_CATALOG_VERSION,
         amr: ['pwd', 'otp'],
       },
       signingSecret,

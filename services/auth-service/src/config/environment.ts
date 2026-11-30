@@ -1,9 +1,40 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+
+const environmentFileName = 'auth-service.env';
+
+function findGeneratedEnvironmentFile(
+  moduleDirectory: string | undefined,
+  workingDirectory: string,
+): string | undefined {
+  const searchDirectories = new Set<string>();
+
+  for (const startDirectory of [moduleDirectory, workingDirectory]) {
+    if (!startDirectory) {
+      continue;
+    }
+
+    let directory = resolve(startDirectory);
+    for (let depth = 0; depth < 8; depth += 1) {
+      searchDirectories.add(directory);
+      const parentDirectory = dirname(directory);
+      if (parentDirectory === directory) {
+        break;
+      }
+      directory = parentDirectory;
+    }
+  }
+
+  const candidates = [...searchDirectories].map((directory) =>
+    resolve(directory, '.generated', 'env', environmentFileName),
+  );
+  return candidates.find(existsSync);
+}
 
 export function resolveEnvironmentFile(
   configuredEnvironmentFile?: string,
   moduleDirectory?: string,
+  workingDirectory = process.cwd(),
 ): string {
   const configuredPath = configuredEnvironmentFile?.trim();
   if (configuredPath) {
@@ -17,37 +48,14 @@ export function resolveEnvironmentFile(
     );
   }
 
-  if (!moduleDirectory) {
-    throw new Error(
-      'Auth-service environment file is missing; set KG_PAY_ENV_FILE or generate it with pnpm env:generate.',
-    );
-  }
-
-  const environmentFile = [
-    resolve(
-      moduleDirectory,
-      '..',
-      '..',
-      '..',
-      '.generated',
-      'env',
-      'auth-service.env',
-    ),
-    resolve(
-      moduleDirectory,
-      '..',
-      '..',
-      '..',
-      '..',
-      '.generated',
-      'env',
-      'auth-service.env',
-    ),
-  ].find(existsSync);
+  const environmentFile = findGeneratedEnvironmentFile(
+    moduleDirectory,
+    workingDirectory,
+  );
 
   if (!environmentFile) {
     throw new Error(
-      'Auth-service environment file is missing; set KG_PAY_ENV_FILE or generate it with pnpm env:generate.',
+      `Auth-service environment file is missing; set KG_PAY_ENV_FILE or generate it with pnpm env:generate. Searched parent directories of the module and current working directory for .generated\\env\\${environmentFileName}.`,
     );
   }
 

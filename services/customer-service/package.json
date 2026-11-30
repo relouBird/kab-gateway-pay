@@ -6,9 +6,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "prebuild": "node ../../scripts/generate-env.cjs --target customer-service",
-    "build": "pnpm --filter @kgpay/contracts build && prisma generate --config=prisma.config.ts && node ../../scripts/run-with-env.cjs --target customer-service -- nest build",
+    "build": "pnpm --filter @kgpay/contracts build && pnpm --filter @kgpay/auth-guard build && prisma generate --config=prisma.config.ts && node ../../scripts/run-with-env.cjs --target customer-service -- nest build",
     "prestart:dev": "node ../../scripts/generate-env.cjs --target customer-service",
-    "start:dev": "pnpm --filter @kgpay/contracts build && prisma generate --config=prisma.config.ts && node ../../scripts/run-with-env.cjs --target customer-service -- nest start --watch",
+    "start:dev": "pnpm --filter @kgpay/contracts build && pnpm --filter @kgpay/auth-guard build && prisma generate --config=prisma.config.ts && node ../../scripts/run-with-env.cjs --target customer-service -- nest start --watch",
     "dev": "pnpm run start:dev",
     "start:prod": "node dist/main.js",
     "predb:generate": "node ../../scripts/generate-env.cjs --target customer-service",
@@ -17,13 +17,14 @@
     "db:migrate:dev": "prisma migrate dev --config=prisma.config.ts",
     "predb:migrate:deploy": "node ../../scripts/generate-env.cjs --target customer-service",
     "db:migrate:deploy": "prisma migrate deploy --config=prisma.config.ts",
-    "lint": "pnpm --filter @kgpay/contracts build && oxlint --type-aware src/ test/",
+    "lint": "pnpm --filter @kgpay/contracts build && pnpm --filter @kgpay/auth-guard build && oxlint --type-aware src/ test/",
     "pretypecheck": "node ../../scripts/generate-env.cjs --target customer-service",
-    "typecheck": "pnpm --filter @kgpay/contracts build && prisma generate --config=prisma.config.ts && tsc --noEmit",
+    "typecheck": "pnpm --filter @kgpay/contracts build && pnpm --filter @kgpay/auth-guard build && prisma generate --config=prisma.config.ts && tsc --noEmit",
     "pretest": "node ../../scripts/generate-env.cjs --target customer-service",
-    "test": "pnpm --filter @kgpay/contracts build && prisma generate --config=prisma.config.ts && node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
+    "test": "pnpm --filter @kgpay/contracts build && pnpm --filter @kgpay/auth-guard build && prisma generate --config=prisma.config.ts && node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
   },
   "dependencies": {
+    "@kgpay/auth-guard": "workspace:*",
     "@kgpay/contracts": "workspace:*",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
@@ -31,6 +32,7 @@
     "@nestjs/swagger": "^12.1.2",
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",
+    "nodemailer": "^10.6.1",
     "pg": "8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"

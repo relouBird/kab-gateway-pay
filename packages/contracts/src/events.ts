@@ -64,6 +64,20 @@ const identityLocaleChangedPayloadSchema = yup
   .noUnknown()
   .required();
 
+const identityDisabledPayloadSchema = yup
+  .object({
+    identityId: uuidSchema,
+    subjectType: yup
+      .mixed<"CUSTOMER" | "STAFF">()
+      .oneOf(["CUSTOMER", "STAFF"])
+      .required(),
+    changedBy: uuidSchema.optional(),
+    reason: yup.string().max(256).optional(),
+    occurredAt: yup.string().datetime().required(),
+  })
+  .noUnknown()
+  .required();
+
 export const identityRegisteredEventSchema = yup
   .object({
     ...envelopeFields,
@@ -100,6 +114,18 @@ export const identityLocaleChangedEventSchema = yup
   .noUnknown()
   .required();
 
+export const identityDisabledEventSchema = yup
+  .object({
+    ...envelopeFields,
+    type: yup
+      .mixed<"IdentityDisabled">()
+      .oneOf(["IdentityDisabled"])
+      .required(),
+    payload: identityDisabledPayloadSchema,
+  })
+  .noUnknown()
+  .required();
+
 export type IdentityRegisteredEvent = yup.InferType<
   typeof identityRegisteredEventSchema
 >;
@@ -109,15 +135,20 @@ export type IdentityContactChangedEvent = yup.InferType<
 export type IdentityLocaleChangedEvent = yup.InferType<
   typeof identityLocaleChangedEventSchema
 >;
+export type IdentityDisabledEvent = yup.InferType<
+  typeof identityDisabledEventSchema
+>;
 export type IdentityEvent =
   | IdentityRegisteredEvent
   | IdentityContactChangedEvent
-  | IdentityLocaleChangedEvent;
+  | IdentityLocaleChangedEvent
+  | IdentityDisabledEvent;
 
 export const EVENT_CONSUMERS = {
   IdentityRegistered: ["customer-service"],
   IdentityContactChanged: ["customer-service"],
   IdentityLocaleChanged: ["customer-service"],
+  IdentityDisabled: ["customer-service"],
 } as const;
 
 export class IdentityEventValidationError extends Error {
@@ -146,6 +177,11 @@ export function parseIdentityEvent(value: unknown): IdentityEvent {
         });
       case "IdentityLocaleChanged":
         return identityLocaleChangedEventSchema.validateSync(value, {
+          abortEarly: false,
+          strict: true,
+        });
+      case "IdentityDisabled":
+        return identityDisabledEventSchema.validateSync(value, {
           abortEarly: false,
           strict: true,
         });
