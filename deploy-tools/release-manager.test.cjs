@@ -35,6 +35,9 @@ function createReleaseArchive(
     "services/auth-service/dist/cli/bootstrap-super-admin.js":
       "module.exports = {};",
     "services/auth-service/node_modules/@kgpay/contracts/package.json": "{}",
+    "services/auth-service/node_modules/@kgpay/runtime/package.json": "{}",
+    "services/auth-service/node_modules/@kgpay/runtime/dist/index.js":
+      "module.exports = {};",
     "services/auth-service/node_modules/@nestjs/core/package.json": "{}",
     "services/auth-service/node_modules/@prisma/client/package.json": "{}",
     "services/auth-service/prisma/schema.prisma": "datasource db {}",
@@ -277,10 +280,12 @@ test("release manager requires an allowed deployment ref", () => {
   );
 });
 
-test("release promotion rejects missing portal icons and bootstrap CLI", (t) => {
+test("release promotion rejects missing required assets and runtime dependencies", (t) => {
   for (const missingFile of [
     "apps/staff-portal/dist/favicon.svg",
     "services/auth-service/dist/cli/bootstrap-super-admin.js",
+    "services/auth-service/node_modules/@kgpay/runtime/package.json",
+    "services/auth-service/node_modules/@kgpay/runtime/dist/index.js",
   ]) {
     const tempDir = createTempDirectory(t);
     const archive = createReleaseArchive(t, tempDir, "a".repeat(40), [

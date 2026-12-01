@@ -15,18 +15,30 @@ source /home/tfrtbadvag/nodevenv/kgpay_deploy/22/bin/activate
 
 DEPLOY_ROOT="/home/tfrtbadvag/kgpay_deploy/test"
 AUTH_APP_ROOT="/home/tfrtbadvag/kgservices-test/auth"
-SCHEMA="$DEPLOY_ROOT/repository/services/auth-service/prisma/schema.prisma"
+AUTH_RUNTIME="$AUTH_APP_ROOT/runtime"
+SCHEMA="$AUTH_RUNTIME/prisma/schema.prisma"
 SERVICE_ENV="$AUTH_APP_ROOT/.generated/env/auth-service.env"
-PRISMA_CONFIG="$DEPLOY_ROOT/repository/services/auth-service/prisma.config.ts"
+PRISMA_CONFIG="$AUTH_RUNTIME/prisma.config.ts"
 
-test -f "$SCHEMA" && test -f "$PRISMA_CONFIG" && test -s "$SERVICE_ENV"
+test -f "$SCHEMA" &&
+  test -f "$PRISMA_CONFIG" &&
+  test -f "$AUTH_RUNTIME/node_modules/@kgpay/runtime/package.json" &&
+  test -s "$SERVICE_ENV"
 
-KG_PAY_ENV_FILE="$SERVICE_ENV" npx --yes prisma@7.8.0 \
-  migrate deploy --config="$PRISMA_CONFIG"
+cd "$AUTH_RUNTIME"
+export KG_PAY_ENV_FILE="$SERVICE_ENV"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+```
+
+Vérifier que le statut désigne bien la base et les migrations de test. Seulement après confirmation de la sauvegarde et de la cible, appliquer les migrations en attente :
+
+```bash
+npx --yes prisma@7.8.0 migrate deploy --config="$PRISMA_CONFIG"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+unset KG_PAY_ENV_FILE
+```
 
 # Lancer la creation du super-admin
-export KG_PAY_ENV_FILE="$AUTH_APP_ROOT/.generated/env/auth-service.env" # Inutile mais bon.
-cd "$AUTH_APP_ROOT/runtime"
 node dist/cli/bootstrap-super-admin.js
 ```
 
@@ -61,13 +73,15 @@ if [[ ! "$RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]; then
 fi
 
 RELEASE_DIR="$DEPLOY_ROOT/local-builds/$RELEASE_ID"
-SCHEMA="$REPOSITORY/services/auth-service/prisma/schema.prisma"
-PRISMA_CONFIG="$REPOSITORY/services/auth-service/prisma.config.ts"
+AUTH_RUNTIME="$RELEASE_DIR/services/auth-service"
+SCHEMA="$AUTH_RUNTIME/prisma/schema.prisma"
+PRISMA_CONFIG="$AUTH_RUNTIME/prisma.config.ts"
 
 test -f "$RELEASE_DIR/manifest.json"
 test -f "$SCHEMA"
 test -f "$PRISMA_CONFIG"
-test -f "$REPOSITORY/services/auth-service/prisma/migrations/migration_lock.toml"
+test -f "$AUTH_RUNTIME/prisma/migrations/migration_lock.toml"
+test -f "$AUTH_RUNTIME/node_modules/@kgpay/runtime/package.json"
 
 DEPLOYED_COMMIT="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).commit)' "$RELEASE_DIR/manifest.json")"
 SOURCE_COMMIT="$(git -C "$REPOSITORY" rev-parse HEAD)"
@@ -89,6 +103,7 @@ Après avoir vérifié la sauvegarde, utiliser le runtime privé de l'applicatio
 KG_PAY_ENV_FILE="/home/tfrtbadvag/kgservices-test/auth/.generated/env/auth-service.env"
 test -s "$KG_PAY_ENV_FILE"
 export KG_PAY_ENV_FILE
+cd "$AUTH_RUNTIME"
 
 npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
 ```

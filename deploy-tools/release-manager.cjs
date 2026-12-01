@@ -105,6 +105,8 @@ function validateReleaseDirectory(releaseDir, expectedRef) {
     "services/auth-service/dist/main.js",
     "services/auth-service/dist/cli/bootstrap-super-admin.js",
     "services/auth-service/node_modules/@kgpay/contracts/package.json",
+    "services/auth-service/node_modules/@kgpay/runtime/package.json",
+    "services/auth-service/node_modules/@kgpay/runtime/dist/index.js",
     "services/auth-service/node_modules/@nestjs/core/package.json",
     "services/auth-service/node_modules/@prisma/client/package.json",
     "services/auth-service/prisma/schema.prisma",

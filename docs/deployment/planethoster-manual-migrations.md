@@ -21,11 +21,13 @@ DEPLOYED_COMMIT="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").r
 SOURCE_COMMIT="$(git -C "$REPOSITORY" rev-parse HEAD)"
 test "$SOURCE_COMMIT" = "$DEPLOYED_COMMIT"
 
-PRISMA_CONFIG="$REPOSITORY/services/auth-service/prisma.config.ts"
-SCHEMA="$REPOSITORY/services/auth-service/prisma/schema.prisma"
+AUTH_RUNTIME="$RELEASE_DIR/services/auth-service"
+PRISMA_CONFIG="$AUTH_RUNTIME/prisma.config.ts"
+SCHEMA="$AUTH_RUNTIME/prisma/schema.prisma"
 test -f "$PRISMA_CONFIG"
 test -f "$SCHEMA"
-test -f "$REPOSITORY/services/auth-service/prisma/migrations/migration_lock.toml"
+test -f "$AUTH_RUNTIME/prisma/migrations/migration_lock.toml"
+test -f "$AUTH_RUNTIME/node_modules/@kgpay/runtime/package.json"
 test -f "$REPOSITORY/services/customer-service/prisma.config.ts"
 test -f "$REPOSITORY/services/customer-service/prisma/schema.prisma"
 test -f "$REPOSITORY/services/customer-service/prisma/migrations/migration_lock.toml"
@@ -42,14 +44,17 @@ set -e
 source "$HOME/nodevenv/<application-deploy>/22/bin/activate"
 
 DEPLOY_ROOT="/chemin/absolu/privé/kgpay"
-REPOSITORY="$DEPLOY_ROOT/repository"
 AUTH_APP_ROOT="/chemin/absolu/privé/auth-service"
-PRISMA_CONFIG="$REPOSITORY/services/auth-service/prisma.config.ts"
-SCHEMA="$REPOSITORY/services/auth-service/prisma/schema.prisma"
+RELEASE_ID="20261125T010203Z"
+AUTH_RUNTIME="$DEPLOY_ROOT/local-builds/$RELEASE_ID/services/auth-service"
+PRISMA_CONFIG="$AUTH_RUNTIME/prisma.config.ts"
+SCHEMA="$AUTH_RUNTIME/prisma/schema.prisma"
 SERVICE_ENV_FILE="$AUTH_APP_ROOT/.generated/env/auth-service.env"
 test -f "$PRISMA_CONFIG"
 test -f "$SCHEMA"
+test -f "$AUTH_RUNTIME/node_modules/@kgpay/runtime/package.json"
 test -s "$SERVICE_ENV_FILE"
+cd "$AUTH_RUNTIME"
 ```
 
 Après vérification de la sauvegarde et de la release, exporter le chemin du fichier privé. Prisma Config utilise le loader partagé avec `auth-service` et charge les variables de ce fichier dans le processus Prisma :
