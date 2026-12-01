@@ -6,6 +6,15 @@ if [[ "$DEPLOY_MODE" != "initialize" && "$DEPLOY_MODE" != "deploy" ]]; then
   echo "::error::Unknown deployment mode."
   exit 1
 fi
+if [[ "$DEPLOY_ENVIRONMENT" != "production" && "$DEPLOY_ENVIRONMENT" != "test" ]]; then
+  echo "::error::DEPLOY_ENVIRONMENT must be production or test."
+  exit 1
+fi
+if [[ ( "$DEPLOY_ENVIRONMENT" == "production" && "$DEPLOY_BRANCH" != "main" ) ||
+  ( "$DEPLOY_ENVIRONMENT" == "test" && "$DEPLOY_BRANCH" != "test" ) ]]; then
+  echo "::error::The deployment environment and branch do not match."
+  exit 1
+fi
 if [[ "$SERVER_HOST" =~ [^A-Za-z0-9.-] || -z "$SERVER_HOST" ]]; then
   echo "::error::SERVER_HOST is missing or invalid; provide a hostname or IP only."
   exit 1
@@ -21,12 +30,17 @@ if [[ ! "$SERVER_SSH_PORT" =~ ^[0-9]+$ ]] ||
   exit 1
 fi
 
-for path_name in \
+required_paths=(
   SERVER_DEPLOY_ROOT \
   SERVER_NODE_ENV_ACTIVATE \
   SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE \
   SERVER_AUTH_SERVICE_APP_ROOT \
-  SERVER_KGAPPS_ROOT; do
+  SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE \
+  SERVER_CUSTOMER_SERVICE_APP_ROOT \
+  SERVER_KGAPPS_ROOT
+)
+
+for path_name in "${required_paths[@]}"; do
   path_value="${!path_name}"
   if [[ ! "$path_value" =~ ^/[A-Za-z0-9._/-]+$ || "$path_value" == *".."* ]]; then
     echo "::error::$path_name must be an absolute Linux path without spaces or '..'."
@@ -34,14 +48,20 @@ for path_name in \
   fi
 done
 
-for path_name in SERVER_DEPLOY_ROOT SERVER_AUTH_SERVICE_APP_ROOT SERVER_KGAPPS_ROOT; do
+for path_name in \
+  SERVER_DEPLOY_ROOT \
+  SERVER_AUTH_SERVICE_APP_ROOT \
+  SERVER_CUSTOMER_SERVICE_APP_ROOT \
+  SERVER_KGAPPS_ROOT; do
   if [[ "${!path_name}" == "/" ]]; then
     echo "::error::$path_name must not be the filesystem root."
     exit 1
   fi
 done
-if [[ "$SERVER_NODE_ENV_ACTIVATE" == "$SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE" ]]; then
-  echo "::error::SERVER_NODE_ENV_ACTIVATE and SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE must be distinct."
+if [[ "$SERVER_NODE_ENV_ACTIVATE" == "$SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE" ||
+  "$SERVER_NODE_ENV_ACTIVATE" == "$SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE" ||
+  "$SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE" == "$SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE" ]]; then
+  echo "::error::Each deployed service must use its own Node activation script."
   exit 1
 fi
 
@@ -65,8 +85,11 @@ assert_separate_paths() {
 }
 
 assert_separate_paths SERVER_DEPLOY_ROOT SERVER_AUTH_SERVICE_APP_ROOT
+assert_separate_paths SERVER_DEPLOY_ROOT SERVER_CUSTOMER_SERVICE_APP_ROOT
 assert_separate_paths SERVER_DEPLOY_ROOT SERVER_KGAPPS_ROOT
 assert_separate_paths SERVER_AUTH_SERVICE_APP_ROOT SERVER_KGAPPS_ROOT
+assert_separate_paths SERVER_AUTH_SERVICE_APP_ROOT SERVER_CUSTOMER_SERVICE_APP_ROOT
+assert_separate_paths SERVER_CUSTOMER_SERVICE_APP_ROOT SERVER_KGAPPS_ROOT
 
 if [[ "$REPOSITORY" != "relouBird/kab-gateway-pay" ]]; then
   echo "::error::Unexpected repository for the PlanetHoster deployment."
@@ -83,6 +106,7 @@ fi
 
 archive="$RUNNER_TEMP/kgpay-build.tar.gz"
 service_env="$RUNNER_TEMP/kgpay-auth-service.env"
+customer_service_env="$RUNNER_TEMP/kgpay-customer-service.env"
 manager="$GITHUB_WORKSPACE/deploy-tools/release-manager.cjs"
 portal_publisher="$GITHUB_WORKSPACE/deploy-tools/publish-portals.cjs"
 if [[ ! -f "$archive" ]]; then
@@ -93,6 +117,10 @@ if [[ ! -s "$service_env" ]]; then
   echo "::error::The generated auth-service environment is missing on the runner."
   exit 1
 fi
+if [[ ! -s "$customer_service_env" ]]; then
+  echo "::error::The generated customer-service environment is missing on the runner."
+  exit 1
+fi
 if [[ ! -f "$manager" || ! -f "$portal_publisher" ]]; then
   echo "::error::A deployment helper is missing from the checkout."
   exit 1
@@ -101,6 +129,7 @@ fi
 remote="$SERVER_USER@$SERVER_HOST"
 archive_name="kgpay-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"
 service_env_name="auth-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.env"
+customer_service_env_name="customer-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.env"
 manager_name="release-manager-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.cjs"
 publisher_name="portal-publisher-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.cjs"
 
@@ -143,5 +172,11 @@ scp -p -i "$RUNNER_TEMP/deploy_key" \
   -o StrictHostKeyChecking=no \
   -o UserKnownHostsFile=/dev/null \
   "$service_env" "$remote:$SERVER_DEPLOY_ROOT/incoming/$service_env_name"
+scp -p -i "$RUNNER_TEMP/deploy_key" \
+  -P "$SERVER_SSH_PORT" \
+  -o BatchMode=yes \
+  -o StrictHostKeyChecking=no \
+  -o UserKnownHostsFile=/dev/null \
+  "$customer_service_env" "$remote:$SERVER_DEPLOY_ROOT/incoming/$customer_service_env_name"
 
-echo "Uploaded release archive, service environment, and deployment helpers to PlanetHoster."
+echo "Uploaded the release archive, required service environments, and deployment helpers to PlanetHoster."

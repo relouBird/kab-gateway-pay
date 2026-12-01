@@ -6,15 +6,18 @@ root="$1"
 deploy_node_env="$2"
 auth_node_env="$3"
 auth_app_root="$4"
-portal_apps_root="$5"
-expected_commit="$6"
-archive_name="$7"
-manager_name="$8"
-publisher_name="$9"
-service_env_name="${10}"
-repository="${11}"
-mode="${12}"
-target_branch="${13}"
+customer_node_env="$5"
+customer_app_root="$6"
+portal_apps_root="$7"
+expected_commit="$8"
+archive_name="$9"
+manager_name="${10}"
+publisher_name="${11}"
+service_env_name="${12}"
+customer_service_env_name="${13}"
+repository="${14}"
+mode="${15}"
+target_branch="${16}"
 
 case "$target_branch" in
   main|test) ;;
@@ -36,12 +39,24 @@ runtime_source="$root/dist/services/auth-service"
 runtime_dir="$auth_app_root/runtime"
 runtime_stage="$auth_app_root/.runtime-next-$archive_name"
 runtime_previous="$auth_app_root/.runtime-previous-$archive_name"
+customer_service_env_upload="$root/incoming/$customer_service_env_name"
+customer_service_env_file="$customer_app_root/.generated/env/customer-service.env"
+customer_service_env_stage="$customer_app_root/.generated/env-stage-$archive_name"
+customer_service_env_next="$customer_service_env_file.next-$archive_name"
+customer_runtime_source="$root/dist/services/customer-service"
+customer_runtime_dir="$customer_app_root/runtime"
+customer_runtime_stage="$customer_app_root/.runtime-next-$archive_name"
+customer_runtime_previous="$customer_app_root/.runtime-previous-$archive_name"
 clone_tmp=""
 clone_tmp_owned=0
 runtime_previous_moved=0
 service_env_stage_owned=0
 service_env_next_owned=0
 runtime_stage_owned=0
+customer_service_env_stage_owned=0
+customer_service_env_next_owned=0
+customer_runtime_previous_moved=0
+customer_runtime_stage_owned=0
 
 cleanup_runtime() {
   if [ "$clone_tmp_owned" -eq 1 ] && [ -n "$clone_tmp" ] && [ -d "$clone_tmp" ]; then
@@ -49,6 +64,9 @@ cleanup_runtime() {
   fi
   if [ -e "$service_env_upload" ]; then
     rm -f -- "$service_env_upload"
+  fi
+  if [ -e "$customer_service_env_upload" ]; then
+    rm -f -- "$customer_service_env_upload"
   fi
   if [ "$service_env_stage_owned" -eq 1 ] && [ -d "$service_env_stage" ]; then
     rm -rf -- "$service_env_stage"
@@ -58,6 +76,23 @@ cleanup_runtime() {
   fi
   if [ "$runtime_stage_owned" -eq 1 ] && [ -d "$runtime_stage" ]; then
     rm -rf -- "$runtime_stage"
+  fi
+  if [ "$customer_service_env_stage_owned" -eq 1 ] &&
+    [ -d "$customer_service_env_stage" ]; then
+    rm -rf -- "$customer_service_env_stage"
+  fi
+  if [ "$customer_service_env_next_owned" -eq 1 ] &&
+    [ -e "$customer_service_env_next" ]; then
+    rm -f -- "$customer_service_env_next"
+  fi
+  if [ "$customer_runtime_stage_owned" -eq 1 ] &&
+    [ -d "$customer_runtime_stage" ]; then
+    rm -rf -- "$customer_runtime_stage"
+  fi
+  if [ "$customer_runtime_previous_moved" -eq 1 ] &&
+    [ ! -e "$customer_runtime_dir" ] &&
+    [ -e "$customer_runtime_previous" ]; then
+    mv "$customer_runtime_previous" "$customer_runtime_dir"
   fi
   if [ "$runtime_previous_moved" -eq 1 ] &&
     [ ! -e "$runtime_dir" ] &&
@@ -72,21 +107,24 @@ assert_separate_paths() {
   local right="$2"
   case "$left/" in
     "$right/"*)
-      echo "ERROR: Deployment, auth-service, and portal roots must be separate."
+      echo "ERROR: Deployment, service, and portal roots must be separate."
       exit 1
       ;;
   esac
   case "$right/" in
     "$left/"*)
-      echo "ERROR: Deployment, auth-service, and portal roots must be separate."
+      echo "ERROR: Deployment, service, and portal roots must be separate."
       exit 1
       ;;
   esac
 }
 
 assert_separate_paths "$root" "$auth_app_root"
+assert_separate_paths "$root" "$customer_app_root"
 assert_separate_paths "$root" "$portal_apps_root"
 assert_separate_paths "$auth_app_root" "$portal_apps_root"
+assert_separate_paths "$auth_app_root" "$customer_app_root"
+assert_separate_paths "$customer_app_root" "$portal_apps_root"
 
 if [ ! -f "$deploy_node_env" ]; then
   echo "ERROR: SERVER_NODE_ENV_ACTIVATE does not point to an existing Node activation script."
@@ -98,6 +136,30 @@ if [ ! -f "$auth_node_env" ]; then
 fi
 if [ ! -d "$auth_app_root" ]; then
   echo "ERROR: SERVER_AUTH_SERVICE_APP_ROOT does not exist or is not a directory."
+  exit 1
+fi
+if [ ! -f "$customer_node_env" ]; then
+  echo "ERROR: SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE does not point to an existing Node activation script."
+  exit 1
+fi
+if [ ! -d "$customer_app_root" ]; then
+  echo "ERROR: SERVER_CUSTOMER_SERVICE_APP_ROOT does not exist or is not a directory."
+  exit 1
+fi
+if [ ! -s "$customer_service_env_upload" ]; then
+  echo "ERROR: Uploaded customer-service environment is missing from the private incoming directory."
+  exit 1
+fi
+if [ -e "$customer_service_env_stage" ] || [ -e "$customer_service_env_next" ]; then
+  echo "ERROR: An earlier customer-service environment installation is incomplete."
+  exit 1
+fi
+if [ -e "$customer_runtime_stage" ] || [ -e "$customer_runtime_previous" ]; then
+  echo "ERROR: An earlier customer-service runtime promotion is incomplete."
+  exit 1
+fi
+if [ -e "$customer_runtime_dir" ] && [ ! -d "$customer_runtime_dir" ]; then
+  echo "ERROR: customer-service runtime path exists but is not a directory."
   exit 1
 fi
 if [ ! -s "$service_env_upload" ]; then
@@ -144,6 +206,21 @@ if ! grep -Eq '^JWT_SIGNING_SECRET=[A-Za-z0-9_-]{64,}$' "$staged_service_env"; t
   echo "ERROR: JWT_SIGNING_SECRET is missing or invalid in the production environment."
   exit 1
 fi
+mkdir -p "$customer_app_root/.generated"
+chmod 700 "$customer_app_root/.generated"
+mkdir -m 700 "$customer_service_env_stage"
+customer_service_env_stage_owned=1
+staged_customer_service_env="$customer_service_env_stage/customer-service.env"
+mv "$customer_service_env_upload" "$staged_customer_service_env"
+chmod 600 "$staged_customer_service_env"
+grep -Eq '^NODE_ENV=production\r?$' "$staged_customer_service_env" || {
+  echo "ERROR: Uploaded customer-service environment is not configured for production."
+  exit 1
+}
+grep -Eq '^CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED=false\r?$' "$staged_customer_service_env" || {
+  echo "ERROR: Synthetic document uploads must remain disabled."
+  exit 1
+}
 
 if [ "$mode" = "initialize" ]; then
   if [ -e "$repository_dir" ] || [ -e "$root/dist" ] || [ -e "$root/local-builds" ]; then
@@ -152,6 +229,10 @@ if [ "$mode" = "initialize" ]; then
   fi
   if [ -e "$runtime_dir" ]; then
     echo "ERROR: auth-service runtime already exists; initialization is only for a new target."
+    exit 1
+  fi
+  if [ -e "$customer_runtime_dir" ]; then
+    echo "ERROR: customer-service runtime already exists; initialization is only for a new target."
     exit 1
   fi
   clone_tmp="$root/.repository-init-$archive_name"
@@ -202,6 +283,10 @@ if [ ! -d "$runtime_source" ]; then
   echo "ERROR: The release manager did not publish the auth-service runtime source."
   exit 1
 fi
+if [ ! -d "$customer_runtime_source" ]; then
+  echo "ERROR: The release manager did not publish the customer-service runtime source."
+  exit 1
+fi
 if [ -e "$runtime_dir" ] && [ ! -d "$runtime_dir" ]; then
   echo "ERROR: auth-service runtime path exists but is not a directory."
   exit 1
@@ -222,6 +307,14 @@ if [ -e "$runtime_stage" ] || [ -e "$runtime_previous" ]; then
   echo "ERROR: An earlier runtime promotion is incomplete."
   exit 1
 fi
+if [ -d "$customer_runtime_dir" ]; then
+  for env_file in "$customer_runtime_dir"/.env "$customer_runtime_dir"/.env.*; do
+    if [ -e "$env_file" ]; then
+      echo "ERROR: Move private runtime configuration outside customer-service/runtime."
+      exit 1
+    fi
+  done
+fi
 
 mkdir "$runtime_stage"
 runtime_stage_owned=1
@@ -240,6 +333,38 @@ if [ "$runtime_previous_moved" -eq 1 ]; then
   runtime_previous_moved=0
 fi
 
+mkdir "$customer_runtime_stage"
+customer_runtime_stage_owned=1
+cp -a "$customer_runtime_source/." "$customer_runtime_stage/"
+if [ -e "$customer_runtime_dir" ]; then
+  mv "$customer_runtime_dir" "$customer_runtime_previous"
+  customer_runtime_previous_moved=1
+fi
+if ! mv "$customer_runtime_stage" "$customer_runtime_dir"; then
+  echo "ERROR: Could not activate the new customer-service runtime."
+  exit 1
+fi
+customer_runtime_stage_owned=0
+if [ "$customer_runtime_previous_moved" -eq 1 ]; then
+  rm -rf -- "$customer_runtime_previous"
+  customer_runtime_previous_moved=0
+fi
+
+mkdir -p "$(dirname "$customer_service_env_file")"
+mv "$staged_customer_service_env" "$customer_service_env_next"
+customer_service_env_next_owned=1
+mv "$customer_service_env_next" "$customer_service_env_file"
+customer_service_env_next_owned=0
+for obsolete_env in \
+  "$customer_app_root/.generated/env/customer-service.build.env" \
+  "$customer_app_root/.generated/env/customer-service.runtime.env"; do
+  if [ -e "$obsolete_env" ] || [ -L "$obsolete_env" ]; then
+    rm -f -- "$obsolete_env"
+  fi
+done
+rmdir "$customer_service_env_stage"
+customer_service_env_stage_owned=0
+
 mkdir -p "$(dirname "$service_env_file")"
 mv "$staged_service_env" "$service_env_next"
 service_env_next_owned=1
@@ -256,7 +381,7 @@ rmdir "$service_env_stage"
 service_env_stage_owned=0
 
 if [ "$mode" = "initialize" ]; then
-  echo "Initial release installed; auth-service startup is deferred until migrations and super-admin bootstrap are complete."
+  echo "Initial release installed; service startup is deferred until migrations and super-admin bootstrap are complete."
 else
   (
     source "$auth_node_env"
@@ -266,6 +391,15 @@ else
       --json \
       --interpreter=nodejs \
       --app-root="$auth_app_root"
+  )
+  (
+    source "$customer_node_env"
+    set -u
+    node --version
+    /usr/sbin/cloudlinux-selector restart \
+      --json \
+      --interpreter=nodejs \
+      --app-root="$customer_app_root"
   )
 fi
 

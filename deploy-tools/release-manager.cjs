@@ -26,7 +26,7 @@ function normalizeArchiveEntry(entry) {
   return entry.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
 }
 
-function validateArchiveEntries(entries) {
+function validateArchiveEntries(entries, expectedRef) {
   const normalized = entries.map(normalizeArchiveEntry).filter(Boolean);
 
   for (const entry of normalized) {
@@ -34,13 +34,18 @@ function validateArchiveEntries(entries) {
     const isAuthServiceRuntimeDependency =
       entry === "services/auth-service/node_modules" ||
       entry.startsWith("services/auth-service/node_modules/");
+    const isCustomerServiceRuntimeDependency =
+      entry === "services/customer-service/node_modules" ||
+      entry.startsWith("services/customer-service/node_modules/");
     if (
       entry.startsWith("/") ||
       /^[A-Za-z]:/.test(entry) ||
       segments.includes("..") ||
       segments.some(
         (segment) =>
-          (segment === "node_modules" && !isAuthServiceRuntimeDependency) ||
+          (segment === "node_modules" &&
+            !isAuthServiceRuntimeDependency &&
+            !isCustomerServiceRuntimeDependency) ||
           segment === ".env" ||
           segment.startsWith(".env."),
       )
@@ -106,6 +111,45 @@ function validateReleaseDirectory(releaseDir, expectedRef) {
     "services/auth-service/prisma/migrations/migration_lock.toml",
   ]) {
     assertFile(releaseDir, relativePath);
+  }
+
+  for (const relativePath of [
+    "services/customer-service/package.json",
+    "services/customer-service/dist/main.js",
+    "services/customer-service/dist/generated/prisma/client.js",
+    "services/customer-service/node_modules/@kgpay/auth-guard/package.json",
+    "services/customer-service/node_modules/@kgpay/contracts/package.json",
+    "services/customer-service/node_modules/@kgpay/runtime/package.json",
+    "services/customer-service/node_modules/@nestjs/core/package.json",
+    "services/customer-service/node_modules/@prisma/adapter-pg/package.json",
+    "services/customer-service/node_modules/@prisma/client/package.json",
+    "services/customer-service/prisma.config.ts",
+    "services/customer-service/prisma/schema.prisma",
+    "services/customer-service/prisma/migrations/migration_lock.toml",
+  ]) {
+    assertFile(releaseDir, relativePath);
+  }
+
+  const customerMigrationsDir = path.join(
+    releaseDir,
+    "services",
+    "customer-service",
+    "prisma",
+    "migrations",
+  );
+  if (
+    !fs.existsSync(customerMigrationsDir) ||
+    !fs.statSync(customerMigrationsDir).isDirectory() ||
+    !fs
+      .readdirSync(customerMigrationsDir, { withFileTypes: true })
+      .some((entry) => {
+        if (!entry.isDirectory()) return false;
+        return fs.existsSync(
+          path.join(customerMigrationsDir, entry.name, "migration.sql"),
+        );
+      })
+  ) {
+    fail("The release must contain at least one customer-service migration.");
   }
 
   const migrationsDir = path.join(
@@ -264,7 +308,7 @@ function applyRelease({
     })
       .split(/\r?\n/)
       .filter(Boolean);
-    validateArchiveEntries(entries);
+    validateArchiveEntries(entries, expectedRef);
 
     fs.mkdirSync(stagingDir);
     execFileSync("tar", ["-xzf", path.resolve(archive), "-C", stagingDir], {

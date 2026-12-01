@@ -145,7 +145,7 @@ une validation métier ou sécurité finale du CDC-01.
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC indépendante de 32 octets pour les recherches exactes. Elle doit différer de la clé de chiffrement et de celle des événements. |
 | `CUSTOMER_MAX_REAPPLICATIONS__CUSTOMER_SERVICE` | Limite de réapplications configurée par le service ; valeur du modèle à confirmer selon les règles CDC applicables. |
 | `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire local des documents synthétiques, hors webroot et répertoires générés. Les documents réels restent bloqués tant que leurs protections de production ne sont pas validées. |
-| `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Active uniquement les essais avec documents synthétiques en développement/test ; ne l'activez pas pour des documents réels. |
+| `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Laisser `false` dans les profils PlanetHoster `test` et `production`. Les documents réels restent bloqués indépendamment de ce réglage tant que leurs protections ne sont pas validées. |
 
 ## Variables des portails
 
@@ -156,6 +156,39 @@ Les variables `VITE_PASSWORD_MIN_LENGTH__*` et
 `VITE_*` est publique après compilation : aucun secret ni jeton ne doit y être
 placé. Les origines des deux portails doivent aussi être présentes dans
 `GLOBAL__CORS_ORIGINS`.
+
+## Déploiement PlanetHoster de `customer-service`
+
+Le workflow déploie `customer-service` comme `auth-service` dans les
+environnements GitHub `test` et `production`. Chacun reçoit son propre
+`KG_PAY_APP_ENV`, ses deux chemins CloudLinux et sa base dédiée. Le service
+reste en mode serveur `production` et les uploads synthétiques doivent rester
+explicitement à `false` dans les deux profils.
+
+Pour l'hôte fourni `kgcustomers.alfyns-group.com`, associer DNS, TLS et
+l'application Node CloudLinux au `APP_ROOT` correspondant. Dans le profil
+`KG_PAY_APP_ENV` de chaque environnement, configurer les URL de l'API
+customer pour les deux portails ainsi que `CUSTOMER_SERVICE_EVENTS_URL` vers
+`/internal/events` sur l'hôte qui dessert cet environnement. Si test et
+production doivent être accessibles simultanément, l'environnement test doit
+avoir une origine distincte pointant vers son application ; un même domaine
+DNS ne peut pas router les deux `APP_ROOT` en même temps.
+
+Les autres invariants de configuration restent ceux documentés dans les
+tableaux précédents : les clés HMAC événement doivent correspondre entre
+producteur et consommateur, les clés JWT doivent correspondre entre
+`auth-service` et `customer-service`, et `GLOBAL__CORS_ORIGINS` contient les
+origines des portails web. Le domaine API n'est pas une valeur `SERVER_*`.
+
+Dans chacun des environnements GitHub `test` et `production`,
+`SERVER_CUSTOMER_SERVICE_APP_ROOT` et
+`SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE` désignent respectivement la racine
+CloudLinux privée et son environnement Node ; ils ne vont pas dans
+`KG_PAY_APP_ENV`. Le workflow installe le fichier filtré en mode privé sous
+`.generated/env/customer-service.env`, hors de l'archive et du webroot. Les
+migrations de chaque base restent manuelles ; la procédure d'initialisation et
+de mise à jour est décrite dans
+[`planethoster-manual-migrations.md`](./deployment/planethoster-manual-migrations.md).
 
 ## Emplacements des fichiers
 
