@@ -3,6 +3,11 @@ import { AppLayout } from "../components/layout/AppLayout";
 import { AuthLayout } from "../components/layout/AuthLayout";
 import { PublicOnly, RequireAuth } from "../components/layout/guards";
 import { AccountPage } from "../pages/AccountPage";
+import { CustomerFileDocumentsPage } from "../pages/CustomerFileDocumentsPage";
+import { CustomerFileLayout } from "../pages/CustomerFileLayout";
+import { CustomerFilePage } from "../pages/CustomerFilePage";
+import { CustomerFileProfilePage } from "../pages/CustomerFileProfilePage";
+import { CustomerFileReviewPage } from "../pages/CustomerFileReviewPage";
 import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
@@ -37,6 +42,16 @@ export const appRoutes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { path: "/", element: <HomePage /> },
+          {
+            path: "/file",
+            element: <CustomerFileLayout />,
+            children: [
+              { index: true, element: <CustomerFilePage /> },
+              { path: "profile", element: <CustomerFileProfilePage /> },
+              { path: "documents", element: <CustomerFileDocumentsPage /> },
+              { path: "review", element: <CustomerFileReviewPage /> },
+            ],
+          },
           { path: "/account", element: <AccountPage /> },
           { path: "/sessions", element: <SessionsPage /> },
         ],

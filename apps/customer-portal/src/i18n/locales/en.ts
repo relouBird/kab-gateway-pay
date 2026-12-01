@@ -144,6 +144,7 @@ export const en: Translation = {
   nav: {
     label: "Main navigation",
     home: "Home",
+    file: "My file",
     account: "My account",
     sessions: "Sessions",
     logout: "Sign out",
@@ -158,7 +159,7 @@ export const en: Translation = {
         "You are signed in with a KG Pay identity confirmed by email and by a code at each sign-in.",
     },
     customerFile:
-      "Your customer file (identity verification) is handled in another module that is not available yet: an active identity is not a validated file.",
+      "Your file is separate from your identity. Review its status and any information to complete.",
     tiles: {
       account: {
         title: "My account",
@@ -255,5 +256,105 @@ export const en: Translation = {
       action: "Reload the page",
     },
     waiting: "Waiting for a network…",
+  },
+  file: {
+    title: "My file",
+    subtitle: "Follow the review steps for your customer file.",
+    statesLabel: "Status of your identity, file, and activation",
+    identity: "Identity",
+    identityActive: "Identity active",
+    identityUnavailable: "Identity unavailable",
+    dossier: "File",
+    activation: "Activation",
+    activationUnavailable: "Not available in 2A",
+    navigation: "File steps",
+    views: {
+      overview: "Overview",
+      profile: "Profile",
+      documents: "Documents",
+      review: "Review",
+    },
+    preparing: "Preparing",
+    preparingTitle: "Your file is being prepared",
+    preparingDescription:
+      "Your registration is confirmed. File creation may take a moment; try again. This page never creates the file.",
+    loadFailed: "The file could not be loaded.",
+    noCatalogTitle: "Form is being prepared",
+    noCatalogDescription:
+      "There is no published form yet. Your file remains unchanged; try again later.",
+    overviewTitle: "Progress",
+    overviewDescription:
+      "Your file status is separate from your identity status and any activation.",
+    missingTitle: "Items to complete",
+    rejectionTitle: "Decision about your file",
+    reapply: "Create a new application",
+    readOnly: {
+      SUSPENDU:
+        "Your file is suspended. You can view its information, but cannot make changes.",
+      CLOTURE: "Your file is closed and available as read-only.",
+    },
+    editProfile: "Complete profile",
+    manageDocuments: "Manage documents",
+    history: "History",
+    profileTitle: "Your profile",
+    profileDescription:
+      "Fields and requirements come from the published form. The server validates all information.",
+    saved: "Changes saved.",
+    save: "Save changes",
+    selectOption: "Choose an option",
+    countryCodeHint: "Two-letter ISO 3166 country code",
+    documentsTitle: "Your documents",
+    syntheticOnly:
+      "Uploads in this version are restricted to synthetic development and test files.",
+    required: "Required",
+    optional: "Optional",
+    noDocument: "No document added",
+    preview: "Preview",
+    chooseFile: "Choose a file",
+    removeDocument: "Remove document",
+    undoDelete: "Undo removal",
+    closePreview: "Close preview",
+    uploading: "Uploading: {{percent}}%",
+    documentUploaded: "Document received by the server.",
+    reviewTitle: "Review and history",
+    reviewDescription: "Review requests and changes visible in your file.",
+    submitConfirmation:
+      "Submitting starts a completeness check. You cannot edit the file again until an action is requested.",
+    confirmSubmit: "Submit your file?",
+    submit: "Submit my file",
+    submitted: "Your file was submitted to the server.",
+    reapplied: "A new application was created.",
+    noHistory: "No events yet.",
+    errors: {
+      conflict:
+        "The file changed or no longer accepts this update. Reload it before trying again.",
+      uploadUnavailable:
+        "Uploads are disabled in this environment. Do not send real documents.",
+      uploadRefused:
+        "This file is not an accepted type or exceeds the 5 MB interface limit.",
+      invalid: "Some information or documents are invalid.",
+      network: "The service is temporarily unavailable. Try again.",
+      generic: "An error occurred. Try again.",
+    },
+    status: {
+      BROUILLON: "Draft",
+      SOUMIS: "Submitted",
+      A_VERIFIER: "Under review",
+      INCOMPLET: "Needs information",
+      VALIDE: "Validated, not activated",
+      REJETE: "Rejected",
+      SUSPENDU: "Suspended",
+      CLOTURE: "Closed",
+    },
+    events: {
+      CUSTOMER_FILE_SUBMITTED: "File submitted",
+      COMPLEMENT_REQUESTED: "Additional information requested",
+      CUSTOMER_FILE_REAPPLIED: "New application created",
+      CUSTOMER_DOCUMENT_UPLOADED: "Document added",
+      CUSTOMER_DOCUMENT_REMOVED: "Document removed",
+      PROFILE_UPDATED: "Profile updated",
+      CUSTOMER_FILE_VALIDATED: "File validated",
+      CUSTOMER_FILE_REJECTED: "File rejected",
+    },
   },
 };

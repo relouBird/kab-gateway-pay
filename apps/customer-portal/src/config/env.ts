@@ -2,6 +2,7 @@ import { DEFAULT_PASSWORD_MIN_LENGTH } from "@kgpay/contracts/transport";
 
 export interface AppEnv {
   authApiUrl: string;
+  customerApiUrl: string;
   passwordMinLength: number;
   otpResendCooldownSeconds: number;
 }
@@ -20,8 +21,13 @@ export function readEnv(source: Record<string, unknown>): AppEnv {
   if (typeof authApiUrl !== "string" || authApiUrl.trim() === "") {
     throw new Error("VITE_AUTH_API_URL is required.");
   }
+  const customerApiUrl = source["VITE_CUSTOMER_API_URL"];
+  if (typeof customerApiUrl !== "string" || customerApiUrl.trim() === "") {
+    throw new Error("VITE_CUSTOMER_API_URL is required.");
+  }
   return {
     authApiUrl: authApiUrl.trim().replace(/\/+$/, ""),
+    customerApiUrl: customerApiUrl.trim().replace(/\/+$/, ""),
     passwordMinLength: readPositiveInteger(
       source["VITE_PASSWORD_MIN_LENGTH"],
       DEFAULT_PASSWORD_MIN_LENGTH,

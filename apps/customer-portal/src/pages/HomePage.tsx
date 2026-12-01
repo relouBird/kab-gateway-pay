@@ -14,7 +14,9 @@ export function HomePage() {
         <h2 id="identity-title">{t("home.identity.title")}</h2>
         <StatusBadge tone="confirmed" label={t("home.identity.active")} />
         <p className="muted">{t("home.identity.description")}</p>
-        <Notice tone="info">{t("home.customerFile")}</Notice>
+        <Notice tone="info">
+          {t("home.customerFile")} <Link to="/file">{t("nav.file")}</Link>
+        </Notice>
       </section>
       <div className="tiles">
         <Link className="tile" to="/account">

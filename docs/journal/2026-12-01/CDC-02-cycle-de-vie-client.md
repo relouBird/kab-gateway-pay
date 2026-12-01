@@ -35,3 +35,52 @@
 
 - Le frontend doit utiliser le contrat OpenAPI de `/docs-json` et adapter les codes de champs/documents au catalogue approuvé.
 - Exécuter les requêtes de parcours dans un environnement local de test avant de considérer ces exemples comme recette métier.
+
+---
+
+# CDC-02 — Parcours frontend Cœur 2A
+
+- **Date :** 2026-12-01
+- **Statut :** terminé pour l'implémentation frontend et les validations locales ; recette métier et gates conformité/production non couvertes.
+- **Objectif :** intégrer « Mon dossier » au portail client et les dossiers/catalogues au portail staff, sans implémenter le Cœur 2B ni reconstruire l'authentification.
+
+## Changements
+
+- Ajouter les types et schémas Yup de transport customer-service à `@kgpay/contracts/transport`.
+- Ajouter une URL `VITE_CUSTOMER_API_URL` configurable par application, les clients Axios customer-service et les routes `/file`, `/file/profile`, `/file/documents`, `/file/review`, `/customers` et `/customer-catalogs`.
+- Construire les champs du dossier client depuis le catalogue publié ; distinguer identité, dossier et activation ; couvrir préparation, catalogue absent, brouillon, manques, soumission, historique et nouvelle demande après rejet.
+- Ajouter côté personnel la file et la fiche dossiers, l'affectation, les notes internes, les compléments, décisions avec step-up `customer-decision`, actions de cycle de vie, aperçu authentifié de pièces et gestion des versions de catalogue selon permissions.
+- Les décisions, actions de cycle de vie et publications de catalogue passent par le dialogue step-up existant, sans popup de confirmation navigateur.
+- Refuser l'upload de documents réels dans l'interface de développement/test ; limiter la prévisualisation à un `ObjectURL` temporaire révoqué à la fermeture ou au démontage.
+- Documenter l'état livré sans le présenter comme recette métier et ajouter des tests ciblés pour les états de chargement/erreur/vide, permissions, données manquantes, conflits `409` et refus d'upload.
+- Reprendre l'organisation du dépôt : un composant par route client, trois modules de route staff distincts et les composants de catalogue/aperçu sous `features/customers/components/`. Le layout client porte uniquement les données d'écran partagées ; les filtres staff ne déclenchent plus d'appels à chaque frappe.
+
+## Chemins concernés
+
+- `README.md`, `docs/README.md`, `docs/journal/2026-12-01/CDC-02-cycle-de-vie-client.md`, `.env.example`
+- `packages/contracts/src/customer.ts`, `packages/contracts/src/transport.ts`
+- `apps/customer-portal/env.schema.json`, `apps/customer-portal/src/config/env.ts`, `apps/customer-portal/src/config/env.test.ts`, `apps/customer-portal/src/services/http/authApi.ts`, `apps/customer-portal/src/services/customerService.ts`, `apps/customer-portal/src/services/customerFileErrors.ts`, `apps/customer-portal/src/pages/CustomerFileLayout.tsx`, `apps/customer-portal/src/pages/CustomerFilePage.tsx`, `apps/customer-portal/src/pages/CustomerFileProfilePage.tsx`, `apps/customer-portal/src/pages/CustomerFileDocumentsPage.tsx`, `apps/customer-portal/src/pages/CustomerFileReviewPage.tsx`, `apps/customer-portal/src/pages/CustomerFileRoutes.test.tsx`, `apps/customer-portal/src/pages/CustomerFilePage.css`, `apps/customer-portal/src/components/customer-file/`, `apps/customer-portal/src/pages/HomePage.tsx`, `apps/customer-portal/src/routes/appRoutes.tsx`, `apps/customer-portal/src/components/layout/AppLayout.tsx`, `apps/customer-portal/src/i18n/locales/fr.ts`, `apps/customer-portal/src/i18n/locales/en.ts`
+- `apps/staff-portal/env.schema.json`, `apps/staff-portal/src/config/env.ts`, `apps/staff-portal/src/services/http.ts`, `apps/staff-portal/src/services/customerService.ts`, `apps/staff-portal/src/services/customerService.test.ts`, `apps/staff-portal/src/features/customers/CustomerFilesPage.tsx`, `apps/staff-portal/src/features/customers/CustomerFileReviewPage.tsx`, `apps/staff-portal/src/features/customers/CustomerCatalogPage.tsx`, `apps/staff-portal/src/features/customers/CustomerFilesPage.test.tsx`, `apps/staff-portal/src/features/customers/customerFileUtils.ts`, `apps/staff-portal/src/features/customers/components/`, `apps/staff-portal/src/features/customers/customerFiles.css`, `apps/staff-portal/src/routes/appRoutes.tsx`, `apps/staff-portal/src/components/layout/StaffLayout.tsx`, `apps/staff-portal/src/i18n/locales/fr.ts`, `apps/staff-portal/src/i18n/locales/en.ts`
+
+## Exigences concernées
+
+- CDC-02 §4, §5, §7, §8.8–9, §10–11 ; exigences `CUS-F-23`, `CUS-F-24`, `CUS-F-27`.
+- ADR-002 D3 et D11 ; ADR-004 ; ADR-005 F1 (les choix proposés TanStack Query et `packages/ui` ne sont pas introduits).
+
+## Validation
+
+- `pnpm --filter @kgpay/contracts typecheck` — réussi.
+- Avec `VITE_CUSTOMER_API_URL=http://localhost:3001` : `pnpm --filter customer-portal test` — 14 fichiers, 46 tests réussis ; `lint` et `typecheck` — réussis.
+- Avec la configuration locale correspondante `VITE_CUSTOMER_API_URL__CUSTOMER_PORTAL=http://localhost:3001` : `pnpm --filter customer-portal build` — réussi. Avertissement Vite conservé : bundle JavaScript supérieur à 500 kB.
+- Avec `VITE_CUSTOMER_API_URL=http://localhost:3001` : `pnpm --filter staff-portal test` — 10 fichiers, 18 tests réussis ; `lint` et `typecheck` — réussis.
+- Avec la configuration locale correspondante `VITE_CUSTOMER_API_URL__STAFF_PORTAL=http://localhost:3001` : `pnpm --filter staff-portal build` — réussi. Avertissement Vite conservé : bundle JavaScript supérieur à 500 kB.
+- Les premiers lancements des tests/builds sans variables configurées ont échoué sur la validation d'environnement ; les relances avec les variables locales documentées ont réussi.
+- Vérification Prettier des modules et traductions récemment ajoutés — réussie après formatage.
+- Comparaison HTTP à `GET /docs-json` et recette navigateur non exécutées : `customer-service` n'était pas démarré dans l'environnement. Les routes ont été vérifiées dans les controllers backend et la collection Postman, sans fabriquer de contrat.
+
+## Points ouverts et suite
+
+- L'approbation conformité du catalogue métier initial reste une gate de recette ; aucun champ métier obligatoire ni règle d'âge n'a été ajouté au frontend.
+- Les documents réels et leur traitement en production restent interdits jusqu'à validation des protections attendues.
+- Le backend observé expose le dossier courant et sa timeline ; aucun endpoint n'a été constaté pour récupérer intégralement les dossiers rejetés antérieurs après réapplication. Le frontend ne simule pas cette donnée manquante.
+- Exécuter les parcours avec `customer-service` démarré, comparer `/docs-json` avec la collection, puis effectuer la recette métier et la validation responsive/visuelle avant d'approuver la mise en production.

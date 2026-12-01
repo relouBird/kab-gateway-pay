@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { signOut } from "../../services/sessionManager";
+import { hasCustomerPermission } from "../../services/customerService";
 import { useSessionStore } from "../../stores/sessionStore";
 import { Button } from "../ui/Button";
 import { ConnectedThemeSwitcher } from "../ui/ConnectedThemeSwitcher";
@@ -30,6 +31,20 @@ export function StaffLayout() {
   }[] = [];
   if (isGlobalAdmin) {
     navigationItems.push({ to: "/admin", label: t("admin"), icon: "shield" });
+  }
+  if (hasCustomerPermission("customer.file.read")) {
+    navigationItems.push({
+      to: "/customers/files",
+      label: t("customerFiles.title"),
+      icon: "shield",
+    });
+  }
+  if (hasCustomerPermission("customer.catalog.read")) {
+    navigationItems.push({
+      to: "/customers/catalogs",
+      label: t("customerFiles.catalogs"),
+      icon: "list",
+    });
   }
   navigationItems.push({
     to: "/my-sessions",

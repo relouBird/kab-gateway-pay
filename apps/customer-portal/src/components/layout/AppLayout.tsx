@@ -27,6 +27,7 @@ export function AppLayout() {
     end?: boolean;
   }[] = [
     { to: "/", label: t("nav.home"), icon: "home", end: true },
+    { to: "/file", label: t("nav.file"), icon: "shield" },
     { to: "/account", label: t("nav.account"), icon: "key" },
     { to: "/sessions", label: t("nav.sessions"), icon: "device" },
   ];

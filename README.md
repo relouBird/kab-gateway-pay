@@ -1,6 +1,6 @@
 # KG Pay — Guide développeur
 
-> **État du workspace :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le code backend CDC-02 couvre les parcours client, les catalogues versionnés, la réception et livraison des événements d'identité ainsi que les notifications. Le catalogue initial attend l'approbation conformité ; les documents réels restent bloqués par les protections et validations de production. Le frontend du Cœur 2 demeure à réaliser.
+> **État du workspace :** le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés. Le code backend CDC-02 couvre les parcours client, les catalogues versionnés, la réception et livraison des événements d'identité ainsi que les notifications. Les parcours frontend 2A sont intégrés aux deux portails ; leur livraison en code ne vaut pas recette métier. Le catalogue initial attend l'approbation conformité ; les documents réels restent bloqués par les protections et validations de production.
 
 ## Démarrage d'une nouvelle tâche
 
@@ -8,7 +8,7 @@
 2. Lire [`docs/README.md`](./docs/README.md) pour les sources de vérité, l'état des cœurs et les invariants.
 3. Lire [`docs/architecture/ADR-001-monorepo-microservices.md`](./docs/architecture/ADR-001-monorepo-microservices.md).
 4. Pour toute tâche frontend, routage ou déploiement, lire aussi [`docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md`](./docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md).
-5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le backend CDC-02 est livré en code ; le travail frontend suit maintenant la roadmap du CDC-02 : [`docs/cdc/CDC-02-cycle-de-vie-client.md`](./docs/cdc/CDC-02-cycle-de-vie-client.md).
+5. Lire le référentiel v0.3 et le CDC du cœur concerné. Le backend et le frontend CDC-02 2A sont livrés en code ; la recette métier et les gates de production restent distinctes : [`docs/cdc/CDC-02-cycle-de-vie-client.md`](./docs/cdc/CDC-02-cycle-de-vie-client.md).
 6. Ignorer `master/` (références PDF/Word administratives) sauf demande explicite du porteur du projet. Ne pas lire `node_modules`, les secrets `.env` ni les sorties générées.
 
 Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un cahier des charges global distinct pour le frontend.
@@ -17,14 +17,14 @@ Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un
 
 - `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. `preferredLocale` et les changements de contact/langue sont transmis par l'outbox avec un relais HTTP signé, retries et rejeu opérateur.
 - `services/customer-service` implémente les API backend CDC-02 : base dédiée, réception HMAC/inbox idempotente, profil et cycle de vie client, catalogues versionnés, documents synthétiques, notifications durables, Swagger et outbox. Les événements sortants n'ont pas encore de relais vers des consommateurs non définis ; le catalogue initial attend la conformité et les documents réels sont désactivés tant que leurs protections de production ne sont pas validées.
-- `apps/customer-portal` est l'espace client du CDC-01 (React/Vite) : inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions. Il consomme `auth-service` et les schémas Yup de `@kgpay/contracts/transport`. En développement, renseigner l'origine `http://localhost:5173` dans `GLOBAL__CORS_ORIGINS` et les clés `VITE_*__CUSTOMER_PORTAL` de `.env.example` dans le `.env` racine.
-- `apps/staff-portal` est l'espace personnel du CDC-01 (React/Vite) : connexion OTP, invitation, administration des identités/rôles réservée à `GLOBAL_SUPER_ADMIN`, récupération d'e-mail staff, audit d'accès et sessions propres pour tout STAFF authentifié. Ajouter également `http://localhost:5174` à `GLOBAL__CORS_ORIGINS` et les clés `VITE_*__STAFF_PORTAL` au `.env` racine. Le lien du courriel d'invitation est optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
+- `apps/customer-portal` couvre le CDC-01 (inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions) et le parcours « Mon dossier » 2A (profil catalogue, pièces synthétiques, soumission, compléments, historique et nouvelle demande). Il consomme `auth-service` et `customer-service` via des instances Axios distinctes et les schémas Yup de `@kgpay/contracts/transport`. En développement, renseigner `VITE_CUSTOMER_API_URL__CUSTOMER_PORTAL` dans `.env` selon `.env.example`.
+- `apps/staff-portal` couvre les parcours d'identité du CDC-01 (connexion OTP, invitation, identités/rôles, récupération d'e-mail staff, audit et sessions) et le cœur 2A (liste et examen des dossiers, notes internes, compléments, décisions avec step-up, cycle de vie, versions de catalogue selon permissions). Les permissions dans l'interface ne remplacent jamais le contrôle backend. Il consomme `customer-service` via `VITE_CUSTOMER_API_URL__STAFF_PORTAL`; le lien du courriel d'invitation reste optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
 - `nexus-gate-web` est un exemple séparé de frontend avec des pages d'authentification, Yup, Zustand et Axios. Il sert de référence de conventions, pas de backend, de contrat API ou de modèle d'identité à recopier.
 - Le CDC-01 exige un OTP par e-mail après le mot de passe, à chaque nouvelle connexion, pour `CUSTOMER` comme pour `STAFF`. La boîte e-mail devient un facteur de sécurité critique ; cette solution est moins indépendante qu'un authenticator.
 - Seul l'e-mail est un identifiant vérifié. Le téléphone est conservé comme moyen de contact non vérifié, sans login, OTP SMS ni récupération de compte.
 - Les rôles intégrés V1 sont `GLOBAL_SUPER_ADMIN`, `OPERATIONS_ADMIN`, `CONFIGURATION_ADMIN` et `CUSTOMER`. Le super-admin crée les comptes STAFF et les rôles personnalisés à partir d'un catalogue fermé de permissions ; RP-10 reste obligatoire.
 - Le routage par chemin et l'hébergement mutualisé doivent être vérifiés avant le déploiement backend.
-- Le backend CDC-02 est livré en code, mais la recette métier et les gates de production restent distinctes de l'implémentation. Le parcours frontend du Cœur 2 suit sa roadmap CDC-02.
+- Le backend et le frontend du CDC-02 2A sont livrés en code ; la recette métier et les gates de production restent distinctes de l'implémentation. Le catalogue initial attend l'approbation conformité et les documents réels restent interdits jusqu'à validation des protections de production.
 
 ## Architecture cible de travail
 

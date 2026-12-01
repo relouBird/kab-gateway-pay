@@ -7,6 +7,9 @@ import {
   RequireStaff,
 } from "../components/layout/guards";
 import { AdminPage } from "../features/admin/AdminFeature";
+import { CustomerCatalogPage } from "../features/customers/CustomerCatalogPage";
+import { CustomerFileReviewPage } from "../features/customers/CustomerFileReviewPage";
+import { CustomerFilesPage } from "../features/customers/CustomerFilesPage";
 import { AccessDeniedPage } from "../pages/AccessDeniedPage";
 import { ForgotPasswordPage } from "../pages/auth/ForgotPasswordPage";
 import { InvitationPage } from "../pages/auth/InvitationPage";
@@ -36,7 +39,15 @@ export const appRoutes = createBrowserRouter([
     children: [
       {
         element: <StaffLayout />,
-        children: [{ path: "/my-sessions", element: <StaffSessionsPage /> }],
+        children: [
+          { path: "/my-sessions", element: <StaffSessionsPage /> },
+          { path: "/customers/files", element: <CustomerFilesPage /> },
+          {
+            path: "/customers/files/:fileId",
+            element: <CustomerFileReviewPage />,
+          },
+          { path: "/customers/catalogs", element: <CustomerCatalogPage /> },
+        ],
       },
     ],
   },

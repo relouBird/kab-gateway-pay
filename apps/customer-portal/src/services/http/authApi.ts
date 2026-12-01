@@ -16,6 +16,10 @@ export function registerRefreshHandler(handler: RefreshHandler): void {
   refreshHandler = handler;
 }
 
+export function refreshAuthSession(): Promise<string | null> {
+  return refreshHandler();
+}
+
 export const authApi: AxiosInstance = createHttpClient({
   baseURL: env.authApiUrl,
   getAccessToken: () => useSessionStore.getState().accessToken,
