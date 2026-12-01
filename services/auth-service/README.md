@@ -71,7 +71,7 @@ Le générateur lit `.env` à la racine et filtre les variables avec `services/a
 - `.generated/env/auth-service.env` : toutes les variables déclarées pour `auth-service`, y compris `DATABASE_URL` et les secrets nécessaires au service. `build`, `start`, la CLI d'initialisation et les commandes de migration régénèrent le fichier ciblé avant exécution.
 - Un seul fichier par workspace est généré sous `.generated/env/` à la racine et ignoré par Git. Les portails ont leurs propres fichiers, limités à leurs variables `VITE_*` publiques.
 
-En production sur PlanetHoster, le workflow reconstruit temporairement le profil `.env.prod` depuis le secret GitHub `KG_PAY_APP_ENV`, puis génère `.generated/env/auth-service.env` avec les noms non suffixés attendus par l'application. Ce fichier est transféré séparément de l'archive vers `"$SERVER_AUTH_SERVICE_APP_ROOT/.generated/env/auth-service.env"`; le `.env` source n'est jamais copié sur PH ni inclus dans un artefact. Le runtime empaqueté retrouve ce chemin automatiquement; aucune variable CloudLinux n'est requise. Depuis le clone source, `KG_PAY_ENV_FILE` peut pointer vers le fichier privé pour exécuter Prisma ou la CLI. Aucun fichier de clé séparé n'est créé. Le clone source reste sous `SERVER_DEPLOY_ROOT/repository/`; seul `runtime/` est remplacé lors d'une release.
+En production sur PlanetHoster, le workflow reconstruit temporairement le profil `.env.prod` depuis le secret GitHub `KG_PAY_APP_ENV`, puis génère `.generated/env/auth-service.env` avec les noms non suffixés attendus par l'application. Ce fichier est transféré séparément de l'archive vers `"$SERVER_AUTH_SERVICE_APP_ROOT/.generated/env/auth-service.env"`; le `.env` source n'est jamais copié sur PH ni inclus dans un artefact. Le runtime empaqueté retrouve ce chemin automatiquement; aucune variable CloudLinux n'est requise. Pour exécuter Prisma sur PH, utiliser le `prisma.config.ts` du runtime de la release, depuis ce même dossier : il contient ses dépendances `@kgpay/runtime`. Le clone source sous `SERVER_DEPLOY_ROOT/repository/` sert à vérifier le commit, mais ne contient pas les dépendances du workspace et ne peut pas charger cette config. `KG_PAY_ENV_FILE` peut pointer vers le fichier privé depuis le runtime. Aucun fichier de clé séparé n'est créé; seul `runtime/` est remplacé lors d'une release.
 
 Commandes de génération explicite :
 
@@ -131,7 +131,15 @@ pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
 ```
 
-Les commandes `db:generate`, `db:format`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:status` et `db:studio` sont exposées dans le workspace `auth-service` et utilisent sa Prisma Config. Depuis PlanetHoster, le clone source peut lancer `KG_PAY_ENV_FILE=/chemin/privé/auth-service.env npx --yes prisma@7.8.0 migrate deploy --config=/chemin/vers/repository/services/auth-service/prisma.config.ts`. Le loader partagé charge alors les mêmes variables que l'application. Aucun `--schema` ni pnpm n'est nécessaire sur le serveur.
+Les commandes `db:generate`, `db:format`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:status` et `db:studio` sont exposées dans le workspace `auth-service` et utilisent sa Prisma Config. Sur PlanetHoster, lancer Prisma depuis le runtime empaqueté de la release (ou `$AUTH_APP_ROOT/runtime` après sa promotion), afin que Node résolve `@kgpay/runtime` depuis ses dépendances installées :
+
+```bash
+cd "$AUTH_APP_ROOT/runtime"
+export KG_PAY_ENV_FILE="$AUTH_APP_ROOT/.generated/env/auth-service.env"
+npx --yes prisma@7.8.0 migrate status --config="$PWD/prisma.config.ts"
+```
+
+Après vérification de la base ciblée et de la sauvegarde, exécuter `migrate deploy`, puis `migrate status`. Le loader partagé charge alors les mêmes variables que l'application. Aucun `--schema` ni pnpm n'est nécessaire sur le serveur; ne pas lancer cette config depuis le clone source, qui n'a pas les dépendances du workspace.
 
 `pnpm test:e2e:auth-service` exécute le test e2e de liveness. `pnpm test:e2e:auth-service:isolated` exécute les parcours d'intégration HTTP sur une base PostgreSQL locale : inscription, MFA, step-up, sessions/refresh/logout, récupération de mot de passe, amorçage du super-admin et invitation/MFA STAFF avec contrôle de permission. Le runner crée un schéma au nom aléatoire, applique les migrations, remplace les transports email par des boîtes mémoire de test pour récupérer OTP et invitation, puis supprime uniquement ce schéma. Il refuse les URL de base qui ne pointent pas vers localhost. Ces tests n'exercent donc pas la livraison SMTP réelle ni l'ensemble des critères de recette CDC-01.
 `pnpm test:e2e:auth-service:maildev` utilise le même schéma isolé, mais conserve le transport SMTP configuré et récupère les OTP via les outils MCP de l'instance Maildev locale. Il n'envoie des messages qu'à une adresse synthétique `example.test`, refuse un `SMTP_HOST` distant et supprime uniquement les messages reçus par cette adresse. La commande exige `maildev --mcp` ; elle n'arrête ni ne relance Maildev.

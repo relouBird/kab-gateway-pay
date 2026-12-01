@@ -46,3 +46,12 @@
 - Le nouveau log identifie l'échec exact : la vérification du build source échoue sur `services/customer-service/dist/main.js`, avant la copie vers le paquet et avant `tar`. La précédente hypothèse d'un `dist` omis uniquement par `pnpm deploy` n'expliquait donc pas cet échec.
 - La comparaison avec `auth-service` a révélé que `customer-service/tsconfig.build.json` n'avait ni `rootDir: ./src` ni `include: ["src"]`. La sortie attendue par `start:prod` et le workflow n'était donc pas définie comme pour le service auth.
 - Le tsconfig customer est maintenant aligné sur auth. Vérification avec TypeScript en sortie temporaire : émission effective de `dist/main.js`; typecheck ciblé et 8 tests du release-manager réussis. Les changements ne sont pas déployés et le workflow doit être relancé.
+
+## Prisma manuel sur PlanetHoster
+
+- **Statut :** documentation corrigée ; aucune commande de migration distante exécutée.
+- **Diagnostic :** `prisma.config.ts` importe `src/config/environment.ts`, qui importe `@kgpay/runtime`. La commande utilisateur chargeait la config depuis `repository/services/auth-service`, un clone source sans `node_modules`; `KG_PAY_ENV_FILE` fournit le chemin du fichier d'environnement, mais ne rend pas les dépendances Node résolubles.
+- **Correction :** les procédures utilisent maintenant le runtime empaqueté de la release (`local-builds/<release>/services/auth-service`) ou le runtime promu sous l'APP_ROOT, puis y lancent `npx prisma`. Les dépendances `@kgpay/runtime` sont présentes à cet emplacement. Le clone source sert à vérifier le commit, pas à exécuter Prisma Config.
+- **Fichiers :** `README.md`, `services/auth-service/README.md`, `docs/deployment/planethoster-manual-migrations.md`, `docs/deployment/PLANETHOSTER-MIGRATION-TEST.md`, `docs/architecture/ADR-001-monorepo-microservices.md`, `docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md`, `deploy-tools/release-manager.cjs` et son test.
+- **Validations :** inspection du loader/config et du packaging runtime ; recherche des anciennes commandes Prisma depuis le clone source ; `node --test deploy-tools/release-manager.test.cjs` — 8 tests réussis, dont le rejet d'une release sans runtime partagé ; `git diff --check` — réussi. Aucune commande Prisma distante n'a été exécutée.
+- **Suite :** relancer `migrate status` depuis le runtime de test, vérifier la cible et l'état des migrations, puis appliquer `migrate deploy` seulement après confirmation de sauvegarde et de base.
