@@ -114,6 +114,7 @@ ne sont pas autorisés par CORS.
 | `AUTH_COOKIE_SECURE__AUTH_SERVICE` | Active l'attribut navigateur `Secure` des cookies ; doit être `true` en production. |
 | `AUTH_COOKIE_SAME_SITE__AUTH_SERVICE` | Politique cookie `strict`, `lax` ou `none`. `none` exige des cookies sécurisés. |
 | `STAFF_PORTAL_URL__AUTH_SERVICE` | Facultative ; URL du portail STAFF utilisée pour construire le lien d'invitation. |
+| `EMAIL_LOGO_URL__AUTH_SERVICE` | Facultative ; URL publique de l'image PNG chargée par le client e-mail. En production, utiliser HTTPS. Elle n'est pas jointe au message ; valeur locale : `http://localhost:5173/brand/kgpay-logotype-clair.png`. |
 | `JWT_SIGNING_SECRET__AUTH_SERVICE` | Clé HS256 de 64 octets encodée en base64url. Doit être identique à la clé de vérification de `customer-service`. |
 | `JWT_SIGNING_PREVIOUS_SECRETS_JSON__AUTH_SERVICE` | Tableau JSON des anciennes clés pendant une rotation ; normalement vide. |
 | `OTP_HASH_KEY__AUTH_SERVICE` | Clé indépendante utilisée pour hacher les OTP ; au moins 32 octets. |

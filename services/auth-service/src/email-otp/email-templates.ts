@@ -1,32 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { MailAttachment } from '@kgpay/runtime';
 import type { OtpEmailLocale, OtpEmailPurpose } from './email-otp.types';
-import { LOGO_CID, LOGO_FILE_NAME } from './email-template-logo';
 
 export interface RenderedEmail {
   subject: string;
   text: string;
   html: string;
-  attachments: MailAttachment[];
 }
-
-const logoAttachment: MailAttachment = {
-  filename: LOGO_FILE_NAME,
-  content: readFileSync(
-    join(
-      typeof __dirname === 'undefined'
-        ? join(process.cwd(), 'src', 'email-otp')
-        : __dirname,
-      '..',
-      'assets',
-      LOGO_FILE_NAME,
-    ),
-  ),
-  contentType: 'image/png',
-  contentDisposition: 'inline',
-  cid: LOGO_CID,
-};
 
 const theme = {
   green: '#0B3D2E',
@@ -71,7 +49,11 @@ function emailLayout(
   title: string,
   preheader: string,
   content: string,
+  logoUrl?: string,
 ): string {
+  const logo = logoUrl
+    ? `<img src="${escapeHtml(logoUrl)}" alt="KG Pay" width="180" style="display:block;width:180px;height:auto;max-width:100%;border:0;">`
+    : `<span style="color:${theme.green};font-size:24px;font-weight:700;">KG Pay</span>`;
   return `<!doctype html>
 <html lang="${locale}">
   <head>
@@ -88,7 +70,7 @@ function emailLayout(
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
             <tr>
               <td align="center" style="background:${theme.card};padding:16px;border:1px solid ${theme.border};border-bottom:0;border-radius:12px 12px 0 0;">
-                <img src="cid:${LOGO_CID}" alt="KG Pay" width="180" style="display:block;width:180px;height:auto;max-width:100%;border:0;">
+                ${logo}
               </td>
             </tr>
             <tr>
@@ -120,8 +102,9 @@ export function createOtpEmailTemplate(input: {
   purpose: OtpEmailPurpose;
   locale: OtpEmailLocale;
   expiresInMinutes: number;
+  logoUrl?: string;
 }): RenderedEmail {
-  const { code, purpose, locale, expiresInMinutes } = input;
+  const { code, purpose, locale, expiresInMinutes, logoUrl } = input;
   const label = purposeLabels[purpose][locale];
   const title =
     locale === 'fr' ? 'Votre code de sécurité' : 'Your security code';
@@ -151,8 +134,7 @@ export function createOtpEmailTemplate(input: {
   return {
     subject,
     text: `KG Pay\n\n${instruction}\n\n${code}\n\n${expiry} ${ignore}`,
-    html: emailLayout(locale, title, instruction, htmlContent),
-    attachments: [logoAttachment],
+    html: emailLayout(locale, title, instruction, htmlContent, logoUrl),
   };
 }
 
@@ -161,8 +143,9 @@ export function createInvitationEmailTemplate(input: {
   expiresInHours: number;
   locale: OtpEmailLocale;
   invitationUrl?: string;
+  logoUrl?: string;
 }): RenderedEmail {
-  const { token, expiresInHours, locale, invitationUrl } = input;
+  const { token, expiresInHours, locale, invitationUrl, logoUrl } = input;
   const title =
     locale === 'fr'
       ? 'Votre invitation au personnel KG Pay'
@@ -206,7 +189,6 @@ export function createInvitationEmailTemplate(input: {
   return {
     subject,
     text: `KG Pay\n\n${instruction}\n\n${actionTextFallback}Jeton: ${token}\n\n${expiry}\n${ignore}`,
-    html: emailLayout(locale, title, instruction, htmlContent),
-    attachments: [logoAttachment],
+    html: emailLayout(locale, title, instruction, htmlContent, logoUrl),
   };
 }

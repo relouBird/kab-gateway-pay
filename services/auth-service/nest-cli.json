@@ -4,7 +4,6 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "assets": ["assets/email-template-logo.png"],
     "plugins": [
       {
         "name": "@nestjs/swagger/plugin",

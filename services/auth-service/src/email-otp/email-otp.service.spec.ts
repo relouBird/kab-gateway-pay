@@ -18,7 +18,11 @@ describe('EmailOtpService', () => {
         sentMessages.push(message);
       },
     };
-    service = new EmailOtpService(transport, 'no-reply@kgpay.local');
+    service = new EmailOtpService(
+      transport,
+      'no-reply@kgpay.local',
+      'http://localhost:5173/brand/kgpay-logotype-clair.png',
+    );
   });
 
   it('sends a French login code without changing its purpose or recipient', async () => {
@@ -40,16 +44,11 @@ describe('EmailOtpService', () => {
     });
     expect(sentMessages.at(0)?.text).toContain('482731');
     expect(sentMessages.at(0)?.html).toContain('482731');
-    expect(sentMessages.at(0)?.html).toContain('src="cid:kgpay-logo"');
+    expect(sentMessages.at(0)?.html).toContain(
+      'src="http://localhost:5173/brand/kgpay-logotype-clair.png"',
+    );
     expect(sentMessages.at(0)?.html).not.toContain('<svg');
-    const logo = sentMessages.at(0)?.attachments?.[0];
-    expect(logo).toMatchObject({
-      filename: 'email-template-logo.png',
-      contentType: 'image/png',
-      contentDisposition: 'inline',
-      cid: 'kgpay-logo',
-    });
-    expect(Buffer.isBuffer(logo?.content)).toBe(true);
+    expect(sentMessages.at(0)?.attachments).toBeUndefined();
   });
 
   it('sends an English password recovery code', async () => {

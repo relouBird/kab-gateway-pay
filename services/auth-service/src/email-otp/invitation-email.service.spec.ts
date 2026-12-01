@@ -25,9 +25,16 @@ describe('InvitationEmailService', () => {
       html: expect.stringContaining('one-time-token'),
     });
     expect(sentMessages.at(0)?.html).not.toContain('<a href=');
+    expect(sentMessages.at(0)?.html).not.toContain('cid:');
+    expect(sentMessages.at(0)?.attachments).toBeUndefined();
   });
 
   it('includes an optional staff invitation link while keeping the token in the message', async () => {
+    service = new InvitationEmailService(
+      transport,
+      'no-reply@kgpay.local',
+      'https://assets.example.com/brand/kgpay-logotype-clair.png',
+    );
     await service.send(
       'staff@example.com',
       'one-time-token',
@@ -46,10 +53,10 @@ describe('InvitationEmailService', () => {
       ),
     });
     expect(sentMessages.at(0)?.html).toContain('one-time-token');
-    expect(sentMessages.at(0)?.html).toContain('src="cid:kgpay-logo"');
-    expect(sentMessages.at(0)?.attachments?.[0]?.contentType).toBe('image/png');
-    expect(sentMessages.at(0)?.attachments?.[0]?.contentDisposition).toBe(
-      'inline',
+    expect(sentMessages.at(0)?.html).toContain(
+      'src="https://assets.example.com/brand/kgpay-logotype-clair.png"',
     );
+    expect(sentMessages.at(0)?.html).not.toContain('cid:');
+    expect(sentMessages.at(0)?.attachments).toBeUndefined();
   });
 });
