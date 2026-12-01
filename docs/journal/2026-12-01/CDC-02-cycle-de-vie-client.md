@@ -87,6 +87,35 @@
 
 ---
 
+# Audit — absence de formulaire client par défaut
+
+- **Date :** 2026-12-01
+- **Statut :** diagnostic terminé ; initialisation et amélioration du builder à traiter après validation du catalogue métier.
+- **Objectif :** expliquer pourquoi aucun formulaire n'apparaît dans « Mon dossier » et vérifier si l'absence vient du frontend ou des données catalogue.
+
+## Constat
+
+- **[IMPLÉMENTÉ]** Le client n'invente pas de formulaire : il affiche les champs de la version de catalogue attachée à son dossier. Sans version publiée, il affiche « Formulaire en préparation » ; un test couvre explicitement cet état.
+- **[IMPLÉMENTÉ]** `IdentityRegistered` rattache la dernière version `PUBLISHED` si elle existe, sinon crée un dossier dont `catalogVersionId` reste nul. La publication du premier catalogue rattache les brouillons existants non versionnés.
+- **[IMPLÉMENTÉ]** L'écran staff crée un brouillon depuis la dernière version. Quand aucune version n'existe, le backend fournit des tableaux vides pour les champs et documents ; seuls les motifs de rejet ont un jeu initial. Le frontend demande de modifier ces listes via des zones de texte JSON et n'expose ni éditeur visuel de champs ni aperçu.
+- **[ÉCART AU CDC]** Aucun seed idempotent de catalogue n'a été trouvé dans le service, ses migrations ou ses scripts de workspace. Le modèle permet donc de démarrer sans version publiée et sans formulaire exploitable.
+- **[ÉCART AU CDC]** CDC-02 §8.8 exige un form builder bilingue avec aperçu. L'écran actuel est un éditeur JSON, insuffisant pour un parcours d'administration utilisable.
+
+## Références et validations
+
+- Exigences concernées : CUS-F-04, CUS-F-27, CDC-02 §7.3, §7.4, §8.8, §10 et critère de recette 13.
+- Code vérifié : `CustomerFileLayout`, `CustomerCatalogPage`, `CustomerCatalogJsonEditor`, `CustomerCatalogService`, la consommation `IdentityRegistered`, les scripts et migrations customer-service.
+- `pnpm --filter customer-portal test -- --pool=threads --maxWorkers=1 src/pages/CustomerFileRoutes.test.tsx` — 8 tests réussis, dont l'état sans catalogue.
+- `pnpm --filter customer-service exec node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand src/customer/customer-catalog.service.spec.ts src/customer/identity-events.service.spec.ts` — 2 suites, 6 tests réussis.
+- Aucune base locale, configuration secrète ou instance distante n'a été inspectée ; aucune donnée de catalogue réellement déployée n'est donc confirmée.
+
+## Point bloquant et suite recommandée
+
+- **[POINT OUVERT]** Le catalogue initial reste à approuver par la conformité : les champs et pièces du CDC sont des propositions ; aucun champ obligatoire ni âge minimal n'est autorisé par défaut.
+- Après approbation, ajouter un seed idempotent pour la première version (sans publication automatique avant la gate décidée), puis remplacer les zones JSON par un builder visuel bilingue avec aperçu et tests. Ne pas présenter un formulaire comme prêt aux vrais clients tant que la version approuvée n'est pas publiée.
+
+---
+
 # CDC-02 — Appels customer-service sans cookies
 
 - **Date :** 2026-12-01
@@ -115,3 +144,85 @@
 
 - Vérifier que `https://test.kgpay.alfyns-group.com` est une origine autorisée dans la configuration globale réellement générée pour customer-service.
 - Redéployer les bundles frontend et customer-service selon les changements concernés, puis refaire le parcours dans le navigateur. Les cookies restent nécessaires uniquement sur les appels auth qui en dépendent.
+
+---
+
+# CDC-02 — Initialisation du catalogue client
+
+- **Date :** 2026-12-01
+- **Statut :** implémentation backend terminée localement ; approbation conformité et publication du catalogue non réalisées.
+- **Objectif :** permettre d'initialiser de manière sûre un premier brouillon de formulaire client après le bootstrap de l'identité administratrice.
+
+## Changements
+
+- Ajouter une commande console interactive qui demande l'UUID de l'identité administratrice puis une confirmation explicite `CREER`.
+- Créer de manière idempotente le brouillon de catalogue initial, uniquement si aucune version n'existe. Une version existante n'est jamais modifiée ; une création concurrente est traitée sans doublon.
+- Inclure les champs `FULL_NAME` (texte), `DATE_OF_BIRTH` (date) et `ID_NUMBER` (texte), tous requis, sans champ `FILE` ni exigence documentaire. Aucun âge minimal n'est configuré.
+- Ne pas publier automatiquement : la publication conserve le step-up prévu pour `CONFIGURATION_ADMIN` / `GLOBAL_SUPER_ADMIN` et reste soumise à l'approbation conformité avant ouverture aux vrais clients.
+- Exposer la commande via les scripts racine et customer-service et documenter son usage dans le README du service.
+
+## Chemins concernés
+
+- `package.json`, `services/customer-service/package.json`, `services/customer-service/README.md`
+- `services/customer-service/src/customer/customer-catalog.defaults.ts`
+- `services/customer-service/src/customer/initial-customer-catalog.ts`
+- `services/customer-service/src/customer/initial-customer-catalog.spec.ts`
+- `services/customer-service/src/customer/customer-catalog.service.ts`
+- `services/customer-service/src/cli/seed-initial-customer-catalog.ts`
+
+## Exigences concernées
+
+- CDC-02 §7.3–7.4 et §8.8 ; initialisation du catalogue de référence et publication contrôlée.
+- La sélection de champs obligatoires est explicitement celle demandée pour ce premier catalogue ; elle ne vaut pas validation conformité du parcours de production.
+
+## Validation
+
+- Prettier — fichiers TypeScript et manifests vérifiés ; la table préexistante du README a été conservée dans son format original au lieu d'être reformatée globalement.
+- Tests catalogue ciblés — 2 suites, 4 tests réussis après formatage.
+- `pnpm --filter auth-service exec tsc --project ..\customer-service\tsconfig.json --noEmit` — réussi.
+- Build NestJS du service et Oxlint ciblé — réussis pendant cette tranche.
+- `git diff --check` et vérification de présence des scripts — réussis.
+- La commande de bootstrap n'a pas été exécutée contre une base : elle écrit dans la base dédiée configurée et demande une décision opérateur.
+
+## Points ouverts et suite
+
+- Le brouillon doit être relu, adapté si nécessaire, puis publié depuis le back-office avec step-up ; l'interface doit refléter l'état non publié.
+- L'approbation conformité du catalogue et les gates de protection des données de production restent requises.
+- Prochaine tranche frontend : intégrer le brouillon dans un builder bilingue visuel avec aperçu, sans inventer de contrat et sans contourner le step-up à la publication.
+
+---
+
+# CDC-02 — Lecture du catalogue associé au dossier client
+
+- **Date :** 2026-12-01
+- **Statut :** correction implémentée et validée localement ; déploiement non exécuté.
+- **Objectif :** supprimer le `403` du portail client lorsqu'il récupère le catalogue d'un dossier.
+
+## Constat et changements
+
+- Le portail appelait `GET /customer-catalogs/versions/:id` après avoir lu `GET /customers/me/file`. Cette route requiert `customer.catalog.read`, réservée à l'administration du catalogue, contrairement à `customer.self.read` du parcours client.
+- Étendre de manière additive le catalogue inclus dans `GET /customers/me/file` avec les motifs de rejet de la version déjà épinglée au dossier.
+- Le portail utilise désormais cette réponse de dossier et ne demande plus la route administrative. Aucune permission n'est élargie et aucune route backend n'est ajoutée.
+
+## Chemins concernés
+
+- `packages/contracts/src/customer.ts`
+- `services/customer-service/src/customer/customer-lifecycle.service.ts`
+- `services/customer-service/src/customer/customer-lifecycle.service.spec.ts`
+- `apps/customer-portal/src/services/customerService.ts`
+- `apps/customer-portal/src/components/layout/CustomerFileLayout.tsx`
+- `apps/customer-portal/src/pages/CustomerFileRoutes.test.tsx`
+
+## Exigences et validations
+
+- CDC-02 §3.2, §4.7 et §7.5 ; le client consulte son propre dossier et son motif de rejet traduit, tandis que `customer.catalog.read` demeure réservé au catalogue staff.
+- `pnpm --filter customer-service exec node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand src/customer/customer-lifecycle.service.spec.ts` — 1 suite, 6 tests réussis.
+- `pnpm --filter customer-portal exec vitest run src/pages/CustomerFileRoutes.test.tsx` — 1 fichier, 9 tests réussis.
+- Typecheck customer-service, customer-portal et `@kgpay/contracts` — réussis ; lint customer-portal — réussi.
+- Oxlint ciblé customer-service — réussi avec un avertissement préexistant `no-useless-fallback-in-spread` dans une autre portion du fichier.
+- Prettier `--check` sur les sept fichiers modifiés et `git diff --check` — réussis.
+- Builds de production et appels HTTP contre un service démarré — non exécutés ; les validations de types et tests ciblés couvrent le changement de contrat.
+
+## Points ouverts et suite
+
+- Le correctif doit être déployé à la fois sur `customer-service` et le bundle customer-portal avant de refaire le parcours dans le navigateur.

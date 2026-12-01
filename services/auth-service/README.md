@@ -48,6 +48,7 @@ Renseigner notamment :
 - Les paramètres `GLOBAL__SMTP_*` si Maildev n'écoute pas à l'adresse/au port par défaut du modèle. Ces valeurs sont partagées avec `customer-service`.
 - `GLOBAL__CORS_ORIGINS` avec les origines exactes des portails web, séparées par des virgules.
 - `STAFF_PORTAL_URL__AUTH_SERVICE` est optionnelle : si elle est renseignée, l'e-mail d'invitation inclut un lien vers `/accept-invitation`; sinon, l'e-mail conserve le jeton et le formulaire reste accessible manuellement.
+- `EMAIL_LOGO_URL__AUTH_SERVICE` pointe vers l'image PNG du logo publiée sur une URL accessible par les destinataires. En développement, la valeur du modèle pointe vers le portail client Vite local. En production, utiliser une URL HTTPS publique ; l'image est chargée par le client e-mail et n'est pas jointe au message. Si la variable est vide hors développement, le gabarit affiche le nom « KG Pay » en texte.
 
 Générer des secrets aléatoires distincts pour la signature JWT et le hachage OTP :
 
@@ -97,7 +98,7 @@ Maildev reçoit les messages sur `127.0.0.1:1025` et expose sa boîte de récept
 1. `POST /auth/register`, puis relever le code dans Maildev et appeler `POST /auth/verify-contact`.
 2. `POST /auth/login`, relever le nouvel OTP envoyé par e-mail, puis appeler `POST /auth/mfa/verify`.
 3. Copier `accessToken` dans **Authorize** avec le schéma bearer pour appeler les routes authentifiées.
-4. Pour initialiser le premier administrateur, lancer `pnpm auth:bootstrap` dans un terminal interactif. La CLI demande le mot de passe sans l'afficher, envoie un OTP à l'adresse choisie et vérifie ce code avant d'activer le premier `GLOBAL_SUPER_ADMIN`.
+4. Pour initialiser le premier administrateur, lancer `pnpm auth:bootstrap` dans un terminal interactif. La commande compile le service et son client Prisma avant de lancer la CLI, qui demande le mot de passe sans l'afficher, envoie un OTP à l'adresse choisie et vérifie ce code avant d'activer le premier `GLOBAL_SUPER_ADMIN`.
 5. Pour une route protégée par step-up, appeler `POST /auth/step-up` avec la catégorie d'action, relever le code e-mail, puis rappeler la route avec la preuve retournée via le schéma Swagger `step_up_proof`.
 6. Pour tester refresh/logout par cookie, appeler `GET /auth/csrf`, conserver le cookie et la valeur retournée, puis autoriser le schéma `csrf_token` avec cette valeur avant `POST /auth/refresh` ou `POST /auth/logout`.
 

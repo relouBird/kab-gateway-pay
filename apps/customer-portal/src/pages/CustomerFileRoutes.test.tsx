@@ -3,7 +3,6 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
-  CustomerCatalogVersion,
   CustomerFileResponse,
   CustomerSelfResponse,
 } from "@kgpay/contracts/transport";
@@ -22,7 +21,6 @@ vi.mock("../services/customerService", () => ({
     getMe: vi.fn(),
     getFile: vi.fn(),
     getTimeline: vi.fn(),
-    getCatalog: vi.fn(),
     saveProfile: vi.fn(),
     uploadDocument: vi.fn(),
     readDocument: vi.fn(),
@@ -40,10 +38,8 @@ const formField = {
   archived: false,
 };
 
-const catalog: CustomerCatalogVersion = {
-  id: "catalog-1",
+const catalog: NonNullable<CustomerFileResponse["catalog"]> = {
   version: 1,
-  status: "PUBLISHED",
   formFields: [formField],
   documentRequirements: [
     {
@@ -68,7 +64,7 @@ const file: CustomerFileResponse = {
   status: "BROUILLON",
   version: 0,
   profileVersion: 0,
-  catalogVersionId: catalog.id,
+  catalogVersionId: "catalog-1",
   assignedTo: null,
   previousFileId: null,
   rejectionReasonCode: null,
@@ -79,11 +75,7 @@ const file: CustomerFileResponse = {
   profile: {},
   missingItems: [],
   documents: [],
-  catalog: {
-    version: catalog.version,
-    formFields: catalog.formFields,
-    documentRequirements: catalog.documentRequirements,
-  },
+  catalog,
 };
 
 function selfResponse(
@@ -122,7 +114,6 @@ beforeEach(async () => {
   vi.mocked(customerService.getMe).mockResolvedValue(selfResponse());
   vi.mocked(customerService.getFile).mockResolvedValue(file);
   vi.mocked(customerService.getTimeline).mockResolvedValue([]);
-  vi.mocked(customerService.getCatalog).mockResolvedValue(catalog);
 });
 
 describe("CustomerFileRoutes", () => {
@@ -150,6 +141,18 @@ describe("CustomerFileRoutes", () => {
     ).toBeInTheDocument();
   });
 
+  it("affiche le motif de rejet depuis le catalogue associé au dossier", async () => {
+    vi.mocked(customerService.getFile).mockResolvedValue({
+      ...file,
+      status: "REJETE",
+      rejectionReasonCode: "OTHER",
+    });
+
+    renderAt();
+
+    expect(await screen.findByText("Autre")).toBeInTheDocument();
+  });
+
   it("indique clairement qu’aucun catalogue n’est publié", async () => {
     vi.mocked(customerService.getFile).mockResolvedValue({
       ...file,
@@ -162,7 +165,6 @@ describe("CustomerFileRoutes", () => {
     expect(
       await screen.findByText("Formulaire en préparation"),
     ).toBeInTheDocument();
-    expect(customerService.getCatalog).not.toHaveBeenCalled();
   });
 
   it("signale un conflit de version sans prétendre avoir enregistré", async () => {

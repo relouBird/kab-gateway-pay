@@ -18,16 +18,17 @@ import {
 } from "../../services/customerService";
 import { i18nLanguage } from "../../i18n/language";
 import { errorText, type StepUpOperation } from "./customerFileUtils";
-import { CustomerCatalogJsonEditor } from "./components/CustomerCatalogJsonEditor";
+import { CustomerCatalogDocumentsEditor } from "./components/CustomerCatalogDocumentsEditor";
+import { CustomerCatalogFieldsEditor } from "./components/CustomerCatalogFieldsEditor";
+import { CustomerCatalogPreview } from "./components/CustomerCatalogPreview";
+import { CustomerCatalogRejectionReasonsEditor } from "./components/CustomerCatalogRejectionReasonsEditor";
 import "./customerFiles.css";
 
 export function CustomerCatalogPage() {
   const { t } = useTranslation();
   const [versions, setVersions] = useState<CustomerCatalogVersionSummary[]>([]);
   const [catalog, setCatalog] = useState<CustomerCatalogVersion | null>(null);
-  const [formFields, setFormFields] = useState("[]");
-  const [documentRequirements, setDocumentRequirements] = useState("[]");
-  const [rejectionReasons, setRejectionReasons] = useState("[]");
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,14 +51,10 @@ export function CustomerCatalogPage() {
         if (selected) {
           const detail = await customerService.getCatalog(selected.id);
           setCatalog(detail);
-          setFormFields(JSON.stringify(detail.formFields, null, 2));
-          setDocumentRequirements(
-            JSON.stringify(detail.documentRequirements, null, 2),
-          );
-          setRejectionReasons(JSON.stringify(detail.rejectionReasons, null, 2));
         } else {
           setCatalog(null);
         }
+        setHasUnsavedChanges(false);
       } catch (caught) {
         setError(errorText(caught, t));
         setReference(correlationId(caught));
@@ -78,11 +75,7 @@ export function CustomerCatalogPage() {
     try {
       const draft = await customerService.createCatalogDraft();
       setCatalog(draft);
-      setFormFields(JSON.stringify(draft.formFields, null, 2));
-      setDocumentRequirements(
-        JSON.stringify(draft.documentRequirements, null, 2),
-      );
-      setRejectionReasons(JSON.stringify(draft.rejectionReasons, null, 2));
+      setHasUnsavedChanges(false);
       setVersions(await customerService.listCatalogs());
     } catch (caught) {
       setError(errorText(caught, t));
@@ -92,30 +85,24 @@ export function CustomerCatalogPage() {
     }
   }
 
-  function parseArray(text: string): unknown[] {
-    const value: unknown = JSON.parse(text);
-    if (!Array.isArray(value))
-      throw new Error("Catalog values must be arrays.");
-    return value;
-  }
-
   async function saveDraft() {
     if (!catalog || catalog.status !== "DRAFT") return;
     setPending(true);
     setError(null);
     try {
       const draftInput = await customerCatalogDraftSchema.validate({
-        formFields: parseArray(formFields),
-        documentRequirements: parseArray(documentRequirements),
-        rejectionReasons: parseArray(rejectionReasons),
+        formFields: catalog.formFields,
+        documentRequirements: catalog.documentRequirements,
+        rejectionReasons: catalog.rejectionReasons,
       });
       const updated = await customerService.saveCatalogDraft(
         catalog.id,
         draftInput,
       );
       setCatalog(updated);
+      setHasUnsavedChanges(false);
       setNotice(t("customerFiles.catalogSaved"));
-      await loadVersions(updated.id);
+      setVersions(await customerService.listCatalogs());
     } catch (caught) {
       setError(errorText(caught, t));
       setReference(correlationId(caught));
@@ -124,8 +111,22 @@ export function CustomerCatalogPage() {
     }
   }
 
+  async function selectCatalog(versionId: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      setCatalog(await customerService.getCatalog(versionId));
+      setHasUnsavedChanges(false);
+    } catch (caught) {
+      setError(errorText(caught, t));
+      setReference(correlationId(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function beginPublish() {
-    if (!catalog || catalog.status !== "DRAFT") return;
+    if (!catalog || catalog.status !== "DRAFT" || hasUnsavedChanges) return;
     setPending(true);
     setError(null);
     try {
@@ -199,6 +200,11 @@ export function CustomerCatalogPage() {
           {t("customerFiles.catalogs")}
         </Link>
       </div>
+      {hasUnsavedChanges ? (
+        <p className="customer-catalog__unsaved" role="status">
+          {t("customerFiles.unsavedCatalogChanges")}
+        </p>
+      ) : null}
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
       {notice ? (
         <p className="customer-ops__notice" role="status">
@@ -207,93 +213,118 @@ export function CustomerCatalogPage() {
       ) : null}
       {loading ? <LoadingState /> : null}
       {versions.length ? (
-        <label className="field">
-          <span className="field__label">
-            {t("customerFiles.catalogVersion")}
-          </span>
-          <select
-            className="field__input"
-            value={catalog?.id ?? ""}
-            onChange={(event) => {
-              const selected = versions.find(
-                (version) => version.id === event.currentTarget.value,
-              );
-              if (!selected) return;
-              void customerService
-                .getCatalog(selected.id)
-                .then((detail) => {
-                  setCatalog(detail);
-                  setFormFields(JSON.stringify(detail.formFields, null, 2));
-                  setDocumentRequirements(
-                    JSON.stringify(detail.documentRequirements, null, 2),
-                  );
-                  setRejectionReasons(
-                    JSON.stringify(detail.rejectionReasons, null, 2),
-                  );
-                })
-                .catch((caught: unknown) => {
-                  setError(errorText(caught, t));
-                  setReference(correlationId(caught));
-                });
-            }}
-          >
-            {versions.map((version) => (
-              <option key={version.id} value={version.id}>
-                v{version.version} · {version.status}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="customer-catalog__toolbar">
+          <label className="field">
+            <span className="field__label">
+              {t("customerFiles.catalogVersion")}
+            </span>
+            <select
+              className="field__input"
+              disabled={loading || pending || hasUnsavedChanges}
+              value={catalog?.id ?? ""}
+              onChange={(event) =>
+                void selectCatalog(event.currentTarget.value)
+              }
+            >
+              {versions.map((version) => (
+                <option key={version.id} value={version.id}>
+                  {t("customerFiles.catalogVersionOption", {
+                    version: version.version,
+                    status: t(`customerFiles.catalogStatus.${version.status}`),
+                  })}
+                </option>
+              ))}
+            </select>
+          </label>
+          {catalog ? (
+            <p className="customer-catalog__version-state" role="status">
+              {t(`customerFiles.catalogStatus.${catalog.status}`)}
+            </p>
+          ) : null}
+        </div>
       ) : !loading ? (
         <p>{t("customerFiles.noCatalogVersions")}</p>
       ) : null}
       {catalog ? (
-        <section className="customer-ops__panel">
-          <p>{t("customerFiles.catalogImmutability")}</p>
-          <CustomerCatalogJsonEditor
-            label={t("customerFiles.fields")}
-            value={formFields}
-            disabled={!canManage || catalog.status !== "DRAFT" || pending}
-            onChange={setFormFields}
-          />
-          <CustomerCatalogJsonEditor
-            label={t("customerFiles.documentRequirements")}
-            value={documentRequirements}
-            disabled={!canManage || catalog.status !== "DRAFT" || pending}
-            onChange={setDocumentRequirements}
-          />
-          <CustomerCatalogJsonEditor
-            label={t("customerFiles.rejectionReasons")}
-            value={rejectionReasons}
-            disabled={!canManage || catalog.status !== "DRAFT" || pending}
-            onChange={setRejectionReasons}
-          />
-          {canManage && catalog.status === "DRAFT" ? (
-            <button
-              className="btn btn--secondary"
-              disabled={pending}
-              onClick={() => void saveDraft()}
-              type="button"
-            >
-              {t("customerFiles.saveCatalog")}
-            </button>
-          ) : null}
-          {canPublish && catalog.status === "DRAFT" ? (
-            <button
-              className="btn btn--primary"
-              disabled={pending}
-              onClick={() => void beginPublish()}
-              type="button"
-            >
-              {t("customerFiles.publishCatalog")}
-            </button>
-          ) : null}
-        </section>
+        <>
+          <p className="customer-catalog__immutability">
+            {t("customerFiles.catalogImmutability")}
+          </p>
+          <form
+            className="customer-catalog__form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveDraft();
+            }}
+          >
+            <div className="customer-catalog__builder">
+              <CustomerCatalogFieldsEditor
+                fields={catalog.formFields}
+                disabled={
+                  !canManage || catalog.status !== "DRAFT" || pending || loading
+                }
+                onChange={(formFields) => {
+                  setHasUnsavedChanges(true);
+                  setCatalog((current) =>
+                    current ? { ...current, formFields } : current,
+                  );
+                }}
+              />
+              <CustomerCatalogDocumentsEditor
+                requirements={catalog.documentRequirements}
+                fields={catalog.formFields}
+                disabled={
+                  !canManage || catalog.status !== "DRAFT" || pending || loading
+                }
+                onChange={(documentRequirements) => {
+                  setHasUnsavedChanges(true);
+                  setCatalog((current) =>
+                    current ? { ...current, documentRequirements } : current,
+                  );
+                }}
+              />
+              <CustomerCatalogRejectionReasonsEditor
+                reasons={catalog.rejectionReasons}
+                disabled={
+                  !canManage || catalog.status !== "DRAFT" || pending || loading
+                }
+                onChange={(rejectionReasons) => {
+                  setHasUnsavedChanges(true);
+                  setCatalog((current) =>
+                    current ? { ...current, rejectionReasons } : current,
+                  );
+                }}
+              />
+            </div>
+            <CustomerCatalogPreview catalog={catalog} />
+            <div className="customer-catalog__actions">
+              {canManage && catalog.status === "DRAFT" ? (
+                <button
+                  className="btn btn--secondary"
+                  disabled={pending}
+                  type="submit"
+                >
+                  {t("customerFiles.saveCatalog")}
+                </button>
+              ) : null}
+              {canPublish && catalog.status === "DRAFT" ? (
+                <button
+                  className="btn btn--primary"
+                  disabled={pending || hasUnsavedChanges}
+                  onClick={() => void beginPublish()}
+                  type="button"
+                >
+                  {t("customerFiles.publishCatalog")}
+                </button>
+              ) : null}
+            </div>
+          </form>
+        </>
       ) : null}
       {canManage ? (
         <button
           className="btn btn--secondary"
-          disabled={pending}
+          disabled={pending || hasUnsavedChanges || loading}
           onClick={() => void createDraft()}
           type="button"
         >

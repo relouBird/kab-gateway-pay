@@ -76,6 +76,14 @@ describe('CustomerLifecycleService', () => {
               },
             ],
             documentRequirements: [],
+            rejectionReasons: [
+              {
+                code: 'OTHER',
+                label: { fr: 'Autre', en: 'Other' },
+                help: { fr: 'Autre', en: 'Other' },
+                detailRequired: true,
+              },
+            ],
           },
         },
       ],
@@ -142,6 +150,7 @@ describe('CustomerLifecycleService', () => {
         expect.objectContaining({ code: 'FULL_NAME' }),
       ]),
       documentRequirements: [],
+      rejectionReasons: [expect.objectContaining({ code: 'OTHER' })],
     });
     expect(result.documents).toEqual([
       expect.objectContaining({

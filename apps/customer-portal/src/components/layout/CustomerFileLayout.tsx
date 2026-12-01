@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
-  CustomerCatalogVersion,
   CustomerFileResponse,
   CustomerTimelineEvent,
 } from "@kgpay/contracts/transport";
@@ -18,11 +17,12 @@ import "./CustomerFilePage.css";
 
 type LoadState = "loading" | "ready" | "preparing" | "error";
 type FileStateTone = "confirmed" | "pending" | "unknown" | "failed" | "action";
+type CustomerFileCatalog = NonNullable<CustomerFileResponse["catalog"]>;
 
 interface CustomerFileContext {
   file: CustomerFileResponse;
   timeline: CustomerTimelineEvent[];
-  catalog: CustomerCatalogVersion;
+  catalog: CustomerFileCatalog;
   allowedItems: Set<string>;
   profile: Record<string, unknown>;
   dirtyValues: Record<string, unknown>;
@@ -78,7 +78,7 @@ export function CustomerFileLayout() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [file, setFile] = useState<CustomerFileResponse | null>(null);
   const [timeline, setTimeline] = useState<CustomerTimelineEvent[]>([]);
-  const [catalog, setCatalog] = useState<CustomerCatalogVersion | null>(null);
+  const [catalog, setCatalog] = useState<CustomerFileCatalog | null>(null);
   const [profile, setProfile] = useState<Record<string, unknown>>({});
   const [dirtyValues, setDirtyValues] = useState<Record<string, unknown>>({});
   const [error, setError] = useState<string | null>(null);
@@ -123,12 +123,9 @@ export function CustomerFileLayout() {
         customerService.getFile(),
         customerService.getTimeline(),
       ]);
-      const nextCatalog = nextFile.catalogVersionId
-        ? await customerService.getCatalog(nextFile.catalogVersionId)
-        : null;
       setFile(nextFile);
       setTimeline(nextTimeline);
-      setCatalog(nextCatalog);
+      setCatalog(nextFile.catalog);
       setProfile(nextFile.profile);
       setDirtyValues({});
       setLoadState("ready");

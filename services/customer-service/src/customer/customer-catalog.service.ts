@@ -14,19 +14,8 @@ import {
 import { PrismaService } from '../database/prisma.service';
 import { consumeCustomerStepUp } from '../security/step-up';
 import { createUuidV7 } from '../common/uuid-v7';
+import { defaultCustomerRejectionReasons } from './customer-catalog.defaults';
 import { parseCatalog } from './catalog-validation';
-
-const initialReasons = [
-  [
-    'REQUIRED_DOCUMENT_MISSING',
-    'Document requis manquant',
-    'Required document missing',
-  ],
-  ['DOCUMENT_UNREADABLE', 'Document illisible', 'Document unreadable'],
-  ['DOCUMENT_EXPIRED', 'Document expiré', 'Document expired'],
-  ['INFORMATION_MISMATCH', 'Informations incohérentes', 'Information mismatch'],
-  ['OTHER', 'Autre motif', 'Other reason'],
-] as const;
 
 @Injectable()
 export class CustomerCatalogService {
@@ -72,7 +61,8 @@ export class CustomerCatalogService {
         status: 'DRAFT',
         formFields: latest?.formFields ?? [],
         documentRequirements: latest?.documentRequirements ?? [],
-        rejectionReasons: latest?.rejectionReasons ?? defaultReasons(),
+        rejectionReasons:
+          latest?.rejectionReasons ?? defaultCustomerRejectionReasons(),
         createdBy: auth.identityId,
       },
     });
@@ -206,15 +196,6 @@ export class CustomerCatalogService {
       };
     });
   }
-}
-
-function defaultReasons(): Prisma.InputJsonValue {
-  return initialReasons.map(([code, fr, en]) => ({
-    code,
-    label: { fr, en },
-    help: { fr, en },
-    detailRequired: code === 'OTHER',
-  }));
 }
 
 function jsonInput(value: unknown): Prisma.InputJsonValue {

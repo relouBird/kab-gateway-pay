@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EMAIL_FROM_ADDRESS, EMAIL_TRANSPORT } from './email-otp.tokens';
+import {
+  EMAIL_FROM_ADDRESS,
+  EMAIL_LOGO_URL,
+  EMAIL_TRANSPORT,
+} from './email-otp.tokens';
 import { createInvitationEmailTemplate } from './email-templates';
 import type { EmailTransport } from './email-otp.types';
 
@@ -10,6 +14,8 @@ export class InvitationEmailService {
     private readonly transport: EmailTransport,
     @Inject(EMAIL_FROM_ADDRESS)
     private readonly from: string,
+    @Inject(EMAIL_LOGO_URL)
+    private readonly logoUrl?: string,
   ) {}
 
   async send(
@@ -30,6 +36,7 @@ export class InvitationEmailService {
       expiresInHours,
       locale,
       invitationUrl,
+      logoUrl: this.logoUrl,
     });
     await this.transport.sendMail({
       from: this.from,

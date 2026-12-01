@@ -22,7 +22,7 @@ Les principales variables propres à ce service sont :
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC distincte de 32 octets pour la recherche exacte. |
 | `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire hors webroot pour les seuls documents synthétiques de développement/test. |
-| `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Drapeau des tests avec documents synthétiques ; ne l'utilisez pas pour autoriser des documents réels. |
+| `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Drapeau des tests avec des documents synthétiques ; ne l'utilisez pas pour autoriser des documents réels. |
 
 `JWT_SIGNING_SECRET__CUSTOMER_SERVICE` doit être identique à la clé HS256
 d'`auth-service`. Les clés de chiffrement, de recherche et d'événements doivent
@@ -50,6 +50,32 @@ pnpm db:customer-service:generate
 pnpm db:customer-service:migrate:dev
 pnpm start:customer-service
 ```
+
+## Premier catalogue client
+
+Après les migrations et le bootstrap du premier super-administrateur, la
+commande suivante crée de manière idempotente le brouillon initial dans la base
+dédiée de `customer-service` :
+
+```powershell
+pnpm customer:catalog:bootstrap
+```
+
+Le terminal demande l'UUID de l'identité administratrice (l'ID affiché par
+`pnpm auth:bootstrap`), puis une confirmation `CREER`. Le brouillon contient
+trois champs obligatoires : nom complet (`FULL_NAME`), date de naissance
+(`DATE_OF_BIRTH`) et numéro d'identification (`ID_NUMBER`). Le numéro est du
+texte afin de conserver les zéros initiaux et les caractères alphanumériques.
+Aucun champ `FILE` ni document n'est créé ; les motifs de rejet par défaut sont
+conservés.
+
+La commande ne remplace jamais une version de catalogue existante et ne publie
+pas le brouillon. Après validation du contenu métier, un
+`CONFIGURATION_ADMIN` ou `GLOBAL_SUPER_ADMIN` le publie depuis le back-office
+avec le step-up habituel. La publication de la première version rattache les
+dossiers brouillons existants qui n'avaient pas encore de version de catalogue.
+Ne pas ouvrir le parcours aux vrais clients avant les validations conformité et
+production prévues par le CDC-02.
 
 `GET /health` est une sonde de liveness. `POST /internal/events` vérifie
 `X-KGPay-Timestamp` (secondes Unix) et `X-KGPay-Signature` au format
