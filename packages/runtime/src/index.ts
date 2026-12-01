@@ -8,6 +8,7 @@ export {
   MailerService,
   readSmtpConfig,
   SMTP_CONFIG,
+  type MailAttachment,
   type MailMessage,
   type SmtpConfig,
 } from "./mailer";

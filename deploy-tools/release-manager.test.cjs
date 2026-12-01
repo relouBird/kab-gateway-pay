@@ -34,6 +34,7 @@ function createReleaseArchive(
     "services/auth-service/dist/main.js": "module.exports = {};",
     "services/auth-service/dist/cli/bootstrap-super-admin.js":
       "module.exports = {};",
+    "services/auth-service/dist/assets/email-template-logo.png": "png",
     "services/auth-service/node_modules/@kgpay/contracts/package.json": "{}",
     "services/auth-service/node_modules/@kgpay/runtime/package.json": "{}",
     "services/auth-service/node_modules/@kgpay/runtime/dist/index.js":
@@ -284,6 +285,7 @@ test("release promotion rejects missing required assets and runtime dependencies
   for (const missingFile of [
     "apps/staff-portal/dist/favicon.svg",
     "services/auth-service/dist/cli/bootstrap-super-admin.js",
+    "services/auth-service/dist/assets/email-template-logo.png",
     "services/auth-service/node_modules/@kgpay/runtime/package.json",
     "services/auth-service/node_modules/@kgpay/runtime/dist/index.js",
   ]) {

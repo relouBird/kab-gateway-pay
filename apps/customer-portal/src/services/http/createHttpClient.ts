@@ -17,6 +17,7 @@ export interface HttpClientOptions {
   isAccessTokenExpiring: () => boolean;
   getLanguage: () => string;
   refreshAccessToken: () => Promise<string | null>;
+  withCredentials?: boolean;
   timeoutMs?: number;
   defaultHeaders?: Readonly<Record<string, string>>;
 }
@@ -32,7 +33,7 @@ export function createCorrelationId(): string {
 export function createHttpClient(options: HttpClientOptions): AxiosInstance {
   const client = axios.create({
     baseURL: options.baseURL,
-    withCredentials: true,
+    withCredentials: options.withCredentials ?? true,
     timeout: options.timeoutMs ?? 15_000,
     headers: { Accept: "application/json", ...options.defaultHeaders },
   });

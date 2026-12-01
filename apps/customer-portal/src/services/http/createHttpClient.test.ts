@@ -9,6 +9,7 @@ function setup(
   responses: number[],
   overrides: {
     refresh?: () => Promise<string | null>;
+    withCredentials?: boolean;
     defaultHeaders?: Readonly<Record<string, string>>;
   } = {},
 ) {
@@ -27,6 +28,7 @@ function setup(
       token = next;
       return next;
     },
+    withCredentials: overrides.withCredentials,
     defaultHeaders: overrides.defaultHeaders,
   });
   const adapter: AxiosAdapter = (config) => {
@@ -45,6 +47,18 @@ function setup(
 }
 
 describe("createHttpClient", () => {
+  it("désactive les cookies lorsque le service utilise un Bearer token", () => {
+    const { client } = setup([], { withCredentials: false });
+
+    expect(client.defaults.withCredentials).toBe(false);
+  });
+
+  it("conserve les cookies par défaut pour les appels d'authentification", () => {
+    const { client } = setup([]);
+
+    expect(client.defaults.withCredentials).toBe(true);
+  });
+
   it("ajoute corrélation et langue, mais pas d'Authorization par défaut", async () => {
     const { client, seen } = setup([200]);
     await client.get("/auth/csrf");

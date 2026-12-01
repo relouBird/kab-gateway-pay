@@ -10,7 +10,9 @@ import { env } from "../config/env";
 import { useSessionStore } from "../stores/sessionStore";
 import { createAuthClient } from "./http";
 
-export const customerApi: AxiosInstance = createAuthClient(env.customerApiUrl);
+export const customerApi: AxiosInstance = createAuthClient(env.customerApiUrl, {
+  withCredentials: false,
+});
 const authenticated = {
   authentication: "access-token",
 } satisfies AxiosRequestConfig;

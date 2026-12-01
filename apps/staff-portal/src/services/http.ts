@@ -22,10 +22,13 @@ export function registerRefreshHandler(handler: RefreshHandler): void {
   refreshHandler = handler;
 }
 
-export function createAuthClient(baseURL = env.authApiUrl): AxiosInstance {
+export function createAuthClient(
+  baseURL = env.authApiUrl,
+  options: { withCredentials?: boolean } = {},
+): AxiosInstance {
   const client = axios.create({
     baseURL,
-    withCredentials: true,
+    withCredentials: options.withCredentials ?? true,
     timeout: 15_000,
     headers: {
       Accept: "application/json",

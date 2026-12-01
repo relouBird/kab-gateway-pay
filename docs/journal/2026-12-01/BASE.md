@@ -55,3 +55,13 @@
 - **Fichiers :** `README.md`, `services/auth-service/README.md`, `docs/deployment/planethoster-manual-migrations.md`, `docs/deployment/PLANETHOSTER-MIGRATION-TEST.md`, `docs/architecture/ADR-001-monorepo-microservices.md`, `docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md`, `deploy-tools/release-manager.cjs` et son test.
 - **Validations :** inspection du loader/config et du packaging runtime ; recherche des anciennes commandes Prisma depuis le clone source ; `node --test deploy-tools/release-manager.test.cjs` — 8 tests réussis, dont le rejet d'une release sans runtime partagé ; `git diff --check` — réussi. Aucune commande Prisma distante n'a été exécutée.
 - **Suite :** relancer `migrate status` depuis le runtime de test, vérifier la cible et l'état des migrations, puis appliquer `migrate deploy` seulement après confirmation de sauvegarde et de base.
+
+## Pièce jointe CID pour les e-mails
+
+- **Date :** 2026-12-01
+- **Statut :** terminé localement ; envoi réel sur Gmail non vérifié.
+- **Objectif :** permettre au transport SMTP partagé d'envoyer un logo raster intégré aux e-mails, sans dépendre du rendu SVG du client mail.
+- **Changements :** `MailMessage` accepte désormais des pièces jointes CID inline. Le build Nest copie l'asset PNG du service auth et le gestionnaire de release vérifie sa présence avant promotion.
+- **Fichiers concernés :** [mailer.ts](../../../packages/runtime/src/mailer.ts), [index.ts](../../../packages/runtime/src/index.ts), [nest-cli.json](../../../services/auth-service/nest-cli.json), [release-manager.cjs](../../../deploy-tools/release-manager.cjs) et son test.
+- **Validations :** `pnpm --filter @kgpay/runtime build` — réussi ; `pnpm --filter auth-service exec nest build` — réussi, avec présence vérifiée de `dist/main.js` et du PNG ; `node --test deploy-tools/release-manager.test.cjs` — 8 tests réussis ; `git diff --check` — réussi après ajout du journal.
+- **Points ouverts et suite :** envoyer un OTP et une invitation de test vers Gmail afin de confirmer le rendu CID dans la boîte réelle.
