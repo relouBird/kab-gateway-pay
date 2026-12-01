@@ -95,6 +95,7 @@ export class CustomerLifecycleService {
             version: file.catalogVersion.version,
             formFields: file.catalogVersion.formFields,
             documentRequirements: file.catalogVersion.documentRequirements,
+            rejectionReasons: file.catalogVersion.rejectionReasons,
           }
         : null,
       customer: {

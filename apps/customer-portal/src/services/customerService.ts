@@ -1,6 +1,5 @@
 import type { AxiosInstance } from "axios";
 import type {
-  CustomerCatalogVersion,
   CustomerFileResponse,
   CustomerSelfResponse,
   CustomerTimelineEvent,
@@ -37,13 +36,6 @@ export const customerService = {
   getTimeline: () =>
     data<CustomerTimelineEvent[]>(
       customerApi.get("/customers/me/file/timeline", authenticated),
-    ),
-  getCatalog: (versionId: string) =>
-    data<CustomerCatalogVersion>(
-      customerApi.get(
-        `/customer-catalogs/versions/${encodeURIComponent(versionId)}`,
-        authenticated,
-      ),
     ),
   saveProfile: (expectedVersion: number, values: Record<string, unknown>) =>
     data<{ profileVersion: number }>(

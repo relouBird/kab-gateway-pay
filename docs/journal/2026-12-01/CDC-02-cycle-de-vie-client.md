@@ -189,3 +189,40 @@
 - Le brouillon doit être relu, adapté si nécessaire, puis publié depuis le back-office avec step-up ; l'interface doit refléter l'état non publié.
 - L'approbation conformité du catalogue et les gates de protection des données de production restent requises.
 - Prochaine tranche frontend : intégrer le brouillon dans un builder bilingue visuel avec aperçu, sans inventer de contrat et sans contourner le step-up à la publication.
+
+---
+
+# CDC-02 — Lecture du catalogue associé au dossier client
+
+- **Date :** 2026-12-01
+- **Statut :** correction implémentée et validée localement ; déploiement non exécuté.
+- **Objectif :** supprimer le `403` du portail client lorsqu'il récupère le catalogue d'un dossier.
+
+## Constat et changements
+
+- Le portail appelait `GET /customer-catalogs/versions/:id` après avoir lu `GET /customers/me/file`. Cette route requiert `customer.catalog.read`, réservée à l'administration du catalogue, contrairement à `customer.self.read` du parcours client.
+- Étendre de manière additive le catalogue inclus dans `GET /customers/me/file` avec les motifs de rejet de la version déjà épinglée au dossier.
+- Le portail utilise désormais cette réponse de dossier et ne demande plus la route administrative. Aucune permission n'est élargie et aucune route backend n'est ajoutée.
+
+## Chemins concernés
+
+- `packages/contracts/src/customer.ts`
+- `services/customer-service/src/customer/customer-lifecycle.service.ts`
+- `services/customer-service/src/customer/customer-lifecycle.service.spec.ts`
+- `apps/customer-portal/src/services/customerService.ts`
+- `apps/customer-portal/src/components/layout/CustomerFileLayout.tsx`
+- `apps/customer-portal/src/pages/CustomerFileRoutes.test.tsx`
+
+## Exigences et validations
+
+- CDC-02 §3.2, §4.7 et §7.5 ; le client consulte son propre dossier et son motif de rejet traduit, tandis que `customer.catalog.read` demeure réservé au catalogue staff.
+- `pnpm --filter customer-service exec node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand src/customer/customer-lifecycle.service.spec.ts` — 1 suite, 6 tests réussis.
+- `pnpm --filter customer-portal exec vitest run src/pages/CustomerFileRoutes.test.tsx` — 1 fichier, 9 tests réussis.
+- Typecheck customer-service, customer-portal et `@kgpay/contracts` — réussis ; lint customer-portal — réussi.
+- Oxlint ciblé customer-service — réussi avec un avertissement préexistant `no-useless-fallback-in-spread` dans une autre portion du fichier.
+- Prettier `--check` sur les sept fichiers modifiés et `git diff --check` — réussis.
+- Builds de production et appels HTTP contre un service démarré — non exécutés ; les validations de types et tests ciblés couvrent le changement de contrat.
+
+## Points ouverts et suite
+
+- Le correctif doit être déployé à la fois sur `customer-service` et le bundle customer-portal avant de refaire le parcours dans le navigateur.

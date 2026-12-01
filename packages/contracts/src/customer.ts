@@ -125,6 +125,7 @@ export interface CustomerFileResponse extends CustomerFileSummary {
     version: number;
     formFields: CustomerFormField[];
     documentRequirements: CustomerDocumentRequirement[];
+    rejectionReasons: CustomerRejectionReason[];
   } | null;
   customer?: {
     contact: CustomerContact;
