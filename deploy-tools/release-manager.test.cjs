@@ -44,6 +44,30 @@ function createReleaseArchive(
       "CREATE TABLE test (id integer);",
     "packages/contracts/dist/index.js": "module.exports = {};",
   };
+  Object.assign(files, {
+    "services/customer-service/package.json": JSON.stringify({
+      name: "customer-service",
+    }),
+    "services/customer-service/dist/main.js": "module.exports = {};",
+    "services/customer-service/dist/generated/prisma/client.js":
+      "module.exports = {};",
+    "services/customer-service/node_modules/@kgpay/auth-guard/package.json":
+      "{}",
+    "services/customer-service/node_modules/@kgpay/contracts/package.json":
+      "{}",
+    "services/customer-service/node_modules/@kgpay/runtime/package.json":
+      "{}",
+    "services/customer-service/node_modules/@nestjs/core/package.json": "{}",
+    "services/customer-service/node_modules/@prisma/adapter-pg/package.json":
+      "{}",
+    "services/customer-service/node_modules/@prisma/client/package.json": "{}",
+    "services/customer-service/prisma.config.ts": "export default {};",
+    "services/customer-service/prisma/schema.prisma": "datasource db {}",
+    "services/customer-service/prisma/migrations/migration_lock.toml":
+      'provider = "postgresql"',
+    "services/customer-service/prisma/migrations/20261122000000_init/migration.sql":
+      "CREATE TABLE customer_test (id integer);",
+  });
 
   for (const [relativePath, contents] of Object.entries(files)) {
     if (omittedFiles.includes(relativePath)) continue;
@@ -121,6 +145,34 @@ test("release promotion keeps a dated history and atomically updates dist", (t) 
     true,
   );
   assert.equal(
+    fs.existsSync(
+      path.join(
+        deployRoot,
+        "dist",
+        "services",
+        "customer-service",
+        "dist",
+        "main.js",
+      ),
+    ),
+    true,
+  );
+  assert.equal(
+    fs.existsSync(
+      path.join(
+        deployRoot,
+        "dist",
+        "services",
+        "customer-service",
+        "node_modules",
+        "@nestjs",
+        "core",
+        "package.json",
+      ),
+    ),
+    true,
+  );
+  assert.equal(
     fs.readFileSync(
       path.join(
         deployRoot,
@@ -143,7 +195,7 @@ test("release promotion keeps a dated history and atomically updates dist", (t) 
   );
 });
 
-test("release promotion accepts test artifacts only for the test branch", (t) => {
+test("release promotion accepts test artifacts and rejects branch mismatches", (t) => {
   const tempDir = createTempDirectory(t);
   const commit = "a".repeat(40);
   const archive = createReleaseArchive(t, tempDir, commit, [], "test");
@@ -165,6 +217,28 @@ test("release promotion accepts test artifacts only for the test branch", (t) =>
         expectedRef: "main",
       }),
     /does not match the deployment branch main/,
+  );
+});
+
+test("releases require the customer-service runtime and migrations", (t) => {
+  const missingFile =
+    "services/customer-service/prisma/migrations/20261122000000_init/migration.sql";
+  const tempDir = createTempDirectory(t);
+  const archive = createReleaseArchive(
+    t,
+    tempDir,
+    "a".repeat(40),
+    [missingFile],
+  );
+
+  assert.throws(
+    () =>
+      applyRelease({
+        archive,
+        deployRoot: path.join(tempDir, "planet-host"),
+        expectedCommit: "a".repeat(40),
+      }),
+    /at least one customer-service migration/,
   );
 });
 
@@ -299,10 +373,23 @@ test("release metadata uses a UTC date identifier and rejects unsafe archive pat
     validateArchiveEntries([
       "./manifest.json",
       "./services/auth-service/node_modules/@nestjs/core/package.json",
-    ]),
+    ], "main"),
     [
       "manifest.json",
       "services/auth-service/node_modules/@nestjs/core/package.json",
+    ],
+  );
+  assert.deepEqual(
+    validateArchiveEntries(
+      [
+        "./manifest.json",
+        "./services/customer-service/node_modules/@nestjs/core/package.json",
+      ],
+      "main",
+    ),
+    [
+      "manifest.json",
+      "services/customer-service/node_modules/@nestjs/core/package.json",
     ],
   );
 });

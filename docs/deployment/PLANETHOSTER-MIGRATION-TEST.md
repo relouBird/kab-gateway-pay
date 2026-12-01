@@ -124,3 +124,23 @@ AUTH_APP_ROOT="/home/tfrtbadvag/kgservices-test/auth"
 ```
 
 Vérifier ensuite les journaux Passenger. La table `Role` doit maintenant exister et le seeding des rôles intégrés ne doit plus échouer. Si une nouvelle erreur apparaît, la traiter séparément ; ne pas appliquer de migration supplémentaire sans vérifier son statut.
+
+## 5. Migrer `customer-service` en test
+
+Le workflow PlanetHoster déploie `customer-service` en `test` comme en
+`production`. Ce document reste consacré à la base **de test** : utiliser
+`SERVER_DEPLOY_ROOT/test`, `SERVER_CUSTOMER_SERVICE_APP_ROOT` du GitHub
+Environment `test` et le fichier privé
+`customer-service/.generated/env/customer-service.env`. La procédure Prisma
+commune aux deux environnements, les précautions de sauvegarde et les commandes
+de `migrate status`/`migrate deploy` sont dans
+[`planethoster-manual-migrations.md`](./planethoster-manual-migrations.md).
+
+L'URL customer du profil test doit viser l'application associée à l'APP_ROOT
+de test. Le domaine `kgcustomers.alfyns-group.com` doit être associé à
+l'application visée dans DNS/TLS/CloudLinux ; si test et production sont
+accessibles simultanément, configurer des origines distinctes. Garder
+`CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE=false` dans les
+deux profils. Le mode `initialize` diffère le démarrage comme pour
+`auth-service`; le déploiement normal redémarre les deux services. Les
+migrations restent manuelles.
