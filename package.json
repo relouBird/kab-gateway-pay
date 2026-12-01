@@ -25,6 +25,7 @@
     "start:customer-service:debug": "pnpm --filter customer-service start:debug",
     "start:customer-service:prod": "pnpm --filter customer-service start:prod",
     "auth:bootstrap": "pnpm --filter auth-service auth:bootstrap",
+    "customer:catalog:bootstrap": "pnpm --filter customer-service catalog:bootstrap",
     "db:auth-service:generate": "pnpm --filter auth-service db:generate",
     "db:auth-service:migrate:dev": "pnpm --filter auth-service db:migrate:dev",
     "db:auth-service:migrate:deploy": "pnpm --filter auth-service db:migrate:deploy",
