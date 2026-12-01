@@ -40,3 +40,9 @@
 - Le log montre que les builds auth et customer réussissent, puis que le job s'arrête pendant l'empaquetage. La ligne `tar` est imprimée avec le script de l'étape, mais aucune sortie ne prouve que cette commande a été exécutée. Des vérifications `test -f`, silencieuses et exécutées avant `tar` sous `set -e`, peuvent interrompre l'étape.
 - Le dépôt ignore `dist/` et `pnpm deploy` peut ne pas inclure ces sorties générées dans le paquet. Le workflow recopie maintenant explicitement le `dist` compilé des deux services dans leurs répertoires de release avant les contrôles, avec une erreur explicite si le build n'a pas produit `dist/main.js`.
 - **Validations après correction :** les 22 tests ciblés de packaging/configuration passent ; les scripts shell concernés passent `bash -n` ; `git diff --check` passe. Le workflow distant et le déploiement n'ont pas été relancés.
+
+## Complément après le run `46590644727`
+
+- Le nouveau log identifie l'échec exact : la vérification du build source échoue sur `services/customer-service/dist/main.js`, avant la copie vers le paquet et avant `tar`. La précédente hypothèse d'un `dist` omis uniquement par `pnpm deploy` n'expliquait donc pas cet échec.
+- La comparaison avec `auth-service` a révélé que `customer-service/tsconfig.build.json` n'avait ni `rootDir: ./src` ni `include: ["src"]`. La sortie attendue par `start:prod` et le workflow n'était donc pas définie comme pour le service auth.
+- Le tsconfig customer est maintenant aligné sur auth. Vérification avec TypeScript en sortie temporaire : émission effective de `dist/main.js`; typecheck ciblé et 8 tests du release-manager réussis. Les changements ne sont pas déployés et le workflow doit être relancé.
