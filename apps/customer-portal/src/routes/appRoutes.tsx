@@ -1,10 +1,10 @@
 import type { RouteObject } from "react-router";
 import { AppLayout } from "../components/layout/AppLayout";
 import { AuthLayout } from "../components/layout/AuthLayout";
+import { CustomerFileLayout } from "../components/layout/CustomerFileLayout";
 import { PublicOnly, RequireAuth } from "../components/layout/guards";
 import { AccountPage } from "../pages/AccountPage";
 import { CustomerFileDocumentsPage } from "../pages/CustomerFileDocumentsPage";
-import { CustomerFileLayout } from "../pages/CustomerFileLayout";
 import { CustomerFilePage } from "../pages/CustomerFilePage";
 import { CustomerFileProfilePage } from "../pages/CustomerFileProfilePage";
 import { CustomerFileReviewPage } from "../pages/CustomerFileReviewPage";

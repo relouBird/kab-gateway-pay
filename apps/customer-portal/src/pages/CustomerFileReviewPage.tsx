@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import { Button } from "../components/ui/Button";
 import { customerService } from "../services/customerService";
-import { useCustomerFileContext } from "./CustomerFileLayout";
+import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
 export function CustomerFileReviewPage() {
   const { t, i18n } = useTranslation();

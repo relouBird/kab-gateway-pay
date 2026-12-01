@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CatalogFieldInput } from "../components/customer-file/CatalogFieldInput";
 import { Button } from "../components/ui/Button";
-import { useCustomerFileContext } from "./CustomerFileLayout";
+import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 import { customerService } from "../services/customerService";
 
 export function CustomerFileProfilePage() {

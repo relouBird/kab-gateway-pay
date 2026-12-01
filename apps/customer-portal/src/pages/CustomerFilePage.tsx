@@ -8,7 +8,7 @@ import {
 } from "../components/customer-file/labels";
 import { Button } from "../components/ui/Button";
 import { customerService } from "../services/customerService";
-import { useCustomerFileContext } from "./CustomerFileLayout";
+import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
 export function CustomerFilePage() {
   const { t, i18n } = useTranslation();

@@ -6,14 +6,14 @@ import type {
   CustomerFileResponse,
   CustomerTimelineEvent,
 } from "@kgpay/contracts/transport";
-import { CustomerFileStateCard } from "../components/customer-file/CustomerFileStateCard";
-import { Button } from "../components/ui/Button";
-import { Notice } from "../components/ui/Notice";
-import { PageTitle } from "../components/ui/PageTitle";
-import { toApiError } from "../services/http/apiError";
-import { customerFileErrorKey } from "../services/customerFileErrors";
-import { customerService } from "../services/customerService";
-import { useSessionStore } from "../stores/sessionStore";
+import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
+import { Button } from "../ui/Button";
+import { Notice } from "../ui/Notice";
+import { PageTitle } from "../ui/PageTitle";
+import { toApiError } from "../../services/http/apiError";
+import { customerFileErrorKey } from "../../services/customerFileErrors";
+import { customerService } from "../../services/customerService";
+import { useSessionStore } from "../../stores/sessionStore";
 import "./CustomerFilePage.css";
 
 type LoadState = "loading" | "ready" | "preparing" | "error";

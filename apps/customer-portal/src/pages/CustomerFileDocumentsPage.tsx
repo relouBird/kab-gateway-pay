@@ -4,7 +4,7 @@ import { CustomerFileDocumentPreview } from "../components/customer-file/Custome
 import { labelFor } from "../components/customer-file/labels";
 import { Button } from "../components/ui/Button";
 import { customerService } from "../services/customerService";
-import { useCustomerFileContext } from "./CustomerFileLayout";
+import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
 export function CustomerFileDocumentsPage() {
   const { t, i18n } = useTranslation();

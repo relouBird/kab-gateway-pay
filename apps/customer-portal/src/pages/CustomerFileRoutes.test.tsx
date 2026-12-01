@@ -12,7 +12,7 @@ import { customerService } from "../services/customerService";
 import { useSessionStore } from "../stores/sessionStore";
 import i18n from "../i18n";
 import { CustomerFileDocumentsPage } from "./CustomerFileDocumentsPage";
-import { CustomerFileLayout } from "./CustomerFileLayout";
+import { CustomerFileLayout } from "../components/layout/CustomerFileLayout";
 import { CustomerFilePage } from "./CustomerFilePage";
 import { CustomerFileProfilePage } from "./CustomerFileProfilePage";
 import { CustomerFileReviewPage } from "./CustomerFileReviewPage";
