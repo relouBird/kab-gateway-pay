@@ -45,3 +45,15 @@
 
 - La recette avec un catalogue approuvé par la conformité reste à exécuter.
 - L’aperçu visuel a une couverture de tests composants ; aucun contrôle navigateur manuel multi-résolutions n’a été réalisé dans cette tâche.
+
+## Passe de compacité visuelle
+
+- **Statut :** terminé pour les styles et les validations locales.
+- **Objectif :** alléger le builder staff montré dans la capture et harmoniser la densité du parcours dossier client sans réduire les cibles interactives sous 48 px.
+- **Changements :** espacements, panneaux et champs du builder catalogue staff compactés ; cartes, formulaire et éléments documentaires du portail client resserrés. Les états métier, routes, contrats et actions restent inchangés.
+- **Chemins concernés :**
+  - `apps/staff-portal/src/features/customers/customerFiles.css`
+  - `apps/customer-portal/src/components/layout/CustomerFilePage.css`
+- **Exigences concernées :** CDC-02 §7.3–7.5 et §8.8 pour le builder ; parcours dossier client existant. Aucun comportement backend ou contrat HTTP modifié.
+- **Validation :** `pnpm exec turbo run test lint typecheck build --filter=customer-portal --filter=staff-portal` — 11 tâches réussies, tests customer (48) et staff (22) réussis, lint/typecheck/build réussis ; `git diff --check` réussi. Vite conserve son avertissement existant de chunk supérieur à 500 kB.
+- **Point ouvert :** aucune vérification visuelle manuelle dans un navigateur ni recette métier multi-résolutions effectuée. Les règles responsives existantes ont été conservées.
