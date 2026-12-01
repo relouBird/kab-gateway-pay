@@ -22,6 +22,15 @@ export interface MailMessage {
   subject: string;
   text: string;
   html?: string;
+  attachments?: MailAttachment[];
+}
+
+export interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+  contentDisposition: "inline";
+  cid: string;
 }
 
 export const SMTP_CONFIG = Symbol("SMTP_CONFIG");

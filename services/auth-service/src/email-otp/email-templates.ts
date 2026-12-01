@@ -1,11 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { MailAttachment } from '@kgpay/runtime';
 import type { OtpEmailLocale, OtpEmailPurpose } from './email-otp.types';
-import { LOGO } from './email-template-logo';
+import { LOGO_CID, LOGO_FILE_NAME } from './email-template-logo';
 
 export interface RenderedEmail {
   subject: string;
   text: string;
   html: string;
+  attachments: MailAttachment[];
 }
+
+const logoAttachment: MailAttachment = {
+  filename: LOGO_FILE_NAME,
+  content: readFileSync(
+    join(
+      typeof __dirname === 'undefined'
+        ? join(process.cwd(), 'src', 'email-otp')
+        : __dirname,
+      '..',
+      'assets',
+      LOGO_FILE_NAME,
+    ),
+  ),
+  contentType: 'image/png',
+  contentDisposition: 'inline',
+  cid: LOGO_CID,
+};
 
 const theme = {
   green: '#0B3D2E',
@@ -66,19 +87,8 @@ function emailLayout(
         <td align="center">
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
             <tr>
-              <td style="background:${theme.green};padding:16px 0;border-radius:12px 12px 0 0;width:100%; display:flex; justify-content:center;">
-                  <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="170"
-                  height="58"
-                  viewBox="0 0 720 245.7"
-                  preserveAspectRatio="xMidYMid meet"
-                  role="img"
-                  aria-label="KG Pay"
-                  style="display:block;width:140px;height:auto;max-width:100%;"
-                >
-                  ${LOGO}
-                </svg>
+              <td align="center" style="background:${theme.card};padding:16px;border:1px solid ${theme.border};border-bottom:0;border-radius:12px 12px 0 0;">
+                <img src="cid:${LOGO_CID}" alt="KG Pay" width="180" style="display:block;width:180px;height:auto;max-width:100%;border:0;">
               </td>
             </tr>
             <tr>
@@ -142,6 +152,7 @@ export function createOtpEmailTemplate(input: {
     subject,
     text: `KG Pay\n\n${instruction}\n\n${code}\n\n${expiry} ${ignore}`,
     html: emailLayout(locale, title, instruction, htmlContent),
+    attachments: [logoAttachment],
   };
 }
 
@@ -196,5 +207,6 @@ export function createInvitationEmailTemplate(input: {
     subject,
     text: `KG Pay\n\n${instruction}\n\n${actionTextFallback}Jeton: ${token}\n\n${expiry}\n${ignore}`,
     html: emailLayout(locale, title, instruction, htmlContent),
+    attachments: [logoAttachment],
   };
 }

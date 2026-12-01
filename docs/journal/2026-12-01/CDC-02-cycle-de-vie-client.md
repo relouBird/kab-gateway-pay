@@ -84,3 +84,34 @@
 - Les documents réels et leur traitement en production restent interdits jusqu'à validation des protections attendues.
 - Le backend observé expose le dossier courant et sa timeline ; aucun endpoint n'a été constaté pour récupérer intégralement les dossiers rejetés antérieurs après réapplication. Le frontend ne simule pas cette donnée manquante.
 - Exécuter les parcours avec `customer-service` démarré, comparer `/docs-json` avec la collection, puis effectuer la recette métier et la validation responsive/visuelle avant d'approuver la mise en production.
+
+---
+
+# CDC-02 — Appels customer-service sans cookies
+
+- **Date :** 2026-12-01
+- **Statut :** correction frontend terminée localement ; prévol distant et déploiement non vérifiés.
+- **Objectif :** corriger l'incompatibilité entre les requêtes customer-service en `withCredentials` et son CORS sans credentials.
+
+## Changements
+
+- Les clients customer-service des portails client et staff désactivent l'envoi de cookies. Ils utilisent l'authentification Bearer ; le client auth conserve `withCredentials` pour les cookies de session.
+- Le CORS du backend n'a pas été modifié. L'origine exacte du portail doit toujours être présente dans `GLOBAL__CORS_ORIGINS` du service.
+
+## Fichiers concernés
+
+- [createHttpClient.ts](../../../apps/customer-portal/src/services/http/createHttpClient.ts) et son test.
+- [customerService.ts](../../../apps/customer-portal/src/services/customerService.ts), [http.ts](../../../apps/staff-portal/src/services/http.ts) et [customerService.ts](../../../apps/staff-portal/src/services/customerService.ts).
+
+## Validation
+
+- `pnpm --filter customer-portal test -- --pool=threads --maxWorkers=1 src/services/http/createHttpClient.test.ts` — 8 tests réussis.
+- `pnpm --filter staff-portal test -- --pool=threads --maxWorkers=1 src/services/customerService.test.ts` — 2 tests réussis.
+- `pnpm --filter customer-portal exec tsc --noEmit` et `pnpm --filter staff-portal exec tsc --noEmit` — réussis.
+- `pnpm --filter customer-portal lint` et `pnpm --filter staff-portal lint` — réussis.
+- La requête `OPTIONS` contre le domaine hébergé n'a pas été exécutée.
+
+## Points ouverts et suite
+
+- Vérifier que `https://test.kgpay.alfyns-group.com` est une origine autorisée dans la configuration globale réellement générée pour customer-service.
+- Redéployer les bundles frontend et customer-service selon les changements concernés, puis refaire le parcours dans le navigateur. Les cookies restent nécessaires uniquement sur les appels auth qui en dépendent.

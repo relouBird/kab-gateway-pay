@@ -104,6 +104,7 @@ function validateReleaseDirectory(releaseDir, expectedRef) {
     "services/auth-service/package.json",
     "services/auth-service/dist/main.js",
     "services/auth-service/dist/cli/bootstrap-super-admin.js",
+    "services/auth-service/dist/assets/email-template-logo.png",
     "services/auth-service/node_modules/@kgpay/contracts/package.json",
     "services/auth-service/node_modules/@kgpay/runtime/package.json",
     "services/auth-service/node_modules/@kgpay/runtime/dist/index.js",

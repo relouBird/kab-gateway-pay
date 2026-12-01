@@ -40,6 +40,16 @@ describe('EmailOtpService', () => {
     });
     expect(sentMessages.at(0)?.text).toContain('482731');
     expect(sentMessages.at(0)?.html).toContain('482731');
+    expect(sentMessages.at(0)?.html).toContain('src="cid:kgpay-logo"');
+    expect(sentMessages.at(0)?.html).not.toContain('<svg');
+    const logo = sentMessages.at(0)?.attachments?.[0];
+    expect(logo).toMatchObject({
+      filename: 'email-template-logo.png',
+      contentType: 'image/png',
+      contentDisposition: 'inline',
+      cid: 'kgpay-logo',
+    });
+    expect(Buffer.isBuffer(logo?.content)).toBe(true);
   });
 
   it('sends an English password recovery code', async () => {

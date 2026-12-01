@@ -46,5 +46,10 @@ describe('InvitationEmailService', () => {
       ),
     });
     expect(sentMessages.at(0)?.html).toContain('one-time-token');
+    expect(sentMessages.at(0)?.html).toContain('src="cid:kgpay-logo"');
+    expect(sentMessages.at(0)?.attachments?.[0]?.contentType).toBe('image/png');
+    expect(sentMessages.at(0)?.attachments?.[0]?.contentDisposition).toBe(
+      'inline',
+    );
   });
 });

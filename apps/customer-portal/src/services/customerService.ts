@@ -13,6 +13,7 @@ import { refreshAuthSession } from "./http/authApi";
 
 export const customerApi: AxiosInstance = createHttpClient({
   baseURL: env.customerApiUrl,
+  withCredentials: false,
   getAccessToken: () => useSessionStore.getState().accessToken,
   isAccessTokenExpiring,
   getLanguage: () => i18n.language,
