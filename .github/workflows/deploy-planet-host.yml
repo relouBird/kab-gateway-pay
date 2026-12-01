@@ -178,6 +178,19 @@ jobs:
 
           pnpm --filter customer-service deploy --prod --legacy \
             "$release_dir/services/customer-service"
+
+          # pnpm deploy may omit generated files ignored by package publishing rules.
+          for service in auth-service customer-service; do
+            service_dist="services/$service/dist"
+            packaged_service="$release_dir/services/$service"
+            if [[ ! -s "$service_dist/main.js" ]]; then
+              echo "::error::$service build did not produce dist/main.js."
+              exit 1
+            fi
+            mkdir -p "$packaged_service/dist"
+            cp -a "$service_dist/." "$packaged_service/dist/"
+          done
+
           test -f "$release_dir/services/customer-service/dist/main.js"
           test -f "$release_dir/services/customer-service/prisma.config.ts"
           test -f "$release_dir/services/customer-service/prisma/schema.prisma"
