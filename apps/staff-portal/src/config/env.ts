@@ -10,9 +10,14 @@ const apiUrl = import.meta.env.VITE_AUTH_API_URL;
 if (typeof apiUrl !== "string" || apiUrl.trim() === "") {
   throw new Error("VITE_AUTH_API_URL is required.");
 }
+const customerApiUrl = import.meta.env.VITE_CUSTOMER_API_URL;
+if (typeof customerApiUrl !== "string" || customerApiUrl.trim() === "") {
+  throw new Error("VITE_CUSTOMER_API_URL is required.");
+}
 
 export const env = {
   authApiUrl: apiUrl.trim().replace(/\/+$/, ""),
+  customerApiUrl: customerApiUrl.trim().replace(/\/+$/, ""),
   passwordMinLength: positiveInteger(
     import.meta.env.VITE_PASSWORD_MIN_LENGTH,
     DEFAULT_PASSWORD_MIN_LENGTH,

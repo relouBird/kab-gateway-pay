@@ -148,6 +148,7 @@ export const fr = {
   nav: {
     label: "Navigation principale",
     home: "Accueil",
+    file: "Mon dossier",
     account: "Mon compte",
     sessions: "Sessions",
     logout: "Se déconnecter",
@@ -162,7 +163,7 @@ export const fr = {
         "Vous êtes connecté avec une identité KG Pay confirmée par e-mail et par un code à chaque connexion.",
     },
     customerFile:
-      "Votre dossier client (vérification d'identité) est géré dans un autre module, pas encore disponible : une identité active n'est pas un dossier validé.",
+      "Votre dossier est distinct de votre identité. Consultez son état et les éléments à compléter.",
     tiles: {
       account: {
         title: "Mon compte",
@@ -261,6 +262,107 @@ export const fr = {
       action: "Recharger la page",
     },
     waiting: "En attente du réseau…",
+  },
+  file: {
+    title: "Mon dossier",
+    subtitle: "Suivez les étapes de vérification de votre dossier client.",
+    statesLabel: "État de votre identité, de votre dossier et de l’activation",
+    identity: "Identité",
+    identityActive: "Identité active",
+    identityUnavailable: "Identité indisponible",
+    dossier: "Dossier",
+    activation: "Activation",
+    activationUnavailable: "Non disponible en 2A",
+    navigation: "Étapes de votre dossier",
+    views: {
+      overview: "Aperçu",
+      profile: "Profil",
+      documents: "Documents",
+      review: "Suivi",
+    },
+    preparing: "En préparation",
+    preparingTitle: "Votre dossier se prépare",
+    preparingDescription:
+      "Votre inscription est confirmée. La création du dossier peut prendre un moment ; réessayez, nous ne créons pas le dossier depuis cette page.",
+    loadFailed: "Le dossier n’a pas pu être chargé.",
+    noCatalogTitle: "Formulaire en préparation",
+    noCatalogDescription:
+      "Aucun formulaire n’est publié pour le moment. Votre dossier reste intact ; réessayez plus tard.",
+    overviewTitle: "État d’avancement",
+    overviewDescription:
+      "L’état de votre dossier est distinct de celui de votre identité et de toute activation.",
+    missingTitle: "Éléments à compléter",
+    rejectionTitle: "Décision concernant votre dossier",
+    reapply: "Créer une nouvelle demande",
+    readOnly: {
+      SUSPENDU:
+        "Votre dossier est suspendu. Vous pouvez consulter les informations, mais aucune modification n’est disponible.",
+      CLOTURE: "Votre dossier est clôturé et consultable en lecture seule.",
+    },
+    editProfile: "Compléter le profil",
+    manageDocuments: "Gérer les documents",
+    history: "Historique",
+    profileTitle: "Votre profil",
+    profileDescription:
+      "Les champs et les exigences proviennent du formulaire publié. Les informations sont validées par le serveur.",
+    saved: "Modifications enregistrées.",
+    save: "Enregistrer les modifications",
+    selectOption: "Choisir une option",
+    countryCodeHint: "Code pays ISO 3166 à deux lettres",
+    documentsTitle: "Vos documents",
+    syntheticOnly:
+      "Les téléversements de cette version sont réservés aux fichiers synthétiques de développement et de test.",
+    required: "Requis",
+    optional: "Facultatif",
+    noDocument: "Aucun document ajouté",
+    preview: "Aperçu",
+    chooseFile: "Choisir un fichier",
+    removeDocument: "Retirer le document",
+    undoDelete: "Annuler le retrait",
+    closePreview: "Fermer l’aperçu",
+    uploading: "Téléversement : {{percent}} %",
+    documentUploaded: "Document reçu par le serveur.",
+    reviewTitle: "Vérification et historique",
+    reviewDescription:
+      "Consultez les demandes et les changements visibles dans votre dossier.",
+    submitConfirmation:
+      "La soumission lance le contrôle de complétude. Vous ne pourrez plus modifier le dossier tant qu’une action n’est pas demandée.",
+    confirmSubmit: "Confirmer l’envoi de votre dossier ?",
+    submit: "Soumettre mon dossier",
+    submitted: "Votre dossier a été transmis au serveur.",
+    reapplied: "Une nouvelle demande a été créée.",
+    noHistory: "Aucun événement pour le moment.",
+    errors: {
+      conflict:
+        "Le dossier a changé ou n’accepte plus cette modification. Rechargez-le avant de réessayer.",
+      uploadUnavailable:
+        "Le téléversement est désactivé dans cet environnement. Aucun fichier réel ne doit être envoyé.",
+      uploadRefused:
+        "Ce fichier ne correspond pas au type accepté ou dépasse la limite d’interface de 5 Mo.",
+      invalid: "Certaines informations ou pièces sont invalides.",
+      network: "Le service est momentanément injoignable. Réessayez.",
+      generic: "Une erreur est survenue. Réessayez.",
+    },
+    status: {
+      BROUILLON: "Brouillon",
+      SOUMIS: "Soumis",
+      A_VERIFIER: "À vérifier",
+      INCOMPLET: "À compléter",
+      VALIDE: "Validé, sans activation",
+      REJETE: "Rejeté",
+      SUSPENDU: "Suspendu",
+      CLOTURE: "Clôturé",
+    },
+    events: {
+      CUSTOMER_FILE_SUBMITTED: "Dossier soumis",
+      COMPLEMENT_REQUESTED: "Complément demandé",
+      CUSTOMER_FILE_REAPPLIED: "Nouvelle demande créée",
+      CUSTOMER_DOCUMENT_UPLOADED: "Document ajouté",
+      CUSTOMER_DOCUMENT_REMOVED: "Document retiré",
+      PROFILE_UPDATED: "Profil modifié",
+      CUSTOMER_FILE_VALIDATED: "Dossier validé",
+      CUSTOMER_FILE_REJECTED: "Dossier rejeté",
+    },
   },
 };
 

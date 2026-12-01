@@ -17,6 +17,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
-    env: { VITE_AUTH_API_URL: "http://localhost:3000" },
+    env: {
+      VITE_AUTH_API_URL: "http://localhost:3000",
+      VITE_CUSTOMER_API_URL: "http://localhost:3001",
+    },
   },
 });

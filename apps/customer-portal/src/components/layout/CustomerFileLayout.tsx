@@ -1,0 +1,281 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { NavLink, Outlet, useOutletContext } from "react-router";
+import { useTranslation } from "react-i18next";
+import type {
+  CustomerCatalogVersion,
+  CustomerFileResponse,
+  CustomerTimelineEvent,
+} from "@kgpay/contracts/transport";
+import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
+import { Button } from "../ui/Button";
+import { Notice } from "../ui/Notice";
+import { PageTitle } from "../ui/PageTitle";
+import { toApiError } from "../../services/http/apiError";
+import { customerFileErrorKey } from "../../services/customerFileErrors";
+import { customerService } from "../../services/customerService";
+import { useSessionStore } from "../../stores/sessionStore";
+import "./CustomerFilePage.css";
+
+type LoadState = "loading" | "ready" | "preparing" | "error";
+type FileStateTone = "confirmed" | "pending" | "unknown" | "failed" | "action";
+
+interface CustomerFileContext {
+  file: CustomerFileResponse;
+  timeline: CustomerTimelineEvent[];
+  catalog: CustomerCatalogVersion;
+  allowedItems: Set<string>;
+  profile: Record<string, unknown>;
+  dirtyValues: Record<string, unknown>;
+  setProfileValue: (code: string, value: unknown) => void;
+  reload: () => Promise<void>;
+  reportError: (error: unknown) => void;
+  showError: (key: string) => void;
+  clearError: () => void;
+  setNotice: (notice: string | null) => void;
+}
+
+export function useCustomerFileContext() {
+  return useOutletContext<CustomerFileContext>();
+}
+
+function statusTone(status: CustomerFileResponse["status"]): FileStateTone {
+  if (status === "VALIDE") return "confirmed";
+  if (status === "REJETE" || status === "CLOTURE") return "failed";
+  if (status === "SUSPENDU") return "action";
+  if (status === "INCOMPLET") return "action";
+  return "pending";
+}
+
+function editableItems(
+  file: CustomerFileResponse,
+  timeline: CustomerTimelineEvent[],
+): Set<string> {
+  if (file.status === "BROUILLON") {
+    return new Set([
+      ...(file.catalog?.formFields ?? [])
+        .filter((field) => !field.archived && field.type !== "FILE")
+        .map((field) => field.code),
+      ...(file.catalog?.documentRequirements ?? []).map(
+        (requirement) => `DOC:${requirement.code}`,
+      ),
+    ]);
+  }
+  if (file.status !== "INCOMPLET") return new Set();
+  const complement = [...timeline]
+    .reverse()
+    .find((event) => event.eventType === "COMPLEMENT_REQUESTED");
+  const requested = Array.isArray(complement?.metadata?.items)
+    ? complement.metadata.items.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : file.missingItems;
+  return new Set(requested);
+}
+
+export function CustomerFileLayout() {
+  const { t } = useTranslation();
+  const identityStatus = useSessionStore((state) => state.status);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [file, setFile] = useState<CustomerFileResponse | null>(null);
+  const [timeline, setTimeline] = useState<CustomerTimelineEvent[]>([]);
+  const [catalog, setCatalog] = useState<CustomerCatalogVersion | null>(null);
+  const [profile, setProfile] = useState<Record<string, unknown>>({});
+  const [dirtyValues, setDirtyValues] = useState<Record<string, unknown>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const reportError = useCallback((caught: unknown) => {
+    const apiError = toApiError(caught);
+    setError(customerFileErrorKey(caught));
+    setReference(apiError.correlationId);
+  }, []);
+  const showError = useCallback((key: string) => {
+    setError(key);
+    setReference(null);
+  }, []);
+  const clearError = useCallback(() => {
+    setError(null);
+    setReference(null);
+  }, []);
+  const setProfileValue = useCallback((code: string, value: unknown) => {
+    setProfile((current) => ({ ...current, [code]: value }));
+    setDirtyValues((current) => ({ ...current, [code]: value }));
+  }, []);
+
+  const reload = useCallback(async () => {
+    setLoadState("loading");
+    setError(null);
+    setReference(null);
+    try {
+      const self = await customerService.getMe();
+      if (self.status === "EN_PREPARATION" || !self.file) {
+        setFile(null);
+        setTimeline([]);
+        setCatalog(null);
+        setProfile({});
+        setDirtyValues({});
+        setLoadState("preparing");
+        return;
+      }
+
+      const [nextFile, nextTimeline] = await Promise.all([
+        customerService.getFile(),
+        customerService.getTimeline(),
+      ]);
+      const nextCatalog = nextFile.catalogVersionId
+        ? await customerService.getCatalog(nextFile.catalogVersionId)
+        : null;
+      setFile(nextFile);
+      setTimeline(nextTimeline);
+      setCatalog(nextCatalog);
+      setProfile(nextFile.profile);
+      setDirtyValues({});
+      setLoadState("ready");
+    } catch (caught) {
+      const apiError = toApiError(caught);
+      if (apiError.status === 409) {
+        setFile(null);
+        setTimeline([]);
+        setCatalog(null);
+        setProfile({});
+        setDirtyValues({});
+        setLoadState("preparing");
+        return;
+      }
+      setError(customerFileErrorKey(caught));
+      setReference(apiError.correlationId);
+      setLoadState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+    const handleFocus = () => void reload();
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [reload]);
+
+  const allowedItems = useMemo(
+    () => (file ? editableItems(file, timeline) : new Set<string>()),
+    [file, timeline],
+  );
+  const context = useMemo<CustomerFileContext | null>(() => {
+    if (!file || !catalog || loadState !== "ready") return null;
+    return {
+      file,
+      timeline,
+      catalog,
+      allowedItems,
+      profile,
+      dirtyValues,
+      setProfileValue,
+      reload,
+      reportError,
+      showError,
+      clearError,
+      setNotice,
+    };
+  }, [
+    allowedItems,
+    catalog,
+    dirtyValues,
+    file,
+    reportError,
+    showError,
+    clearError,
+    loadState,
+    profile,
+    reload,
+    setNotice,
+    setProfileValue,
+    timeline,
+  ]);
+
+  const stateText =
+    loadState === "ready" && file
+      ? t(`file.status.${file.status}`)
+      : t("file.preparing");
+  const stateTone =
+    loadState === "ready" && file ? statusTone(file.status) : "pending";
+  const activationText = t("file.activationUnavailable");
+
+  return (
+    <section className="page customer-file">
+      <PageTitle title={t("file.title")} subtitle={t("file.subtitle")} />
+      <div className="customer-file__states" aria-label={t("file.statesLabel")}>
+        <CustomerFileStateCard
+          title={t("file.identity")}
+          status={
+            identityStatus === "authenticated"
+              ? t("file.identityActive")
+              : t("file.identityUnavailable")
+          }
+          tone={identityStatus === "authenticated" ? "confirmed" : "unknown"}
+        />
+        <CustomerFileStateCard
+          title={t("file.dossier")}
+          status={stateText}
+          tone={stateTone}
+        />
+        <CustomerFileStateCard
+          title={t("file.activation")}
+          status={activationText}
+          tone="unknown"
+        />
+      </div>
+      <nav className="customer-file__tabs" aria-label={t("file.navigation")}>
+        <NavLink end to="/file">
+          {t("file.views.overview")}
+        </NavLink>
+        <NavLink to="/file/profile">{t("file.views.profile")}</NavLink>
+        <NavLink to="/file/documents">{t("file.views.documents")}</NavLink>
+        <NavLink to="/file/review">{t("file.views.review")}</NavLink>
+      </nav>
+
+      {error ? (
+        <Notice tone="error" correlationId={reference}>
+          {t(error)}
+        </Notice>
+      ) : null}
+      {notice ? (
+        <p className="customer-file__notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {loadState === "loading" ? (
+        <div className="splash" role="status">
+          <span className="spinner spinner--lg" aria-hidden="true" />
+          <p>{t("common.loading")}</p>
+        </div>
+      ) : null}
+      {loadState === "error" ? (
+        <div className="customer-file__empty">
+          <p>{t("file.loadFailed")}</p>
+          <Button onClick={() => void reload()} variant="secondary">
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {loadState === "preparing" ? (
+        <div className="customer-file__empty" role="status">
+          <h2>{t("file.preparingTitle")}</h2>
+          <p>{t("file.preparingDescription")}</p>
+          <Button onClick={() => void reload()} variant="secondary">
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {loadState === "ready" && file && (!file.catalog || !catalog) ? (
+        <div className="customer-file__empty">
+          <h2>{t("file.noCatalogTitle")}</h2>
+          <p>{t("file.noCatalogDescription")}</p>
+          <Button onClick={() => void reload()} variant="secondary">
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {context ? <Outlet context={context} /> : null}
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import * as yup from "yup";
+export * from "./customer.js";
 
 /**
  * Schémas Yup et types de transport des parcours d'authentification (CDC-01, ADR-002 D3).
