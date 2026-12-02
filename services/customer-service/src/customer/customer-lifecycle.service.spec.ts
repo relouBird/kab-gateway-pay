@@ -25,6 +25,192 @@ const config = {
 } as CustomerConfig;
 
 describe('CustomerLifecycleService', () => {
+  it('keeps waiting when the identity event has not created a customer yet', async () => {
+    const transaction = {
+      $queryRaw: jestApi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      customer: {
+        findUnique: jestApi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValue(null),
+      },
+      customerFile: {
+        findFirst: jestApi.fn<() => Promise<unknown>>(),
+        create: jestApi.fn<() => Promise<unknown>>(),
+      },
+      catalogVersion: { findFirst: jestApi.fn<() => Promise<unknown>>() },
+      fileEvent: { create: jestApi.fn<() => Promise<unknown>>() },
+    };
+    const prisma = {
+      $transaction: (callback: (tx: typeof transaction) => Promise<unknown>) =>
+        callback(transaction),
+    };
+    const service = new CustomerLifecycleService(
+      prisma as unknown as PrismaService,
+      config,
+      { assertEligible: async () => undefined } as ClosureEligibility,
+      {
+        write: async () => undefined,
+        read: async () => Buffer.alloc(0),
+        remove: async () => undefined,
+      } as DocumentStore,
+    );
+
+    await expect(
+      service.ensureMyFile('018bcfe5-6800-7000-8000-000000000001'),
+    ).resolves.toEqual({ status: 'EN_PREPARATION' });
+    expect(transaction.customerFile.create).not.toHaveBeenCalled();
+  });
+
+  it('returns an existing current file without creating another one', async () => {
+    const transaction = {
+      $queryRaw: jestApi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      customer: {
+        findUnique: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({
+          id: '018bcfe5-6800-7000-8000-000000000002',
+          files: [{ id: '018bcfe5-6800-7000-8000-000000000003' }],
+        }),
+      },
+      customerFile: {
+        findFirst: jestApi.fn<() => Promise<unknown>>(),
+        create: jestApi.fn<() => Promise<unknown>>(),
+      },
+      catalogVersion: { findFirst: jestApi.fn<() => Promise<unknown>>() },
+      fileEvent: { create: jestApi.fn<() => Promise<unknown>>() },
+    };
+    const prisma = {
+      $transaction: (callback: (tx: typeof transaction) => Promise<unknown>) =>
+        callback(transaction),
+    };
+    const service = new CustomerLifecycleService(
+      prisma as unknown as PrismaService,
+      config,
+      { assertEligible: async () => undefined } as ClosureEligibility,
+      {
+        write: async () => undefined,
+        read: async () => Buffer.alloc(0),
+        remove: async () => undefined,
+      } as DocumentStore,
+    );
+    const existingFile = { id: '018bcfe5-6800-7000-8000-000000000003' };
+    const getMyFile = jestApi
+      .spyOn(service, 'getMyFile')
+      .mockResolvedValue(existingFile);
+
+    await expect(
+      service.ensureMyFile('018bcfe5-6800-7000-8000-000000000001'),
+    ).resolves.toEqual(existingFile);
+    expect(getMyFile).toHaveBeenCalledTimes(1);
+    expect(transaction.customerFile.create).not.toHaveBeenCalled();
+    expect(transaction.customerFile.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('creates a recovery draft pinned to the latest published catalog', async () => {
+    const identityId = '018bcfe5-6800-7000-8000-000000000001';
+    const customerId = '018bcfe5-6800-7000-8000-000000000002';
+    const catalogId = '018bcfe5-6800-7000-8000-000000000003';
+    const transaction = {
+      $queryRaw: jestApi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      customer: {
+        findUnique: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({
+          id: customerId,
+          files: [],
+        }),
+      },
+      customerFile: {
+        findFirst: jestApi.fn<() => Promise<unknown>>().mockResolvedValue(null),
+        create: jestApi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValue({ id: '018bcfe5-6800-7000-8000-000000000004' }),
+      },
+      catalogVersion: {
+        findFirst: jestApi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValue({ id: catalogId }),
+      },
+      fileEvent: {
+        create: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({}),
+      },
+    };
+    const prisma = {
+      $transaction: (callback: (tx: typeof transaction) => Promise<unknown>) =>
+        callback(transaction),
+    };
+    const service = new CustomerLifecycleService(
+      prisma as unknown as PrismaService,
+      config,
+      { assertEligible: async () => undefined } as ClosureEligibility,
+      {
+        write: async () => undefined,
+        read: async () => Buffer.alloc(0),
+        remove: async () => undefined,
+      } as DocumentStore,
+    );
+    const recoveredFile = { id: '018bcfe5-6800-7000-8000-000000000004' };
+    const getMyFile = jestApi
+      .spyOn(service, 'getMyFile')
+      .mockResolvedValue(recoveredFile);
+
+    await expect(service.ensureMyFile(identityId)).resolves.toEqual(
+      recoveredFile,
+    );
+    expect(transaction.customerFile.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        customerId,
+        catalogVersionId: catalogId,
+        status: 'BROUILLON',
+        isCurrent: true,
+      }),
+    });
+    expect(transaction.fileEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        actorId: identityId,
+        eventType: 'CUSTOMER_FILE_CREATED',
+        metadata: { status: 'BROUILLON', source: 'SELF_SERVICE_RECOVERY' },
+      }),
+    });
+    expect(transaction.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(getMyFile).toHaveBeenCalledWith(identityId);
+  });
+
+  it('requires operator repair instead of bypassing a previous file history', async () => {
+    const transaction = {
+      $queryRaw: jestApi.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      customer: {
+        findUnique: jestApi.fn<() => Promise<unknown>>().mockResolvedValue({
+          id: '018bcfe5-6800-7000-8000-000000000002',
+          files: [],
+        }),
+      },
+      customerFile: {
+        findFirst: jestApi
+          .fn<() => Promise<unknown>>()
+          .mockResolvedValue({ id: '018bcfe5-6800-7000-8000-000000000003' }),
+        create: jestApi.fn<() => Promise<unknown>>(),
+      },
+      catalogVersion: { findFirst: jestApi.fn<() => Promise<unknown>>() },
+      fileEvent: { create: jestApi.fn<() => Promise<unknown>>() },
+    };
+    const prisma = {
+      $transaction: (callback: (tx: typeof transaction) => Promise<unknown>) =>
+        callback(transaction),
+    };
+    const service = new CustomerLifecycleService(
+      prisma as unknown as PrismaService,
+      config,
+      { assertEligible: async () => undefined } as ClosureEligibility,
+      {
+        write: async () => undefined,
+        read: async () => Buffer.alloc(0),
+        remove: async () => undefined,
+      } as DocumentStore,
+    );
+
+    await expect(
+      service.ensureMyFile('018bcfe5-6800-7000-8000-000000000001'),
+    ).resolves.toEqual({ status: 'REPAIR_REQUIRED' });
+    expect(transaction.customerFile.create).not.toHaveBeenCalled();
+  });
+
   it('returns the pinned form and document catalog with the customer file', async () => {
     const identityId = '018bcfe5-6800-7000-8000-000000000001';
     const customerId = '018bcfe5-6800-7000-8000-000000000002';

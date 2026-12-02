@@ -16,7 +16,7 @@ import { customerService } from "../../services/customerService";
 import { useSessionStore } from "../../stores/sessionStore";
 import "./CustomerFilePage.css";
 
-type LoadState = "loading" | "ready" | "preparing" | "error";
+type LoadState = "loading" | "ready" | "preparing" | "repair" | "error";
 type FileStateTone = "confirmed" | "pending" | "unknown" | "failed" | "action";
 type CustomerFileCatalog = NonNullable<CustomerFileResponse["catalog"]>;
 
@@ -109,21 +109,21 @@ export function CustomerFileLayout() {
     setError(null);
     setReference(null);
     try {
-      const self = await customerService.getMe();
-      if (self.status === "EN_PREPARATION" || !self.file) {
+      const ensured = await customerService.ensureFile();
+      if (!("id" in ensured)) {
         setFile(null);
         setTimeline([]);
         setCatalog(null);
         setProfile({});
         setDirtyValues({});
-        setLoadState("preparing");
+        setLoadState(
+          ensured.status === "REPAIR_REQUIRED" ? "repair" : "preparing",
+        );
         return;
       }
 
-      const [nextFile, nextTimeline] = await Promise.all([
-        customerService.getFile(),
-        customerService.getTimeline(),
-      ]);
+      const nextFile = ensured;
+      const nextTimeline = await customerService.getTimeline();
       setFile(nextFile);
       setTimeline(nextTimeline);
       setCatalog(nextFile.catalog);
@@ -255,6 +255,15 @@ export function CustomerFileLayout() {
         <div className="customer-file__empty" role="status">
           <h2>{t("file.preparingTitle")}</h2>
           <p>{t("file.preparingDescription")}</p>
+          <Button onClick={() => void reload()} variant="secondary">
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {loadState === "repair" ? (
+        <div className="customer-file__empty" role="status">
+          <h2>{t("file.repairTitle")}</h2>
+          <p>{t("file.repairDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
           </Button>

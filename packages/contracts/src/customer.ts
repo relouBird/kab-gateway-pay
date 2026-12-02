@@ -136,6 +136,9 @@ export interface CustomerFileResponse extends CustomerFileSummary {
   };
 }
 
+export type EnsureCustomerFileResponse =
+  CustomerFileResponse | { status: "EN_PREPARATION" | "REPAIR_REQUIRED" };
+
 export interface CustomerTimelineEvent {
   eventType: string;
   message: string | null;

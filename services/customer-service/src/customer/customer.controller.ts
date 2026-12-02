@@ -135,6 +135,17 @@ export class CustomerController {
     return this.customers.getMyFile(request.auth.identityId);
   }
 
+  @Put('me/file')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('customer.self.write')
+  @ApiOperation({
+    summary:
+      'Ensure and return the authenticated customer’s current file and pinned catalog',
+  })
+  ensureMyFile(@Req() request: AuthenticatedRequest) {
+    return this.customers.ensureMyFile(request.auth.identityId);
+  }
+
   @Get('files/:fileId/documents/:documentId/content')
   @RequirePermission('customer.document.read')
   @ApiOperation({

@@ -83,6 +83,14 @@ production prévues par le CDC-02.
 `<timestamp>.<octets bruts du corps>` ; seuls les événements `auth-service`
 conformes aux contrats versionnés sont acceptés.
 
+Le portail client peut appeler `PUT /customers/me/file` pour obtenir le dossier
+courant et assurer sa création si l'identité existe mais qu'aucun dossier ni
+historique de dossier n'est présent. L'appel est idempotent et retourne le
+dossier complet, avec le catalogue épinglé, ou `EN_PREPARATION` si
+`IdentityRegistered` n'a pas encore créé le client, ou `REPAIR_REQUIRED` si un
+historique existe sans dossier courant. Il ne crée jamais de client et ne
+contourne ni la nouvelle demande après rejet ni la clôture.
+
 La configuration CORS est partagée via `GLOBAL__CORS_ORIGINS` et le package
 `@kgpay/runtime`. Les en-têtes HMAC de `/internal/events` ne sont volontairement
 pas autorisés à CORS : cette route est serveur-à-serveur et sa clé ne doit jamais

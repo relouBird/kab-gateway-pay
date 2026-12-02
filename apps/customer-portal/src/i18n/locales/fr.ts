@@ -284,6 +284,9 @@ export const fr = {
     preparingTitle: "Votre dossier se prépare",
     preparingDescription:
       "Votre inscription est confirmée. La création du dossier peut prendre un moment ; réessayez, nous ne créons pas le dossier depuis cette page.",
+    repairTitle: "Votre dossier nécessite une vérification",
+    repairDescription:
+      "Votre dossier ne peut pas être affiché pour le moment. Aucune modification n’a été faite ; contactez le support pour qu’il le vérifie.",
     loadFailed: "Le dossier n’a pas pu être chargé.",
     noCatalogTitle: "Formulaire en préparation",
     noCatalogDescription:

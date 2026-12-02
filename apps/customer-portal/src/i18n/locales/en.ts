@@ -278,6 +278,9 @@ export const en: Translation = {
     preparingTitle: "Your file is being prepared",
     preparingDescription:
       "Your registration is confirmed. File creation may take a moment; try again. This page never creates the file.",
+    repairTitle: "Your file needs a check",
+    repairDescription:
+      "Your file cannot be displayed right now. Nothing was changed; please contact support so they can check it.",
     loadFailed: "The file could not be loaded.",
     noCatalogTitle: "Form is being prepared",
     noCatalogDescription:

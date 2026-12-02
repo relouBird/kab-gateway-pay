@@ -1,7 +1,6 @@
 import type { AxiosInstance } from "axios";
 import type {
-  CustomerFileResponse,
-  CustomerSelfResponse,
+  EnsureCustomerFileResponse,
   CustomerTimelineEvent,
 } from "@kgpay/contracts/transport";
 import { env } from "../config/env";
@@ -27,11 +26,9 @@ async function data<T>(request: Promise<{ data: T }>): Promise<T> {
 }
 
 export const customerService = {
-  getMe: () =>
-    data<CustomerSelfResponse>(customerApi.get("/customers/me", authenticated)),
-  getFile: () =>
-    data<CustomerFileResponse>(
-      customerApi.get("/customers/me/file", authenticated),
+  ensureFile: () =>
+    data<EnsureCustomerFileResponse>(
+      customerApi.put("/customers/me/file", {}, authenticated),
     ),
   getTimeline: () =>
     data<CustomerTimelineEvent[]>(
