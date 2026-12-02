@@ -360,6 +360,7 @@ export const fr = {
       CLOTURE: "Clôturé",
     },
     events: {
+      CUSTOMER_FILE_CREATED: "Dossier créé",
       CUSTOMER_FILE_SUBMITTED: "Dossier soumis",
       COMPLEMENT_REQUESTED: "Complément demandé",
       CUSTOMER_FILE_REAPPLIED: "Nouvelle demande créée",

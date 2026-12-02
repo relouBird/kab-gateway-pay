@@ -352,6 +352,7 @@ export const en: Translation = {
       CLOTURE: "Closed",
     },
     events: {
+      CUSTOMER_FILE_CREATED: "File created",
       CUSTOMER_FILE_SUBMITTED: "File submitted",
       COMPLEMENT_REQUESTED: "Additional information requested",
       CUSTOMER_FILE_REAPPLIED: "New application created",

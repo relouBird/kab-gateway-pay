@@ -276,6 +276,7 @@ export const en = {
     },
     events: {
       PROFILE_UPDATED: "Profile updated",
+      CUSTOMER_FILE_CREATED: "File created",
       CUSTOMER_FILE_SUBMITTED: "File submitted",
       FILE_ASSIGNED: "File assigned",
       INTERNAL_COMMENT_ADDED: "Internal note added",
