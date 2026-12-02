@@ -9,6 +9,7 @@ import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 import { PageTitle } from "../ui/PageTitle";
+import { ToastNotice } from "../ui/ToastNotice";
 import { toApiError } from "../../services/http/apiError";
 import { customerFileErrorKey } from "../../services/customerFileErrors";
 import { customerService } from "../../services/customerService";
@@ -235,11 +236,7 @@ export function CustomerFileLayout() {
           {t(error)}
         </Notice>
       ) : null}
-      {notice ? (
-        <p className="customer-file__notice" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       {loadState === "loading" ? (
         <div className="splash" role="status">
           <span className="spinner spinner--lg" aria-hidden="true" />

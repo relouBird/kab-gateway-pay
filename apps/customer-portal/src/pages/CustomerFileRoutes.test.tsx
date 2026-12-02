@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -227,16 +228,55 @@ describe("CustomerFileRoutes", () => {
   });
 
   it("demande confirmation avant de soumettre le dossier", async () => {
+    const user = userEvent.setup();
     renderAt("/file/review");
 
-    fireEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: "Soumettre mon dossier" }),
     );
     expect(customerService.submit).not.toHaveBeenCalled();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Soumettre mon dossier" }),
+    const dialog = await screen.findByRole("dialog", {
+      name: "Soumettre votre dossier ?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Soumettre mon dossier" }),
     );
     expect(customerService.submit).toHaveBeenCalledOnce();
+    expect(
+      await screen.findByText("Votre dossier a été transmis au serveur."),
+    ).toBeInTheDocument();
+  });
+
+  it("demande confirmation avant de créer une nouvelle demande", async () => {
+    const user = userEvent.setup();
+    vi.mocked(customerService.getFile).mockResolvedValue({
+      ...file,
+      status: "REJETE",
+      rejectionReasonCode: "OTHER",
+    });
+    vi.mocked(customerService.reapply).mockResolvedValue({
+      fileId: "file-2",
+    });
+
+    renderAt();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Créer une nouvelle demande" }),
+    );
+    expect(customerService.reapply).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Créer une nouvelle demande ?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: "Créer une nouvelle demande",
+      }),
+    );
+    expect(customerService.reapply).toHaveBeenCalledOnce();
+    expect(
+      await screen.findByText("Une nouvelle demande a été créée."),
+    ).toBeInTheDocument();
   });
 });

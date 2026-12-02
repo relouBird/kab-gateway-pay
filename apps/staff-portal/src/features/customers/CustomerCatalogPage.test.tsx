@@ -66,6 +66,10 @@ function renderPage() {
   );
 }
 
+async function openFirstCatalog(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: /Version 1/ }));
+}
+
 beforeEach(async () => {
   await i18n.changeLanguage("fr");
   vi.clearAllMocks();
@@ -84,9 +88,22 @@ beforeEach(async () => {
 });
 
 describe("CustomerCatalogPage", () => {
+  it("affiche les versions avant de charger leurs détails", async () => {
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Versions du catalogue" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Version 1/ }),
+    ).toBeInTheDocument();
+    expect(customerService.getCatalog).not.toHaveBeenCalled();
+  });
+
   it("édite les motifs en lignes puis enregistre les tableaux du catalogue", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFirstCatalog(user);
 
     const reasonRow = await screen.findByRole("group", {
       name: "Document expiré",
@@ -136,10 +153,11 @@ describe("CustomerCatalogPage", () => {
     vi.mocked(customerService.getCatalog).mockResolvedValue(publishedCatalog);
 
     renderPage();
+    await openFirstCatalog(userEvent.setup());
 
-    expect(
-      await screen.findByText("Version publiée — lecture seule"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Version publiée - lecture seule",
+    );
     const otherReason = screen.getByRole("group", { name: "Autre motif" });
     expect(within(otherReason).getByLabelText("Code du motif")).toHaveAttribute(
       "readonly",
@@ -152,6 +170,7 @@ describe("CustomerCatalogPage", () => {
   it("met à jour les champs et pièces dans le même brouillon", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFirstCatalog(user);
 
     const fieldRow = await screen.findByRole("group", { name: "Nom complet" });
     await user.click(
@@ -184,6 +203,7 @@ describe("CustomerCatalogPage", () => {
   it("affiche l’aperçu avec les libellés de la langue choisie", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFirstCatalog(user);
 
     expect(await screen.findByLabelText("Nom complet")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Anglais" }));

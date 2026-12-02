@@ -147,29 +147,46 @@ export const customerService = {
     ),
 };
 
-export function hasCustomerPermission(permission: string): boolean {
+function readAccessTokenClaims(): Record<string, unknown> | null {
   const token = useSessionStore.getState().accessToken;
-  if (!token) return false;
+  if (!token) return null;
   try {
     const payload = token.split(".")[1];
-    if (!payload) return false;
+    if (!payload) return null;
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-    const decoded = JSON.parse(atob(padded)) as {
-      permissions?: unknown;
-      roles?: unknown;
-    };
+    const decoded: unknown = JSON.parse(atob(padded));
     if (
-      Array.isArray(decoded.roles) &&
-      decoded.roles.includes("GLOBAL_SUPER_ADMIN")
+      typeof decoded !== "object" ||
+      decoded === null ||
+      Array.isArray(decoded)
     ) {
-      return true;
+      return null;
     }
-    return (
-      Array.isArray(decoded.permissions) &&
-      decoded.permissions.includes(permission)
-    );
+    return decoded as Record<string, unknown>;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function getCurrentStaffIdentityId(): string | null {
+  if (useSessionStore.getState().subjectType !== "STAFF") return null;
+  const claims = readAccessTokenClaims();
+  return claims?.typ === "STAFF" && typeof claims.sub === "string"
+    ? claims.sub
+    : null;
+}
+
+export function hasCustomerPermission(permission: string): boolean {
+  const claims = readAccessTokenClaims();
+  if (!claims) return false;
+  if (
+    Array.isArray(claims.roles) &&
+    claims.roles.includes("GLOBAL_SUPER_ADMIN")
+  ) {
+    return true;
+  }
+  return (
+    Array.isArray(claims.permissions) && claims.permissions.includes(permission)
+  );
 }

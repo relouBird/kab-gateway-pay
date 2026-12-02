@@ -294,6 +294,10 @@ export const fr = {
     missingTitle: "Éléments à compléter",
     rejectionTitle: "Décision concernant votre dossier",
     reapply: "Créer une nouvelle demande",
+    confirmReapplyTitle: "Créer une nouvelle demande ?",
+    reapplyConfirmation:
+      "Une nouvelle demande sera créée à partir des informations de votre dossier. Confirmez-vous cette action ?",
+    confirmationEyebrow: "Confirmation",
     readOnly: {
       SUSPENDU:
         "Votre dossier est suspendu. Vous pouvez consulter les informations, mais aucune modification n’est disponible.",
@@ -327,7 +331,9 @@ export const fr = {
       "Consultez les demandes et les changements visibles dans votre dossier.",
     submitConfirmation:
       "La soumission lance le contrôle de complétude. Vous ne pourrez plus modifier le dossier tant qu’une action n’est pas demandée.",
-    confirmSubmit: "Confirmer l’envoi de votre dossier ?",
+    confirmSubmitTitle: "Soumettre votre dossier ?",
+    unsavedChanges:
+      "Enregistrez vos modifications avant de soumettre votre dossier.",
     submit: "Soumettre mon dossier",
     submitted: "Votre dossier a été transmis au serveur.",
     reapplied: "Une nouvelle demande a été créée.",
