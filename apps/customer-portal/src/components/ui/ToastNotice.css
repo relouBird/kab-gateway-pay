@@ -15,12 +15,11 @@
   overflow: hidden;
   border: 1px solid var(--kg-border);
   border-radius: var(--radius-lg);
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--kg-status-confirmed-bg) 75%, var(--surface)),
-      var(--surface) 65%
-    );
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--kg-status-confirmed-bg) 75%, var(--surface)),
+    var(--surface) 65%
+  );
   box-shadow:
     0 1px 0 rgb(255 255 255 / 35%) inset,
     0 18px 44px rgb(20 26 23 / 18%),

@@ -113,6 +113,73 @@ export class CustomerLifecycleService {
     };
   }
 
+  async ensureMyFile(identityId: string): Promise<Record<string, unknown>> {
+    const result = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtext(${identityId}))::text
+      `;
+
+      const customer = await transaction.customer.findUnique({
+        where: { identityId },
+        select: {
+          id: true,
+          files: {
+            where: { isCurrent: true },
+            take: 1,
+            select: { id: true },
+          },
+        },
+      });
+      if (!customer) {
+        return 'EN_PREPARATION' as const;
+      }
+      if (customer.files.length > 0) {
+        return 'READY' as const;
+      }
+
+      const previousFile = await transaction.customerFile.findFirst({
+        where: { customerId: customer.id },
+        select: { id: true },
+      });
+      if (previousFile) {
+        return 'REPAIR_REQUIRED' as const;
+      }
+
+      const catalog = await transaction.catalogVersion.findFirst({
+        where: { status: 'PUBLISHED' },
+        orderBy: { version: 'desc' },
+        select: { id: true },
+      });
+      const fileId = createUuidV7();
+      await transaction.customerFile.create({
+        data: {
+          id: fileId,
+          customerId: customer.id,
+          status: 'BROUILLON',
+          ...(catalog ? { catalogVersionId: catalog.id } : {}),
+          isCurrent: true,
+        },
+      });
+      await transaction.fileEvent.create({
+        data: {
+          id: createUuidV7(),
+          customerFileId: fileId,
+          actorId: identityId,
+          eventType: 'CUSTOMER_FILE_CREATED',
+          visibility: 'CUSTOMER',
+          metadata: { status: 'BROUILLON', source: 'SELF_SERVICE_RECOVERY' },
+        },
+      });
+      return 'CREATED' as const;
+    });
+
+    if (result === 'EN_PREPARATION' || result === 'REPAIR_REQUIRED') {
+      return { status: result };
+    }
+
+    return this.getMyFile(identityId);
+  }
+
   async updateProfile(
     identityId: string,
     input: unknown,

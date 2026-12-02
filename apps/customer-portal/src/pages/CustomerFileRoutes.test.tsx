@@ -3,10 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  CustomerFileResponse,
-  CustomerSelfResponse,
-} from "@kgpay/contracts/transport";
+import type { CustomerFileResponse } from "@kgpay/contracts/transport";
 import { ApiError } from "../services/http/apiError";
 import { customerService } from "../services/customerService";
 import { useSessionStore } from "../stores/sessionStore";
@@ -19,8 +16,7 @@ import { CustomerFileReviewPage } from "./CustomerFileReviewPage";
 
 vi.mock("../services/customerService", () => ({
   customerService: {
-    getMe: vi.fn(),
-    getFile: vi.fn(),
+    ensureFile: vi.fn(),
     getTimeline: vi.fn(),
     saveProfile: vi.fn(),
     uploadDocument: vi.fn(),
@@ -79,18 +75,6 @@ const file: CustomerFileResponse = {
   catalog,
 };
 
-function selfResponse(
-  value: CustomerFileResponse | null = file,
-): CustomerSelfResponse {
-  return value
-    ? {
-        customerId: "customer-1",
-        globalStatus: "EN_PREPARATION",
-        file: value,
-      }
-    : { status: "EN_PREPARATION" };
-}
-
 function renderAt(path = "/file") {
   return render(
     <I18nextProvider i18n={i18n}>
@@ -112,25 +96,26 @@ beforeEach(async () => {
   await i18n.changeLanguage("fr");
   vi.clearAllMocks();
   useSessionStore.setState({ status: "authenticated" });
-  vi.mocked(customerService.getMe).mockResolvedValue(selfResponse());
-  vi.mocked(customerService.getFile).mockResolvedValue(file);
+  vi.mocked(customerService.ensureFile).mockResolvedValue(file);
   vi.mocked(customerService.getTimeline).mockResolvedValue([]);
 });
 
 describe("CustomerFileRoutes", () => {
   it("affiche l’état de préparation sans créer le dossier", async () => {
-    vi.mocked(customerService.getMe).mockResolvedValue(selfResponse(null));
+    vi.mocked(customerService.ensureFile).mockResolvedValue({
+      status: "EN_PREPARATION",
+    });
 
     renderAt();
 
     expect(
       await screen.findByText("Votre dossier se prépare"),
     ).toBeInTheDocument();
-    expect(customerService.getFile).not.toHaveBeenCalled();
+    expect(customerService.getTimeline).not.toHaveBeenCalled();
   });
 
   it("affiche distinctement un dossier validé sans activation", async () => {
-    vi.mocked(customerService.getFile).mockResolvedValue({
+    vi.mocked(customerService.ensureFile).mockResolvedValue({
       ...file,
       status: "VALIDE",
     });
@@ -143,7 +128,7 @@ describe("CustomerFileRoutes", () => {
   });
 
   it("affiche le motif de rejet depuis le catalogue associé au dossier", async () => {
-    vi.mocked(customerService.getFile).mockResolvedValue({
+    vi.mocked(customerService.ensureFile).mockResolvedValue({
       ...file,
       status: "REJETE",
       rejectionReasonCode: "OTHER",
@@ -155,7 +140,7 @@ describe("CustomerFileRoutes", () => {
   });
 
   it("indique clairement qu’aucun catalogue n’est publié", async () => {
-    vi.mocked(customerService.getFile).mockResolvedValue({
+    vi.mocked(customerService.ensureFile).mockResolvedValue({
       ...file,
       catalog: null,
       catalogVersionId: null,
@@ -203,7 +188,7 @@ describe("CustomerFileRoutes", () => {
   });
 
   it("affiche l’état de chargement pendant l’appel", () => {
-    vi.mocked(customerService.getMe).mockReturnValue(
+    vi.mocked(customerService.ensureFile).mockReturnValue(
       new Promise(() => undefined),
     );
 
@@ -213,7 +198,7 @@ describe("CustomerFileRoutes", () => {
   });
 
   it("propose une reprise explicite après erreur réseau", async () => {
-    vi.mocked(customerService.getMe).mockRejectedValue(
+    vi.mocked(customerService.ensureFile).mockRejectedValue(
       new ApiError({ kind: "network" }),
     );
 
@@ -250,7 +235,7 @@ describe("CustomerFileRoutes", () => {
 
   it("demande confirmation avant de créer une nouvelle demande", async () => {
     const user = userEvent.setup();
-    vi.mocked(customerService.getFile).mockResolvedValue({
+    vi.mocked(customerService.ensureFile).mockResolvedValue({
       ...file,
       status: "REJETE",
       rejectionReasonCode: "OTHER",
@@ -262,7 +247,9 @@ describe("CustomerFileRoutes", () => {
     renderAt();
 
     await user.click(
-      await screen.findByRole("button", { name: "Créer une nouvelle demande" }),
+      await screen.findByRole("button", {
+        name: "Créer une nouvelle demande",
+      }),
     );
     expect(customerService.reapply).not.toHaveBeenCalled();
 

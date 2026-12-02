@@ -933,8 +933,6 @@ html[data-theme="dark"] .status-page__mark {
   color: var(--kg-sand-50);
 }
 
-
-
 .status-page__message {
   max-width: 560px;
 }

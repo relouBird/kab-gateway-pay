@@ -281,6 +281,20 @@
           ]
         },
         {
+          "name": "PUT /customers/me/file",
+          "description": "Dossier courant en lecture seule, y compris le catalogue épinglé.",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/file",
+              "query": []
+            },
+            "description": "Assure le dossier courant de manière idempotente. Répond EN_PREPARATION avant la réception de IdentityRegistered, REPAIR_REQUIRED si un historique existe sans dossier courant, sinon retourne le dossier complet."
+          },
+          "response": []
+        },
+        {
           "name": "GET /customers/me/file/profile",
           "description": "Profil courant et profileVersion, a relire avant une mise a jour optimiste.",
           "request": {
