@@ -11,7 +11,7 @@ export const fr = {
   newPassword: "Nouveau mot de passe",
   otp: "Code de sécurité",
   otpHint: "Saisissez les 6 chiffres reçus par e-mail ou collez le code.",
-  otpDigitPosition: "{{label}} — chiffre {{current}} sur {{total}}",
+  otpDigitPosition: "{{label}} - chiffre {{current}} sur {{total}}",
   invitationToken: "Jeton d’invitation",
   signIn: "Continuer",
   verify: "Vérifier le code",
@@ -132,8 +132,8 @@ export const fr = {
     retry: "Réessayer",
     theme: {
       label: "Thème",
-      dark: "A · Sombre — Fleur de fils",
-      light: "B · Clair — Clair doux",
+      dark: "A · Sombre - Fleur de fils",
+      light: "B · Clair - Clair doux",
       darkMode: "Sombre",
       lightMode: "Clair",
     },
@@ -185,6 +185,35 @@ export const fr = {
     actions: "Actions",
     assigned: "Affecté",
     unassigned: "Non affecté",
+    assignmentLabel: "Prise en charge",
+    assignToMe: "M’affecter ce dossier",
+    takeOver: "Reprendre ce dossier",
+    assignedToYou: "Vous êtes responsable de ce dossier",
+    assignedToAnother: "Ce dossier est affecté à un autre agent",
+    assignmentMineDescription:
+      "Vous pouvez poursuivre le traitement de ce dossier.",
+    assignmentChanged:
+      "L’affectation a changé. Rechargez le dossier avant de continuer.",
+    assignmentRequired: "Prise en charge du dossier",
+    confirmAssignmentTitle: "Confirmer la prise en charge",
+    assignmentFreeDescription:
+      "Ce dossier n’est affecté à personne. En le prenant en charge, vous pourrez poursuivre votre action.",
+    assignmentOtherDescription:
+      "Ce dossier est affecté à un autre agent. En le reprenant, vous deviendrez responsable de son traitement.",
+    assignmentContinueAction:
+      "Ensuite, l’action suivante sera exécutée : {{action}}.",
+    confirmAssignment: "M’affecter et continuer",
+    confirmActionTitle: "Confirmer cette action",
+    confirmComplementTitle: "Envoyer cette demande au client ?",
+    confirmComplementDescription:
+      "Les éléments sélectionnés et le message saisi seront transmis au client.",
+    confirmValidateTitle: "Valider ce dossier ?",
+    confirmValidateDescription:
+      "Votre décision de validation sera transmise au serveur.",
+    confirmRejectTitle: "Rejeter ce dossier ?",
+    confirmRejectDescription:
+      "Le rejet clôt ce dossier. Le client pourra ensuite créer une nouvelle demande à partir de son profil.",
+    confirmationEyebrow: "Confirmation",
     empty: "Aucun dossier ne correspond à ces critères.",
     open: "Ouvrir",
     next: "Charger la suite",
@@ -203,7 +232,7 @@ export const fr = {
       "Votre session ne contient pas la permission de lecture des pièces.",
     preview: "Afficher",
     closePreview: "Fermer l’aperçu",
-    internalNotes: "Notes internes — visibles uniquement du personnel",
+    internalNotes: "Notes internes - visibles uniquement du personnel",
     noteLabel: "Nouvelle note interne",
     addNote: "Ajouter la note",
     requestComplement: "Demander un complément",
@@ -261,12 +290,15 @@ export const fr = {
     noCatalogVersions: "Aucune version de catalogue n’existe encore.",
     catalogImmutability:
       "Une version publiée est immuable. Les champs utilisés doivent être conservés et archivés, jamais supprimés.",
-    catalogVersionOption: "Version {{version}} — {{status}}",
+    catalogVersionOption: "Version {{version}} - {{status}}",
+    catalogVersionList: "Versions du catalogue",
+    openCatalog: "Consulter les détails",
+    backToCatalogVersions: "Retour aux versions",
     unsavedCatalogChanges:
       "Modifications non enregistrées : enregistrez le brouillon avant de le publier, de changer de version ou d’en créer un autre.",
     catalogStatus: {
       DRAFT: "Brouillon modifiable",
-      PUBLISHED: "Version publiée — lecture seule",
+      PUBLISHED: "Version publiée - lecture seule",
     },
     publishedCatalogReadOnly:
       "Cette version est publiée. Elle reste consultable mais ne peut pas être modifiée.",
@@ -346,6 +378,7 @@ export const fr = {
     publishCatalog: "Publier avec confirmation renforcée",
     createDraft: "Créer un brouillon depuis la dernière version",
     catalogSaved: "Brouillon du catalogue enregistré.",
+    catalogCreated: "Brouillon du catalogue créé.",
     catalogPublished: "Version du catalogue publiée par le serveur.",
   },
 };

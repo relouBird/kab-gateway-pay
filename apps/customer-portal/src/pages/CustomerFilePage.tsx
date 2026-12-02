@@ -7,6 +7,7 @@ import {
   labelFor,
 } from "../components/customer-file/labels";
 import { Button } from "../components/ui/Button";
+import { ConfirmationDialog } from "../components/ui/ConfirmationDialog";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
@@ -22,6 +23,7 @@ export function CustomerFilePage() {
     setNotice,
   } = useCustomerFileContext();
   const [pending, setPending] = useState(false);
+  const [confirmingReapply, setConfirmingReapply] = useState(false);
 
   async function reapply() {
     setPending(true);
@@ -33,6 +35,7 @@ export function CustomerFilePage() {
       setNotice(t("file.reapplied"));
     } catch (error) {
       reportError(error);
+      setConfirmingReapply(false);
     } finally {
       setPending(false);
     }
@@ -76,9 +79,8 @@ export function CustomerFilePage() {
             </p>
             {file.rejectionDetail ? <p>{file.rejectionDetail}</p> : null}
             <Button
-              loading={pending}
-              loadingLabel={t("common.sending")}
-              onClick={() => void reapply()}
+              disabled={pending}
+              onClick={() => setConfirmingReapply(true)}
               variant="primary"
             >
               {t("file.reapply")}
@@ -101,6 +103,16 @@ export function CustomerFilePage() {
           timeline={timeline}
         />
       </section>
+      {confirmingReapply ? (
+        <ConfirmationDialog
+          title={t("file.confirmReapplyTitle")}
+          description={t("file.reapplyConfirmation")}
+          confirmLabel={t("file.reapply")}
+          pending={pending}
+          onCancel={() => setConfirmingReapply(false)}
+          onConfirm={() => void reapply()}
+        />
+      ) : null}
     </div>
   );
 }

@@ -151,10 +151,25 @@
 .customer-file__readonly,
 .customer-file__submit {
   margin: 20px 0;
-  padding: 20px;
-  border-left: 4px solid var(--kg-ochre);
-  background: var(--kg-status-pending-bg);
-  color: var(--kg-ink);
+  padding: 16px 20px;
+  border: 1px solid var(--kg-border);
+  border-inline-start: 4px solid var(--kg-ochre);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+  color: var(--text);
+}
+
+.customer-file__submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.customer-file__submit p {
+  margin: 0;
+  color: var(--text-muted);
 }
 
 .customer-file__missing li {

@@ -7,8 +7,10 @@ import type {
 } from "@kgpay/contracts/transport";
 import { customerCatalogDraftSchema } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
+import { Icon } from "../../components/ui/Icon";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { PageTitle } from "../../components/ui/PageTitle";
+import { ToastNotice } from "../../components/ui/ToastNotice";
 import { StepUpDialog } from "../admin/components/StepUpDialog";
 import { authService } from "../../services/authService";
 import { correlationId } from "../../services/correlationId";
@@ -39,31 +41,20 @@ export function CustomerCatalogPage() {
   const canManage = hasCustomerPermission("customer.catalog.manage");
   const canPublish = hasCustomerPermission("customer.catalog.publish");
 
-  const loadVersions = useCallback(
-    async (preferredId?: string) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await customerService.listCatalogs();
-        setVersions(response);
-        const selected =
-          response.find((version) => version.id === preferredId) ?? response[0];
-        if (selected) {
-          const detail = await customerService.getCatalog(selected.id);
-          setCatalog(detail);
-        } else {
-          setCatalog(null);
-        }
-        setHasUnsavedChanges(false);
-      } catch (caught) {
-        setError(errorText(caught, t));
-        setReference(correlationId(caught));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [t],
-  );
+  const loadVersions = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await customerService.listCatalogs();
+      setVersions(response);
+      setHasUnsavedChanges(false);
+    } catch (caught) {
+      setError(errorText(caught, t));
+      setReference(correlationId(caught));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
 
   useEffect(() => {
     if (canRead) void loadVersions();
@@ -77,6 +68,7 @@ export function CustomerCatalogPage() {
       setCatalog(draft);
       setHasUnsavedChanges(false);
       setVersions(await customerService.listCatalogs());
+      setNotice(t("customerFiles.catalogCreated"));
     } catch (caught) {
       setError(errorText(caught, t));
       setReference(correlationId(caught));
@@ -136,8 +128,11 @@ export function CustomerCatalogPage() {
       });
       if ("proof" in result) {
         await customerService.publishCatalog(catalog.id, result.proof);
+        setCatalog((current) =>
+          current ? { ...current, status: "PUBLISHED" } : current,
+        );
         setNotice(t("customerFiles.catalogPublished"));
-        await loadVersions(catalog.id);
+        await loadVersions();
       } else {
         setStepUp({
           challengeId: result.challengeId,
@@ -156,7 +151,6 @@ export function CustomerCatalogPage() {
 
   async function confirmPublish(code: string) {
     if (!stepUp || !catalog) return;
-    const catalogId = catalog.id;
     setPending(true);
     setError(null);
     try {
@@ -169,8 +163,11 @@ export function CustomerCatalogPage() {
       if (!("proof" in result)) throw new Error("Missing step-up proof.");
       await stepUp.complete(result.proof);
       setStepUp(null);
+      setCatalog((current) =>
+        current ? { ...current, status: "PUBLISHED" } : current,
+      );
       setNotice(t("customerFiles.catalogPublished"));
-      await loadVersions(catalogId);
+      await loadVersions();
     } catch (caught) {
       setError(errorText(caught, t));
       setReference(correlationId(caught));
@@ -206,45 +203,90 @@ export function CustomerCatalogPage() {
         </p>
       ) : null}
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
-      {notice ? (
-        <p className="customer-ops__notice" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       {loading ? <LoadingState /> : null}
-      {versions.length ? (
-        <div className="customer-catalog__toolbar">
-          <label className="field">
-            <span className="field__label">
-              {t("customerFiles.catalogVersion")}
-            </span>
-            <select
-              className="field__input"
-              disabled={loading || pending || hasUnsavedChanges}
-              value={catalog?.id ?? ""}
-              onChange={(event) =>
-                void selectCatalog(event.currentTarget.value)
-              }
-            >
+      {!catalog ? (
+        <section
+          aria-label={t("customerFiles.catalogVersionList")}
+          className="customer-catalog__version-list"
+        >
+          <div className="customer-catalog__version-list-heading">
+            <h2>{t("customerFiles.catalogVersionList")}</h2>
+            {canManage ? (
+              <button
+                className="btn btn--primary"
+                disabled={pending || loading || hasUnsavedChanges}
+                onClick={() => void createDraft()}
+                type="button"
+              >
+                {t("customerFiles.createDraft")}
+              </button>
+            ) : null}
+          </div>
+          {versions.length ? (
+            <ul>
               {versions.map((version) => (
-                <option key={version.id} value={version.id}>
-                  {t("customerFiles.catalogVersionOption", {
-                    version: version.version,
-                    status: t(`customerFiles.catalogStatus.${version.status}`),
-                  })}
-                </option>
+                <li key={version.id}>
+                  <button
+                    className="customer-catalog__version-card"
+                    disabled={loading || pending}
+                    onClick={() => void selectCatalog(version.id)}
+                    type="button"
+                  >
+                    <span className="customer-catalog__version-main">
+                      <strong>
+                        {t("customerFiles.catalogVersionOption", {
+                          version: version.version,
+                          status: t(
+                            `customerFiles.catalogStatus.${version.status}`,
+                          ),
+                        })}
+                      </strong>
+                      <small>
+                        {new Intl.DateTimeFormat(i18nLanguage(), {
+                          dateStyle: "medium",
+                        }).format(new Date(version.createdAt))}
+                      </small>
+                    </span>
+                    <span
+                      className={`customer-ops__badge customer-ops__badge--${version.status === "PUBLISHED" ? "confirmed" : "pending"}`}
+                    >
+                      <Icon
+                        name={
+                          version.status === "PUBLISHED" ? "check" : "clock"
+                        }
+                      />
+                      {t(`customerFiles.catalogStatus.${version.status}`)}
+                    </span>
+                    <span className="customer-catalog__version-open">
+                      {t("customerFiles.openCatalog")}
+                    </span>
+                  </button>
+                </li>
               ))}
-            </select>
-          </label>
-          {catalog ? (
-            <p className="customer-catalog__version-state" role="status">
-              {t(`customerFiles.catalogStatus.${catalog.status}`)}
-            </p>
+            </ul>
+          ) : !loading ? (
+            <p>{t("customerFiles.noCatalogVersions")}</p>
           ) : null}
+        </section>
+      ) : (
+        <div className="customer-catalog__toolbar">
+          <button
+            className="btn btn--secondary"
+            disabled={pending || loading || hasUnsavedChanges}
+            onClick={() => setCatalog(null)}
+            type="button"
+          >
+            {t("customerFiles.backToCatalogVersions")}
+          </button>
+          <p className="customer-catalog__version-state" role="status">
+            {t("customerFiles.catalogVersionOption", {
+              version: catalog.version,
+              status: t(`customerFiles.catalogStatus.${catalog.status}`),
+            })}
+          </p>
         </div>
-      ) : !loading ? (
-        <p>{t("customerFiles.noCatalogVersions")}</p>
-      ) : null}
+      )}
       {catalog ? (
         <>
           <p className="customer-catalog__immutability">
@@ -320,16 +362,6 @@ export function CustomerCatalogPage() {
             </div>
           </form>
         </>
-      ) : null}
-      {canManage ? (
-        <button
-          className="btn btn--secondary"
-          disabled={pending || hasUnsavedChanges || loading}
-          onClick={() => void createDraft()}
-          type="button"
-        >
-          {t("customerFiles.createDraft")}
-        </button>
       ) : null}
       {stepUp ? (
         <StepUpDialog

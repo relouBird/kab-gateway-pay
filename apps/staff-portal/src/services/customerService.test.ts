@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { hasCustomerPermission } from "./customerService";
+import {
+  getCurrentStaffIdentityId,
+  hasCustomerPermission,
+} from "./customerService";
 import { useSessionStore } from "../stores/sessionStore";
 
 function tokenWithClaims(claims: Record<string, unknown>): string {
@@ -13,6 +16,21 @@ function tokenWithClaims(claims: Record<string, unknown>): string {
 describe("hasCustomerPermission", () => {
   beforeEach(() => {
     useSessionStore.setState({ accessToken: null });
+  });
+
+  it("exposes the authenticated staff subject for assignment display only", () => {
+    useSessionStore.setState({
+      subjectType: "STAFF",
+      accessToken: tokenWithClaims({
+        typ: "STAFF",
+        sub: "staff-identity-1",
+      }),
+    });
+
+    expect(getCurrentStaffIdentityId()).toBe("staff-identity-1");
+
+    useSessionStore.setState({ subjectType: "CUSTOMER" });
+    expect(getCurrentStaffIdentityId()).toBeNull();
   });
 
   it("uses permission claims only to decide whether to show staff actions", () => {

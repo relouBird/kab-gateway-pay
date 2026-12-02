@@ -288,6 +288,10 @@ export const en: Translation = {
     missingTitle: "Items to complete",
     rejectionTitle: "Decision about your file",
     reapply: "Create a new application",
+    confirmReapplyTitle: "Create a new application?",
+    reapplyConfirmation:
+      "A new application will be created from the information in your file. Do you want to continue?",
+    confirmationEyebrow: "Confirmation",
     readOnly: {
       SUSPENDU:
         "Your file is suspended. You can view its information, but cannot make changes.",
@@ -320,7 +324,8 @@ export const en: Translation = {
     reviewDescription: "Review requests and changes visible in your file.",
     submitConfirmation:
       "Submitting starts a completeness check. You cannot edit the file again until an action is requested.",
-    confirmSubmit: "Submit your file?",
+    confirmSubmitTitle: "Submit your file?",
+    unsavedChanges: "Save your changes before submitting your file.",
     submit: "Submit my file",
     submitted: "Your file was submitted to the server.",
     reapplied: "A new application was created.",

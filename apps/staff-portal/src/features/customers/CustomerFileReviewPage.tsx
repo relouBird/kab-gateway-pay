@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
@@ -8,13 +8,17 @@ import type {
   StaffCustomerFileResponse,
 } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
+import { Icon } from "../../components/ui/Icon";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { PageTitle } from "../../components/ui/PageTitle";
+import { ConfirmationDialog } from "../../components/ui/ConfirmationDialog";
+import { ToastNotice } from "../../components/ui/ToastNotice";
 import { StepUpDialog } from "../admin/components/StepUpDialog";
 import { authService } from "../../services/authService";
 import { correlationId } from "../../services/correlationId";
 import {
   customerService,
+  getCurrentStaffIdentityId,
   hasCustomerPermission,
 } from "../../services/customerService";
 import { i18nLanguage } from "../../i18n/language";
@@ -26,6 +30,13 @@ import {
 } from "./customerFileUtils";
 import { StaffDocumentPreview } from "./components/StaffDocumentPreview";
 import "./customerFiles.css";
+
+interface ActionConfirmation {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  destructive?: boolean;
+}
 
 export function CustomerFileReviewPage() {
   const { fileId = "" } = useParams();
@@ -44,6 +55,16 @@ export function CustomerFileReviewPage() {
   const [rejectionDetail, setRejectionDetail] = useState("");
   const [lifecycleReason, setLifecycleReason] = useState("");
   const [stepUp, setStepUp] = useState<StepUpOperation | null>(null);
+  const [assignmentDialog, setAssignmentDialog] = useState(false);
+  const [assignmentMode, setAssignmentMode] = useState<"assign" | "continue">(
+    "continue",
+  );
+  const [assignmentActionLabel, setAssignmentActionLabel] = useState<
+    string | null
+  >(null);
+  const [actionConfirmation, setActionConfirmation] =
+    useState<ActionConfirmation | null>(null);
+  const pendingAssignedAction = useRef<(() => Promise<unknown>) | null>(null);
   const [preview, setPreview] = useState<{
     documentId: string;
     version: number;
@@ -52,6 +73,7 @@ export function CustomerFileReviewPage() {
   } | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const canRead = hasCustomerPermission("customer.file.read");
+  const staffIdentityId = getCurrentStaffIdentityId();
 
   const load = useCallback(async () => {
     if (!fileId) return;
@@ -72,7 +94,7 @@ export function CustomerFileReviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [fileId, t]);
+  }, [fileId, staffIdentityId, t]);
 
   useEffect(() => {
     if (canRead) void load();
@@ -118,6 +140,98 @@ export function CustomerFileReviewPage() {
       setNotice(t("customerFiles.success"));
       await load();
     } catch (caught) {
+      setError(errorText(caught, t));
+      setReference(correlationId(caught));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function runWithAssignment(
+    action: () => Promise<unknown>,
+    actionLabel: string,
+    confirmation?: ActionConfirmation,
+  ) {
+    if (staffIdentityId && file?.assignedTo === staffIdentityId) {
+      if (confirmation) {
+        pendingAssignedAction.current = action;
+        setActionConfirmation(confirmation);
+      } else {
+        void action();
+      }
+      return;
+    }
+    pendingAssignedAction.current = action;
+    setAssignmentMode("continue");
+    setAssignmentActionLabel(actionLabel);
+    setAssignmentDialog(true);
+  }
+
+  function requestAssignment() {
+    pendingAssignedAction.current = async () => {
+      setNotice(t("customerFiles.assignedToYou"));
+      await load();
+    };
+    setAssignmentMode("assign");
+    setAssignmentActionLabel(null);
+    setAssignmentDialog(true);
+  }
+
+  async function confirmAction() {
+    const action = pendingAssignedAction.current;
+    pendingAssignedAction.current = null;
+    setActionConfirmation(null);
+    if (action) await action();
+  }
+
+  async function confirmAssignmentAndContinue() {
+    if (!file || !staffIdentityId || !pendingAssignedAction.current) {
+      setAssignmentDialog(false);
+      setAssignmentActionLabel(null);
+      setError(t("customerFiles.errors.generic"));
+      setReference(null);
+      return;
+    }
+
+    const action = pendingAssignedAction.current;
+    pendingAssignedAction.current = null;
+    setPending(true);
+    setError(null);
+    setReference(null);
+    try {
+      const latest = await customerService.getFile(file.id);
+      if (
+        latest.assignedTo !== file.assignedTo &&
+        latest.assignedTo !== staffIdentityId
+      ) {
+        setFile(latest);
+        setAssignmentDialog(false);
+        setAssignmentActionLabel(null);
+        setError(t("customerFiles.assignmentChanged"));
+        return;
+      }
+
+      let assignedTo = latest.assignedTo;
+      if (assignedTo !== staffIdentityId) {
+        const result = await customerService.assignToSelf(file.id);
+        assignedTo = result.assignedTo;
+      }
+      if (assignedTo !== staffIdentityId) {
+        setAssignmentDialog(false);
+        setAssignmentActionLabel(null);
+        setError(t("customerFiles.assignmentChanged"));
+        return;
+      }
+
+      setAssignmentDialog(false);
+      setAssignmentActionLabel(null);
+      setFile((current) =>
+        current ? { ...current, assignedTo: staffIdentityId } : current,
+      );
+      await action();
+    } catch (caught) {
+      setAssignmentDialog(false);
+      setAssignmentActionLabel(null);
       setError(errorText(caught, t));
       setReference(correlationId(caught));
     } finally {
@@ -205,9 +319,6 @@ export function CustomerFileReviewPage() {
     );
   }
 
-  const canAssign =
-    hasCustomerPermission("customer.file.assign") &&
-    ["A_VERIFIER", "INCOMPLET"].includes(file.status);
   const canComment = hasCustomerPermission("customer.file.comment");
   const canComplement =
     hasCustomerPermission("customer.file.request-complement") &&
@@ -219,6 +330,9 @@ export function CustomerFileReviewPage() {
     hasCustomerPermission("customer.file.reject") &&
     file.status === "A_VERIFIER";
   const canReadDocuments = hasCustomerPermission("customer.document.read");
+  const canAssign =
+    hasCustomerPermission("customer.file.assign") &&
+    ["A_VERIFIER", "INCOMPLET"].includes(file.status);
   const canSuspend =
     hasCustomerPermission("customer.account.suspend") &&
     file.status === "VALIDE";
@@ -247,11 +361,7 @@ export function CustomerFileReviewPage() {
         ) : null}
       </div>
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
-      {notice ? (
-        <p className="customer-ops__notice" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       <section className="customer-ops__panel">
         <div className="customer-ops__file-heading">
           <h2>{t(`customerFiles.status.${file.status}`)}</h2>
@@ -260,6 +370,53 @@ export function CustomerFileReviewPage() {
           >
             {t(`customerFiles.status.${file.status}`)}
           </span>
+        </div>
+        <div
+          className={`customer-file-assignment${file.assignedTo === staffIdentityId && staffIdentityId ? " customer-file-assignment--mine" : ""}`}
+        >
+          <div className="customer-file-assignment__message">
+            <Icon
+              className="customer-file-assignment__icon"
+              name={
+                file.assignedTo === staffIdentityId && staffIdentityId
+                  ? "check"
+                  : "info"
+              }
+            />
+            <div className="customer-file-assignment__copy">
+              <span className="customer-file-assignment__label">
+                {t("customerFiles.assignmentLabel")}
+              </span>
+              <strong>
+                {file.assignedTo === null
+                  ? t("customerFiles.unassigned")
+                  : file.assignedTo === staffIdentityId
+                    ? t("customerFiles.assignedToYou")
+                    : t("customerFiles.assignedToAnother")}
+              </strong>
+              <p>
+                {file.assignedTo === null
+                  ? t("customerFiles.assignmentFreeDescription")
+                  : file.assignedTo === staffIdentityId
+                    ? t("customerFiles.assignmentMineDescription")
+                    : `${t("customerFiles.assignmentOtherDescription")} · ${file.assignedTo}`}
+              </p>
+            </div>
+          </div>
+          {canAssign &&
+          staffIdentityId !== null &&
+          file.assignedTo !== staffIdentityId ? (
+            <button
+              className="btn btn--secondary"
+              disabled={pending}
+              onClick={requestAssignment}
+              type="button"
+            >
+              {file.assignedTo === null
+                ? t("customerFiles.assignToMe")
+                : t("customerFiles.takeOver")}
+            </button>
+          ) : null}
         </div>
         <dl className="customer-ops__facts">
           <div>
@@ -290,7 +447,13 @@ export function CustomerFileReviewPage() {
           </div>
           <div>
             <dt>{t("customerFiles.assignedTo")}</dt>
-            <dd>{file.assignedTo ?? t("customerFiles.unassigned")}</dd>
+            <dd>
+              {file.assignedTo === null
+                ? t("customerFiles.unassigned")
+                : file.assignedTo === staffIdentityId
+                  ? t("customerFiles.assignedToYou")
+                  : `${t("customerFiles.assignedToAnother")} · ${file.assignedTo}`}
+            </dd>
           </div>
         </dl>
         <div className="customer-ops__profile">
@@ -314,18 +477,6 @@ export function CustomerFileReviewPage() {
             <p>{t("customerFiles.profileEmpty")}</p>
           )}
         </div>
-        {canAssign ? (
-          <button
-            className="btn btn--secondary"
-            disabled={pending}
-            onClick={() =>
-              void refreshAfter(() => customerService.assignToSelf(file.id))
-            }
-            type="button"
-          >
-            {t("customerFiles.assignToMe")}
-          </button>
-        ) : null}
       </section>
 
       <section className="customer-ops__panel">
@@ -393,10 +544,14 @@ export function CustomerFileReviewPage() {
             onSubmit={(event) => {
               event.preventDefault();
               if (!note.trim()) return;
-              void refreshAfter(async () => {
-                await customerService.addComment(file.id, note.trim());
-                setNote("");
-              });
+              runWithAssignment(
+                () =>
+                  refreshAfter(async () => {
+                    await customerService.addComment(file.id, note.trim());
+                    setNote("");
+                  }),
+                t("customerFiles.addNote"),
+              );
             }}
           >
             <label className="field">
@@ -466,15 +621,24 @@ export function CustomerFileReviewPage() {
               pending || !selectedItems.length || !complementMessage.trim()
             }
             onClick={() =>
-              void refreshAfter(async () => {
-                await customerService.requestComplement(
-                  file.id,
-                  selectedItems,
-                  complementMessage.trim(),
-                );
-                setComplementMessage("");
-                setSelectedItems([]);
-              })
+              runWithAssignment(
+                () =>
+                  refreshAfter(async () => {
+                    await customerService.requestComplement(
+                      file.id,
+                      selectedItems,
+                      complementMessage.trim(),
+                    );
+                    setComplementMessage("");
+                    setSelectedItems([]);
+                  }),
+                t("customerFiles.sendComplement"),
+                {
+                  title: t("customerFiles.confirmComplementTitle"),
+                  description: t("customerFiles.confirmComplementDescription"),
+                  confirmLabel: t("customerFiles.sendComplement"),
+                },
+              )
             }
             type="button"
           >
@@ -491,9 +655,18 @@ export function CustomerFileReviewPage() {
               className="btn btn--primary"
               disabled={pending}
               onClick={() =>
-                void beginStepUp(async (proof) => {
-                  await customerService.validateFile(file.id, proof);
-                })
+                runWithAssignment(
+                  () =>
+                    beginStepUp(async (proof) => {
+                      await customerService.validateFile(file.id, proof);
+                    }),
+                  t("customerFiles.validate"),
+                  {
+                    title: t("customerFiles.confirmValidateTitle"),
+                    description: t("customerFiles.confirmValidateDescription"),
+                    confirmLabel: t("customerFiles.validate"),
+                  },
+                )
               }
               type="button"
             >
@@ -545,14 +718,24 @@ export function CustomerFileReviewPage() {
                     !rejectionDetail.trim())
                 }
                 onClick={() =>
-                  void beginStepUp(async (proof) => {
-                    await customerService.rejectFile(
-                      file.id,
-                      proof,
-                      reasonCode,
-                      rejectionDetail.trim() || undefined,
-                    );
-                  })
+                  runWithAssignment(
+                    () =>
+                      beginStepUp(async (proof) => {
+                        await customerService.rejectFile(
+                          file.id,
+                          proof,
+                          reasonCode,
+                          rejectionDetail.trim() || undefined,
+                        );
+                      }),
+                    t("customerFiles.reject"),
+                    {
+                      title: t("customerFiles.confirmRejectTitle"),
+                      description: t("customerFiles.confirmRejectDescription"),
+                      confirmLabel: t("customerFiles.reject"),
+                      destructive: true,
+                    },
+                  )
                 }
                 type="button"
               >
@@ -594,14 +777,26 @@ export function CustomerFileReviewPage() {
                 disabled={pending}
                 key={action}
                 onClick={() =>
-                  void beginStepUp(async (proof) => {
-                    await customerService.changeLifecycle(
-                      file.customer.customerId,
-                      action,
-                      proof,
-                      lifecycleReason.trim() || undefined,
-                    );
-                  })
+                  runWithAssignment(
+                    () =>
+                      beginStepUp(async (proof) => {
+                        await customerService.changeLifecycle(
+                          file.customer.customerId,
+                          action,
+                          proof,
+                          lifecycleReason.trim() || undefined,
+                        );
+                      }),
+                    t(`customerFiles.lifecycleAction.${action}`),
+                    {
+                      title: t("customerFiles.confirmActionTitle"),
+                      description: t(`customerFiles.confirm.${action}`),
+                      confirmLabel: t(
+                        `customerFiles.lifecycleAction.${action}`,
+                      ),
+                      destructive: action === "close",
+                    },
+                  )
                 }
                 type="button"
               >
@@ -640,6 +835,54 @@ export function CustomerFileReviewPage() {
           reference={reference}
           onCancel={() => setStepUp(null)}
           onConfirm={(code) => void confirmStepUp(code)}
+        />
+      ) : null}
+      {actionConfirmation ? (
+        <ConfirmationDialog
+          title={actionConfirmation.title}
+          description={actionConfirmation.description}
+          confirmLabel={actionConfirmation.confirmLabel}
+          destructive={actionConfirmation.destructive}
+          pending={pending}
+          onCancel={() => {
+            pendingAssignedAction.current = null;
+            setActionConfirmation(null);
+          }}
+          onConfirm={() => void confirmAction()}
+        />
+      ) : null}
+      {assignmentDialog ? (
+        <ConfirmationDialog
+          title={t(
+            assignmentMode === "assign"
+              ? "customerFiles.confirmAssignmentTitle"
+              : "customerFiles.assignmentRequired",
+          )}
+          description={
+            t(
+              file.assignedTo === null
+                ? "customerFiles.assignmentFreeDescription"
+                : "customerFiles.assignmentOtherDescription",
+            ) +
+            (assignmentActionLabel
+              ? ` ${t("customerFiles.assignmentContinueAction", {
+                  action: assignmentActionLabel,
+                })}`
+              : "")
+          }
+          confirmLabel={t(
+            assignmentMode === "assign"
+              ? file.assignedTo === null
+                ? "customerFiles.assignToMe"
+                : "customerFiles.takeOver"
+              : "customerFiles.confirmAssignment",
+          )}
+          pending={pending}
+          onCancel={() => {
+            pendingAssignedAction.current = null;
+            setAssignmentDialog(false);
+          }}
+          onConfirm={() => void confirmAssignmentAndContinue()}
         />
       ) : null}
       {preview ? (

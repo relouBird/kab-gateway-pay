@@ -11,7 +11,7 @@ export const en = {
   newPassword: "New password",
   otp: "Security code",
   otpHint: "Enter the 6 digits sent by email, or paste the code.",
-  otpDigitPosition: "{{label}} — digit {{current}} of {{total}}",
+  otpDigitPosition: "{{label}} - digit {{current}} of {{total}}",
   invitationToken: "Invitation token",
   signIn: "Continue",
   verify: "Verify code",
@@ -132,8 +132,8 @@ export const en = {
     retry: "Try again",
     theme: {
       label: "Theme",
-      dark: "A · Dark — Thread bloom",
-      light: "B · Light — Soft light",
+      dark: "A · Dark - Thread bloom",
+      light: "B · Light - Soft light",
       darkMode: "Dark",
       lightMode: "Light",
     },
@@ -185,6 +185,34 @@ export const en = {
     actions: "Actions",
     assigned: "Assigned",
     unassigned: "Unassigned",
+    assignmentLabel: "Assignment",
+    assignToMe: "Assign this file to me",
+    takeOver: "Take over this file",
+    assignedToYou: "You are responsible for this file",
+    assignedToAnother: "This file is assigned to another staff member",
+    assignmentMineDescription: "You can continue processing this file.",
+    assignmentChanged:
+      "The assignment changed. Reload the file before continuing.",
+    assignmentRequired: "Take responsibility for this file",
+    confirmAssignmentTitle: "Confirm file assignment",
+    assignmentFreeDescription:
+      "No one is assigned to this file. Taking responsibility lets you continue with your action.",
+    assignmentOtherDescription:
+      "This file is assigned to another staff member. Taking it over makes you responsible for handling it.",
+    assignmentContinueAction:
+      "Next, this action will be performed: {{action}}.",
+    confirmAssignment: "Assign to me and continue",
+    confirmActionTitle: "Confirm this action",
+    confirmComplementTitle: "Send this request to the customer?",
+    confirmComplementDescription:
+      "The selected items and message will be sent to the customer.",
+    confirmValidateTitle: "Validate this file?",
+    confirmValidateDescription:
+      "Your validation decision will be sent to the server.",
+    confirmRejectTitle: "Reject this file?",
+    confirmRejectDescription:
+      "Rejection closes this file. The customer can then create a new application using their profile.",
+    confirmationEyebrow: "Confirmation",
     empty: "No files match these filters.",
     open: "Open",
     next: "Load more",
@@ -203,7 +231,7 @@ export const en = {
       "Your session does not include permission to read documents.",
     preview: "View",
     closePreview: "Close preview",
-    internalNotes: "Internal notes — staff only",
+    internalNotes: "Internal notes - staff only",
     noteLabel: "New internal note",
     addNote: "Add note",
     requestComplement: "Request additional information",
@@ -262,12 +290,15 @@ export const en = {
     noCatalogVersions: "No catalog version exists yet.",
     catalogImmutability:
       "Published versions are immutable. Used fields must be retained and archived, never deleted.",
-    catalogVersionOption: "Version {{version}} — {{status}}",
+    catalogVersionOption: "Version {{version}} - {{status}}",
+    catalogVersionList: "Catalog versions",
+    openCatalog: "View details",
+    backToCatalogVersions: "Back to versions",
     unsavedCatalogChanges:
       "You have unsaved changes. Save this draft before publishing, switching versions or creating another one.",
     catalogStatus: {
       DRAFT: "Editable draft",
-      PUBLISHED: "Published version — read-only",
+      PUBLISHED: "Published version - read-only",
     },
     publishedCatalogReadOnly:
       "This version is published. You can review it, but it cannot be changed.",
@@ -347,6 +378,7 @@ export const en = {
     publishCatalog: "Publish with step-up",
     createDraft: "Create a draft from the latest version",
     catalogSaved: "Catalog draft saved.",
+    catalogCreated: "Catalog draft created.",
     catalogPublished: "The server published the catalog version.",
   },
 };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import { Button } from "../components/ui/Button";
+import { ConfirmationDialog } from "../components/ui/ConfirmationDialog";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
@@ -32,6 +33,7 @@ export function CustomerFileReviewPage() {
       setConfirming(false);
     } catch (error) {
       reportError(error);
+      setConfirming(false);
     } finally {
       setPending(false);
     }
@@ -43,35 +45,16 @@ export function CustomerFileReviewPage() {
       <p>{t("file.reviewDescription")}</p>
       {canSubmit ? (
         <div className="customer-file__submit">
-          <p>{t("file.submitConfirmation")}</p>
-          {confirming ? (
-            <div className="actions" role="group">
-              <Button
-                disabled={Object.keys(dirtyValues).length > 0}
-                loading={pending}
-                loadingLabel={t("common.sending")}
-                onClick={() => void submitFile()}
-                variant="primary"
-              >
-                {t("file.submit")}
-              </Button>
-              <Button
-                disabled={pending}
-                onClick={() => setConfirming(false)}
-                variant="ghost"
-              >
-                {t("common.cancel")}
-              </Button>
-            </div>
-          ) : (
-            <Button
-              disabled={Object.keys(dirtyValues).length > 0}
-              onClick={() => setConfirming(true)}
-              variant="primary"
-            >
-              {t("file.submit")}
-            </Button>
-          )}
+          {Object.keys(dirtyValues).length ? (
+            <p>{t("file.unsavedChanges")}</p>
+          ) : null}
+          <Button
+            disabled={Object.keys(dirtyValues).length > 0}
+            onClick={() => setConfirming(true)}
+            variant="primary"
+          >
+            {t("file.submit")}
+          </Button>
         </div>
       ) : null}
       <CustomerFileTimeline
@@ -79,6 +62,16 @@ export function CustomerFileReviewPage() {
         t={t}
         timeline={timeline}
       />
+      {confirming ? (
+        <ConfirmationDialog
+          title={t("file.confirmSubmitTitle")}
+          description={t("file.submitConfirmation")}
+          confirmLabel={t("file.submit")}
+          pending={pending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void submitFile()}
+        />
+      ) : null}
     </section>
   );
 }
