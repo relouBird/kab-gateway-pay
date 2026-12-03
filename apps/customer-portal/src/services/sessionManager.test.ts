@@ -1,5 +1,5 @@
 import type { AuthTokensResponse } from "@kgpay/contracts/transport";
-import { ApiError } from "./http/apiError";
+import { ApiError } from "@kgpay/common";
 import { refreshSession } from "./sessionManager";
 import { authService } from "./authService";
 import { useSessionStore } from "../stores/sessionStore";

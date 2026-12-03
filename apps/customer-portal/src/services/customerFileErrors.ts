@@ -1,4 +1,4 @@
-import { toApiError } from "./http/apiError";
+import { toApiError } from "@kgpay/common";
 
 export function customerFileErrorKey(error: unknown): string {
   const apiError = toApiError(error);

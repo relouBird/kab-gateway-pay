@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import i18n from "../../i18n";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "@kgpay/ui";
 import { StaffLayout } from "./StaffLayout";
 
 describe("StaffLayout", () => {

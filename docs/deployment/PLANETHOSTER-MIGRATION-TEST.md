@@ -8,6 +8,8 @@ Le changement antérieur du moteur Prisma ne modifie pas le schéma SQL et ne de
 
 ## Version courte
 
+### Lancer le SETUP du AUTH-SERVICE
+
 Après avoir confirmé la sauvegarde de la base test et le dernier déploiement, ouvrir une session SSH et remplacer les deux chemins par ceux de test. Le runtime privé contient déjà le `DATABASE_URL` test; il est chargé par Node sans être affiché dans le terminal.
 
 ```bash
@@ -38,8 +40,45 @@ npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
 unset KG_PAY_ENV_FILE
 ```
 
-# Lancer la creation du super-admin
+### Lancer le SETUP du CUSTOMER-SERVICE
+
+Le runtime privé contient déjà le `DATABASE_URL` test, il est chargé par Node sans être affiché dans le terminal.
+
+```bash
+source /home/tfrtbadvag/nodevenv/kgpay_deploy/22/bin/activate
+
+DEPLOY_ROOT="/home/tfrtbadvag/kgpay_deploy/test"
+CUSTOMER_APP_ROOT="/home/tfrtbadvag/kgservices-test/customer"
+CUSTOMER_RUNTIME="$CUSTOMER_APP_ROOT/runtime"
+SCHEMA="$CUSTOMER_RUNTIME/prisma/schema.prisma"
+SERVICE_ENV="$CUSTOMER_APP_ROOT/.generated/env/customer-service.env"
+PRISMA_CONFIG="$CUSTOMER_RUNTIME/prisma.config.ts"
+
+test -f "$SCHEMA" &&
+  test -f "$PRISMA_CONFIG" &&
+  test -f "$CUSTOMER_RUNTIME/node_modules/@kgpay/runtime/package.json" &&
+  test -s "$SERVICE_ENV"
+
+cd "$CUSTOMER_RUNTIME"
+export KG_PAY_ENV_FILE="$SERVICE_ENV"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+```
+
+Vérifier que le statut désigne bien la base et les migrations de test. Seulement après confirmation de la sauvegarde et de la cible, appliquer les migrations en attente :
+
+```bash
+npx --yes prisma@7.8.0 migrate deploy --config="$PRISMA_CONFIG"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+unset KG_PAY_ENV_FILE
+```
+
+# Lancer la creation du super-admin et du premier brouillon customer
+
+```bash
+cd "$AUTH_RUNTIME"
 node dist/cli/bootstrap-super-admin.js
+cd "$CUSTOMER_RUNTIME"
+node dist/cli/seed-initial-customer-catalog.js
 ```
 
 Cette commande applique seulement les migrations versionnées en attente, sans créer de nouvelle migration ni réinitialiser la base. `npx` télécharge Prisma s'il n'est pas déjà dans le cache du compte PH; le serveur doit donc pouvoir accéder au registre npm. Si la commande échoue, arrêter et transmettre l'erreur non sensible au lieu de la relancer à l'aveugle. Après réussite, redémarrer Passenger pour l'application test.
@@ -157,5 +196,8 @@ l'application visée dans DNS/TLS/CloudLinux ; si test et production sont
 accessibles simultanément, configurer des origines distinctes. Garder
 `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE=false` dans les
 deux profils. Le mode `initialize` diffère le démarrage comme pour
-`auth-service`; le déploiement normal redémarre les deux services. Les
-migrations restent manuelles.
+`auth-service`; le déploiement normal redémarre les trois services. Migrer
+également la base de test dédiée à `partner-service` avant son premier
+démarrage, selon la section « Migrer `partner-service` » de la
+[procédure commune](./planethoster-manual-migrations.md). Les migrations
+restent manuelles.

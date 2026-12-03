@@ -1,12 +1,13 @@
 import type { AxiosInstance } from "axios";
 import type {
+  CustomerActivationResponse,
   EnsureCustomerFileResponse,
   CustomerTimelineEvent,
 } from "@kgpay/contracts/transport";
 import { env } from "../config/env";
 import i18n from "../i18n";
 import { isAccessTokenExpiring, useSessionStore } from "../stores/sessionStore";
-import { createHttpClient } from "./http/createHttpClient";
+import { createHttpClient } from "@kgpay/common";
 import { refreshAuthSession } from "./http/authApi";
 
 export const customerApi: AxiosInstance = createHttpClient({
@@ -26,6 +27,10 @@ async function data<T>(request: Promise<{ data: T }>): Promise<T> {
 }
 
 export const customerService = {
+  getActivations: () =>
+    data<CustomerActivationResponse>(
+      customerApi.get("/customers/me/activations", authenticated),
+    ),
   ensureFile: () =>
     data<EnsureCustomerFileResponse>(
       customerApi.put("/customers/me/file", {}, authenticated),

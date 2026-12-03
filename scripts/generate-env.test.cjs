@@ -77,6 +77,85 @@ test("generation fails when a required value is missing", (t) => {
   );
 });
 
+test("shared frontend settings are filtered by each real portal schema", (t) => {
+  const rootDir = createWorkspace(t);
+  for (const portal of ["customer-portal", "staff-portal"]) {
+    const targetDir = path.join(rootDir, "apps", portal);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(__dirname, "..", "apps", portal, "env.schema.json"),
+      path.join(targetDir, "env.schema.json"),
+    );
+  }
+  fs.appendFileSync(
+    path.join(rootDir, ".env"),
+    [
+      "GLOBAL__VITE_AUTH_API_URL=http://localhost:3000",
+      "GLOBAL__VITE_CUSTOMER_API_URL=http://localhost:3001",
+      "GLOBAL__VITE_PARTNER_API_URL=http://localhost:3002",
+      "GLOBAL__VITE_PASSWORD_MIN_LENGTH=10",
+      "GLOBAL__VITE_OTP_RESEND_COOLDOWN_SECONDS=60",
+      "",
+    ].join("\n"),
+  );
+  const generated = generateEnvironments({ rootDir, hostEnv: {} });
+  const portalEnv = (name) =>
+    fs.readFileSync(
+      generated.find((item) => item.workspaceName === path.join("apps", name))
+        .path,
+      "utf8",
+    );
+  const customer = portalEnv("customer-portal");
+  const staff = portalEnv("staff-portal");
+  for (const value of [
+    "VITE_AUTH_API_URL=http://localhost:3000",
+    "VITE_CUSTOMER_API_URL=http://localhost:3001",
+    "VITE_PASSWORD_MIN_LENGTH=10",
+    "VITE_OTP_RESEND_COOLDOWN_SECONDS=60",
+  ]) {
+    assert.ok(customer.split("\n").includes(value));
+    assert.ok(staff.split("\n").includes(value));
+  }
+  assert.doesNotMatch(customer, /VITE_PARTNER_API_URL/);
+  assert.ok(
+    staff.split("\n").includes("VITE_PARTNER_API_URL=http://localhost:3002"),
+  );
+
+  const envPath = path.join(rootDir, ".env");
+  const env = fs.readFileSync(envPath, "utf8");
+  fs.writeFileSync(
+    envPath,
+    env.replace("GLOBAL__VITE_PARTNER_API_URL=http://localhost:3002\n", ""),
+  );
+  assert.doesNotThrow(() =>
+    generateEnvironments({ rootDir, targetName: "customer-portal", hostEnv: {} }),
+  );
+  assert.throws(
+    () =>
+      generateEnvironments({ rootDir, targetName: "staff-portal", hostEnv: {} }),
+    /GLOBAL__VITE_PARTNER_API_URL is required/,
+  );
+});
+
+test("the example profile generates both portal environments", (t) => {
+  const outputDir = createWorkspace(t);
+  const rootDir = path.resolve(__dirname, "..");
+  for (const targetName of ["customer-portal", "staff-portal"]) {
+    const [generated] = generateEnvironments({
+      rootDir,
+      targetName,
+      sourceFile: ".env.example",
+      outputDir,
+    });
+    const env = fs.readFileSync(generated.path, "utf8");
+    assert.match(env, /^VITE_AUTH_API_URL=http:\/\/localhost:3000$/m);
+    assert.equal(
+      env.includes("VITE_PARTNER_API_URL="),
+      targetName === "staff-portal",
+    );
+  }
+});
+
 test("generation rejects source keys not declared by any workspace schema", (t) => {
   const rootDir = createWorkspace(t);
   fs.appendFileSync(path.join(rootDir, ".env"), "TYPO__AUTH_SERVICE=value\n");

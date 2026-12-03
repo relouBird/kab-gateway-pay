@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "KG Pay — customer-service",
-    "description": "Collection de developpement pour les clients, les agents et l administration des catalogues de customer-service.\n\nOpenAPI complet : GET {{baseUrl}}/docs-json ; interface Swagger : {{baseUrl}}/docs (hors production). Cette collection donne des exemples d appels ; elle ne remplace pas le contrat OpenAPI.\n\nDans un environnement Postman local non partage, configurez baseUrl, customerAccessToken, staffAccessToken, configurationAdminAccessToken et stepUpProof. Les tokens peuvent etre obtenus avec la collection auth-service. La cle des evenements doit rester dans une variable privee eventHmacSecret ; aucune cle ni aucun token n est inclus ici.\n\nLe profil et les requirementCode/items dependent du catalogue publie : remplacez les exemples par ses codes reels. Les exemples de catalogue sont synthetiques et ne valent pas approbation conformite. Les uploads sont reserves aux fichiers synthetiques en developpement/test.\n\nLe dossier est cree automatiquement par IdentityRegistered emis par auth-service. Utilisez un access token CUSTOMER correspondant a une identite reellement enregistree pour les requetes du portail. La section Identity events sert seulement a tester la reception et l idempotence.",
+    "description": "Collection de developpement pour les clients, les agents et l administration des catalogues de customer-service.\n\nOpenAPI complet : GET {{baseUrl}}/docs-json ; interface Swagger : {{baseUrl}}/docs (hors production). Cette collection donne des exemples d appels ; elle ne remplace pas le contrat OpenAPI.\n\nDans un environnement Postman local non partage, configurez baseUrl, customerAccessToken, staffAccessToken, configurationAdminAccessToken, stepUpProof et les codes de methode. Les tokens peuvent etre obtenus avec la collection auth-service. Les cles eventHmacSecret et partnerCatalogHmacSecret restent privees dans un environnement local ; aucune cle ni aucun token n est inclus ici.\n\nLe profil et les requirementCode/items dependent du catalogue publie : remplacez les exemples par ses codes reels. Les exemples de catalogue sont synthetiques et ne valent pas approbation conformite. Les uploads sont reserves aux fichiers synthetiques en developpement/test.\n\nLe dossier est cree automatiquement par IdentityRegistered emis par auth-service. Utilisez un access token CUSTOMER correspondant a une identite reellement enregistree pour les requetes du portail. La section Identity events sert seulement a tester la reception et l idempotence. Le groupe 2B illustre la consultation cliente, l affectation par le personnel, les transitions avec step-up et l amorcage signe de la projection catalogue.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -918,6 +918,235 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "2B - customer activations",
+      "description": "Parcours backend 2B. Le personnel demarre directement en EN_COURS ; chaque transition de statut exige customer.activation.manage et une preuve customer-decision. Aucun CUSTOMER_CONFIGURATION n est cree.",
+      "item": [
+        {
+          "name": "GET /customers/me/activations - customer progress",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{customerAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/me/activations",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/activation-methods - staff catalog projection",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{staffAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/activation-methods",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/:customerId/activations - staff view",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{staffAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/activations",
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /customers/:customerId/activations - start review",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{staffAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partnerCode\": \"{{partnerCode}}\",\n  \"methodCode\": \"{{methodCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/activations",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.id) pm.environment.set('activationId', data.id);",
+                  "  if (data.version !== undefined) pm.environment.set('activationVersion', String(data.version));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /customers/:customerId/activations/:activationId/status",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{staffAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Step-Up",
+                "value": "{{stepUpProof}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"{{activationStatus}}\",\n  \"expectedVersion\": {{activationVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/activations/{{activationId}}/status",
+              "query": []
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.version !== undefined) pm.environment.set('activationVersion', String(data.version));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /internal/partner-catalog/sync - signed initial snapshot",
+          "description": "HMAC sur un corps vide. Configurez partnerCatalogHmacSecret localement ; ne placez jamais cette cle dans le portail.",
+          "auth": {
+            "type": "noauth"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timestamp = Math.floor(Date.now() / 1000).toString();",
+                  "pm.variables.set('timestamp', timestamp);",
+                  "const secret = pm.variables.get('partnerCatalogHmacSecret');",
+                  "if (typeof secret !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(secret)) {",
+                  "  throw new Error('Configurez partnerCatalogHmacSecret dans un environnement local Postman.');",
+                  "}",
+                  "let base64Key = secret.replace(/-/g, '+').replace(/_/g, '/');",
+                  "base64Key += '='.repeat((4 - (base64Key.length % 4)) % 4);",
+                  "const key = CryptoJS.enc.Base64.parse(base64Key);",
+                  "if (key.sigBytes !== 32) throw new Error('partnerCatalogHmacSecret doit representer exactement 32 octets.');",
+                  "const digest = CryptoJS.HmacSHA256(timestamp + '.', key).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('signature', 'sha256=' + digest);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-KGPay-Timestamp",
+                "value": "{{timestamp}}",
+                "type": "text"
+              },
+              {
+                "key": "X-KGPay-Signature",
+                "value": "{{signature}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/internal/partner-catalog/sync",
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -1001,6 +1230,42 @@
       "value": "",
       "type": "string",
       "description": "Rempli par la liste ou la creation d un brouillon."
+    },
+    {
+      "key": "partnerCode",
+      "value": "",
+      "type": "string",
+      "description": "Code d un partenaire actif du snapshot courant."
+    },
+    {
+      "key": "methodCode",
+      "value": "",
+      "type": "string",
+      "description": "Code d une methode active du snapshot courant."
+    },
+    {
+      "key": "activationId",
+      "value": "",
+      "type": "string",
+      "description": "Rempli apres le demarrage d une activation client."
+    },
+    {
+      "key": "activationVersion",
+      "value": "1",
+      "type": "string",
+      "description": "Version optimiste de l activation ; mise a jour apres chaque transition."
+    },
+    {
+      "key": "activationStatus",
+      "value": "ACTIVE",
+      "type": "string",
+      "description": "Etat cible autorise : ACTIVE, REFUSEE ou SUSPENDUE selon l etat courant."
+    },
+    {
+      "key": "partnerCatalogHmacSecret",
+      "value": "",
+      "type": "string",
+      "description": "Cle HMAC locale partagee avec partner-service ; ne jamais synchroniser cette variable."
     }
   ]
 }

@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { type SessionSummary } from "@kgpay/contracts/transport";
 import { authService } from "../services/authService";
 import { useSessionStore } from "../stores/sessionStore";
+import { PageTitle } from "@kgpay/ui";
 import { ErrorNotice } from "../components/ui/ErrorNotice";
 import { LoadingState } from "../components/ui/LoadingState";
-import { PageTitle } from "../components/ui/PageTitle";
 import { correlationId } from "../services/correlationId";
 import { SessionsPanel } from "../features/admin/components/SessionsPanel";
 

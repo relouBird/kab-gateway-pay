@@ -14,8 +14,13 @@ const customerApiUrl = import.meta.env.VITE_CUSTOMER_API_URL;
 if (typeof customerApiUrl !== "string" || customerApiUrl.trim() === "") {
   throw new Error("VITE_CUSTOMER_API_URL is required.");
 }
+const partnerApiUrl = import.meta.env.VITE_PARTNER_API_URL;
+if (typeof partnerApiUrl !== "string" || partnerApiUrl.trim() === "") {
+  throw new Error("VITE_PARTNER_API_URL is required.");
+}
 
 export const env = {
+  partnerApiUrl: partnerApiUrl.trim().replace(/\/+$/, ""),
   authApiUrl: apiUrl.trim().replace(/\/+$/, ""),
   customerApiUrl: customerApiUrl.trim().replace(/\/+$/, ""),
   passwordMinLength: positiveInteger(

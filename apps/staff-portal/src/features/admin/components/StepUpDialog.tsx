@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
-import { OtpInput } from "../../../components/ui/OtpInput";
+import { OtpInput } from "@kgpay/ui";
 
 export function StepUpDialog({
   pending,

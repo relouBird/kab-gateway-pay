@@ -54,6 +54,12 @@ const file: StaffCustomerFileResponse = {
     contact: { email: "customer@example.test", phone: null },
     preferredLocale: "fr",
     globalStatus: "ACTIVE",
+    activationProgress: {
+      globalStatus: "ACTIVE",
+      activeMethods: 1,
+      configuredMethods: 1,
+      progressPercent: 100,
+    },
   },
   comments: [],
   complementRequests: [],

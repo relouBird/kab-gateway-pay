@@ -1,0 +1,274 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  engineType   = "client"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CatalogVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum PartnerType {
+  PROVIDER
+}
+
+enum PartnerStatus {
+  BROUILLON
+  ACTIF
+  SUSPENDU
+  ARCHIVE
+}
+
+enum PaymentMethodType {
+  MOBILE_MONEY
+  CARD
+  QR_CODE
+}
+
+enum PaymentMethodStatus {
+  BROUILLON
+  EN_QUALIFICATION
+  ACTIVE
+  SUSPENDUE
+  DESACTIVEE
+}
+
+enum PartnerMediaMimeType {
+  JPEG
+  PNG
+  WEBP
+}
+
+enum CapabilityCode {
+  COLLECTION
+  REFUND
+  CANCELLATION
+  STATUS_CHECK
+  PAYOUT
+  TRANSFER
+}
+
+enum PublicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+}
+
+model CatalogState {
+  id              String          @id
+  currentVersion  Int             @default(0)
+  activeVersionId String?         @unique @db.Uuid
+  eventSequence   Int             @default(0)
+  updatedAt       DateTime        @updatedAt
+  activeVersion   CatalogVersion? @relation("ActiveCatalog", fields: [activeVersionId], references: [id], onDelete: Restrict)
+}
+
+model CatalogVersion {
+  id                  String               @id @db.Uuid
+  version             Int?                 @unique
+  status              CatalogVersionStatus @default(DRAFT)
+  revision            Int                  @default(0)
+  sourceVersion       Int?
+  createdBy           String               @db.Uuid
+  publishedBy         String?              @db.Uuid
+  publishedAt         DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  countries           CatalogCountry[]
+  currencies          CatalogCurrency[]
+  partners            Partner[]
+  methods             PaymentMethod[]
+  histories           CatalogHistory[]
+  publicationRequests PublicationRequest[]
+  activeState         CatalogState?        @relation("ActiveCatalog")
+
+  @@index([status, createdAt])
+}
+
+model CatalogCountry {
+  id               String         @id @db.Uuid
+  catalogVersionId String         @db.Uuid
+  code             String
+  isOpen           Boolean        @default(false)
+  catalogVersion   CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([catalogVersionId, code])
+  @@index([code, isOpen])
+}
+
+model CatalogCurrency {
+  id               String         @id @db.Uuid
+  catalogVersionId String         @db.Uuid
+  code             String
+  isOpen           Boolean        @default(false)
+  catalogVersion   CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([catalogVersionId, code])
+  @@index([code, isOpen])
+}
+
+model Partner {
+  id                 String                     @id @db.Uuid
+  catalogVersionId   String                     @db.Uuid
+  code               String
+  type               PartnerType
+  nameFr             String
+  nameEn             String
+  countryCode        String
+  status             PartnerStatus
+  contactsCiphertext String?
+  contactsIv         String?
+  contactsAuthTag    String?
+  version            Int                        @default(1)
+  catalogVersion     CatalogVersion             @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  contracts          PartnerContractReference[]
+  methods            PaymentMethod[]
+
+  @@unique([catalogVersionId, code])
+  @@index([code, status])
+}
+
+model PartnerContractReference {
+  id               String    @id @db.Uuid
+  partnerId        String    @db.Uuid
+  reference        String
+  validFrom        DateTime  @db.Date
+  validTo          DateTime? @db.Date
+  externalLocation String?
+  partner          Partner   @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, validFrom, validTo])
+}
+
+model PaymentMethod {
+  id               String              @id @db.Uuid
+  partnerId        String              @db.Uuid
+  catalogVersionId String              @db.Uuid
+  code             String
+  type             PaymentMethodType
+  nameFr           String
+  nameEn           String
+  status           PaymentMethodStatus
+  countryCodes     String[]
+  currencyCodes    String[]
+  channels         String[]
+  customerProfiles String[]
+  environments     String[]
+  imageId          String?             @db.Uuid
+  restrictions     String?
+  version          Int                 @default(1)
+  partner          Partner             @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  catalogVersion   CatalogVersion      @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  image            PartnerMedia?       @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  capabilities     MethodCapability[]
+
+  @@unique([catalogVersionId, code])
+  @@index([code, status])
+  @@index([partnerId, status])
+  @@index([imageId])
+}
+
+model PartnerMedia {
+  id             String               @id @db.Uuid
+  sha256         String               @unique @db.Char(64)
+  mimeType       PartnerMediaMimeType
+  sizeBytes      Int
+  createdBy      String               @db.Uuid
+  createdAt      DateTime             @default(now())
+  paymentMethods PaymentMethod[]
+}
+
+model MethodCapability {
+  id              String            @id @db.Uuid
+  paymentMethodId String            @db.Uuid
+  code            CapabilityCode
+  supported       Boolean           @default(false)
+  supportsPartial Boolean           @default(false)
+  paymentMethod   PaymentMethod     @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  limits          CapabilityLimit[]
+
+  @@unique([paymentMethodId, code])
+}
+
+model CapabilityLimit {
+  id                 String           @id @db.Uuid
+  methodCapabilityId String           @db.Uuid
+  currencyCode       String
+  minimumAmountMinor BigInt
+  maximumAmountMinor BigInt
+  validFrom          DateTime         @db.Date
+  validTo            DateTime?        @db.Date
+  methodCapability   MethodCapability @relation(fields: [methodCapabilityId], references: [id], onDelete: Restrict)
+
+  @@index([methodCapabilityId, currencyCode, validFrom, validTo])
+}
+
+model CatalogHistory {
+  id               String         @id @db.Uuid
+  catalogVersionId String         @db.Uuid
+  actorId          String         @db.Uuid
+  action           String
+  entityType       String
+  entityCode       String?
+  reason           String?
+  changes          Json?
+  createdAt        DateTime       @default(now())
+  catalogVersion   CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@index([catalogVersionId, createdAt])
+  @@index([entityType, entityCode, createdAt])
+}
+
+model PublicationRequest {
+  id                       String            @id @db.Uuid
+  catalogVersionId         String            @db.Uuid
+  revision                 Int
+  baseCatalogVersion       Int
+  requestedBy              String            @db.Uuid
+  approvedBy               String?           @db.Uuid
+  qualificationAttestation Json
+  status                   PublicationStatus @default(PENDING)
+  expiresAt                DateTime
+  requestedAt              DateTime          @default(now())
+  approvedAt               DateTime?
+  catalogVersion           CatalogVersion    @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@index([status, expiresAt])
+  @@index([catalogVersionId, revision, status])
+}
+
+model StepUpUse {
+  jti        String   @id @db.Uuid
+  identityId String   @db.Uuid
+  action     String
+  consumedAt DateTime @default(now())
+
+  @@index([identityId, action, consumedAt])
+}
+
+model DomainOutboxEvent {
+  eventId        String    @id @db.Uuid
+  eventName      String
+  aggregateId    String    @db.Uuid
+  sequence       Int
+  catalogVersion Int
+  correlationId  String    @db.Uuid
+  payload        Json
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  publishedAt    DateTime?
+  deadAt         DateTime?
+  lastErrorCode  String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([aggregateId, sequence])
+  @@index([publishedAt, deadAt, nextAttemptAt])
+}

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCountdown } from "../../composables/useCountdown";
 import { useSubmit } from "../../composables/useSubmit";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
+import { Button, Notice } from "@kgpay/ui";
 
 interface OtpResendProps {
   /** Instant (ms epoch) à partir duquel un renvoi est possible. */

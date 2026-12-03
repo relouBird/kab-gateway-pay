@@ -266,7 +266,17 @@ export const en: Translation = {
     identityUnavailable: "Identity unavailable",
     dossier: "File",
     activation: "Activation",
-    activationUnavailable: "Not available in 2A",
+    activationUnavailable: "Currently unavailable",
+    activationSummary:
+      "{{status}} — {{active}} of {{configured}} method(s) active",
+    activationStatus: {
+      EN_PREPARATION: "In preparation",
+      VALIDE_SANS_ACTIVATION: "File validated, no active method",
+      ACTIF: "Active",
+      SUSPENDU: "Suspended",
+      CLOTURE: "Closed",
+      REJETE: "File rejected",
+    },
     navigation: "File steps",
     views: {
       overview: "Overview",

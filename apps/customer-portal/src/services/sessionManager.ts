@@ -1,6 +1,6 @@
 import { authService } from "./authService";
 import { registerRefreshHandler } from "./http/authApi";
-import { toApiError } from "./http/apiError";
+import { toApiError } from "@kgpay/common";
 import { useSessionStore } from "../stores/sessionStore";
 
 let inflight: Promise<string | null> | null = null;

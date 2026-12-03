@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { maskEmail } from "../../../stores/otpFlowStore";
-import { OtpInput } from "../../../components/ui/OtpInput";
+import { OtpInput } from "@kgpay/ui";
 
 export function RecoveryDialog({
   challengeId,

@@ -48,7 +48,13 @@ Il ne crée pas d'identité ni de session (cœur 1), ne porte ni solde ni opéra
 
 ### 2.2 Incrément 2B (dépend du cœur 3)
 
-Demandes d'activation (`CUSTOMER_ACTIVATION_REQUEST`), liens client-partenaire (`CUSTOMER_PROVIDER_LINK`), activation par méthode, paramètres propres au client (`CUSTOMER_CONFIGURATION`). Le modèle est réservé dès 2A ; il n'est développé que lorsque le référentiel partenaires et méthodes (cœur 3) existe.
+Le 2B backend associe un client à un partenaire et à une ou plusieurs méthodes du catalogue courant (`CUSTOMER_PROVIDER_LINK`, `CUSTOMER_ACTIVATION_REQUEST`). Le personnel démarre directement à `EN_COURS` ; `DEMANDEE` est omis. Les transitions admises sont `EN_COURS → ACTIVE / REFUSEE`, `ACTIVE → SUSPENDUE` et `SUSPENDUE → ACTIVE` ; `REFUSEE` est terminale dans ce premier incrément. Chaque transition exige un step-up OTP et une permission dédiée ; la création en `EN_COURS` exige la permission, sans step-up. Une seule identité intervient par décision, sans approbation par une seconde identité.
+
+Le client consulte ses états par méthode et la progression (`méthodes ACTIVE / méthodes configurées`, arrondie à l'entier inférieur) ; il ne demande ni ne modifie une activation. Le statut global reste dérivé du dossier et des activations : `ACTIF` exige un dossier `VALIDE` et au moins une méthode `ACTIVE`.
+
+La projection locale des méthodes est alimentée par un snapshot signé du cœur 3 puis rafraîchie après chaque événement signé. Le curseur d'événement est monotone, car une suspension urgente peut changer le snapshot sans incrémenter le numéro de catalogue. La synchronisation initiale ou opérateur passe par `POST /internal/partner-catalog/sync`, signé HMAC. Seuls les champs publics nécessaires à la sélection et à l'affichage sont projetés ; secrets, contacts et détails opérationnels sont exclus.
+
+`CUSTOMER_CONFIGURATION` et les paramètres JSON propres au client sont hors de ce premier 2B. Le cœur 5 reste responsable du contrôle transactionnel de l'éligibilité en production ; cette implémentation ne contient ni orchestration ni décision financière.
 
 ### 2.3 Hors périmètre V1
 
@@ -72,7 +78,7 @@ Demandes d'activation (`CUSTOMER_ACTIVATION_REQUEST`), liens client-partenaire (
 | Acteur                       | Rôle dans le cœur 2                                                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `CUSTOMER` (sujet du cœur 1) | Complète son dossier, dépose ses pièces, soumet, consulte son statut. N'accède qu'à **son** dossier (propriété vérifiée par `customer-service`). |
-| `OPERATIONS_ADMIN`           | Examine, commente, demande un complément, valide, rejette, suspend, réactive, clôture.                                                           |
+| `OPERATIONS_ADMIN`           | Examine, commente, demande un complément, valide, rejette, suspend, réactive, clôture et gère les activations client (2B).                       |
 | `GLOBAL_SUPER_ADMIN`         | Toutes les permissions du catalogue (CDC-01 §3.2).                                                                                               |
 | `CONFIGURATION_ADMIN`        | Gère les catalogues client (champs, exigences documentaires et motifs de rejet) ; ne traite pas les dossiers.                                    |
 
@@ -91,17 +97,19 @@ Format `domaine.ressource.action` (CDC-01 §8.2). Elles sont ajoutées au catalo
 | `customer.file.validate` | — | ✔ | — | Valider (step-up). |
 | `customer.file.reject` | — | ✔ | — | Rejeter (step-up). |
 | `customer.document.read` | — | ✔ | — | Lire le contenu d'une pièce (audité, ADR-004 S9). |
+| `customer.activation.manage` | — | ✔ | — | Démarrer et décider une activation client (2B) ; step-up sur chaque transition d'état. |
 | `customer.account.suspend` / `.reactivate` / `.close` | — | ✔ | — | Cycle de vie du client (step-up). |
 | `customer.catalog.read` | — | — | ✔ | Lire les versions et catalogues de formulaire. |
 | `customer.catalog.manage` | — | — | ✔ | Créer et modifier un brouillon ; une version publiée n'est jamais modifiée. |
 | `customer.catalog.publish` | — | — | ✔ | Publier une nouvelle version (step-up requis). |
 
-`GLOBAL_SUPER_ADMIN` détient toutes les permissions du catalogue. Les permissions `customer.*` sont sélectionnables pour les rôles personnalisés conformément à la politique du cœur 2. La publication d'un catalogue exige le step-up même pour un rôle qui détient `customer.catalog.publish`.
+`GLOBAL_SUPER_ADMIN` détient toutes les permissions du catalogue. Les permissions `customer.*` sont sélectionnables pour les rôles personnalisés conformément à la politique du cœur 2. Le catalogue passe à `pv=4` avec `customer.activation.manage` ; les jetons émis sous l'ancienne version doivent être renouvelés. La publication d'un catalogue exige le step-up même pour un rôle qui détient `customer.catalog.publish`.
 
 ### 3.3 Séparation des responsabilités
 
 - Un client ne peut jamais décider sur son propre dossier (un `CUSTOMER` n'a aucune permission `customer.file.*`).
 - En 2A, il n'y a pas de seconde approbation distincte de l'instruction ; le step-up protège les décisions et actions de cycle de vie. Une seconde validation fondée sur le risque est reportée au cœur 9.
+- En 2B, une seule identité du personnel démarre ou décide chaque activation ; les transitions d'état exigent le step-up `customer-decision`. Aucun contrôle à deux identités n'est ajouté.
 
 ## 4. Parcours principaux
 
@@ -207,7 +215,7 @@ Priorités : **P0** indispensable à l'incrément 2A, **P1** souhaitable en 2A, 
 | CUS-F-23 | Interface client « Mon dossier » (§4.7).                                                                                         | P0   | Couvre les parcours §4.1 à §4.6 ; les trois états sont distincts ; bilingue ; responsive.                                                                                                                                                               |
 | CUS-F-24 | Interface personnel « Dossiers clients » (§4.7).                                                                                 | P0   | Liste, fiche, actions avec step-up ; permissions respectées côté serveur.                                                                                                                                                                               |
 | CUS-F-25 | Réexamen périodique et alertes d'expiration de pièces.                                                                           | P2   | Hors 2A ; les dates d'expiration sont déjà stockées.                                                                                                                                                                                                    |
-| CUS-F-26 | Demandes d'activation et liens client-partenaire par méthode (RP-06, RP-09).                                                     | 2B   | Cycle `DEMANDEE → EN_COURS → ACTIVE / REFUSEE / SUSPENDUE` ; activation globale et par méthode distinguées ; dépend du cœur 3.                                                                                                                          |
+| CUS-F-26 | Demandes d'activation et liens client-partenaire par méthode (RP-06, RP-09).                                                     | 2B   | Personnel seul ; création directe en `EN_COURS` (sans `DEMANDEE`), puis `ACTIVE` / `REFUSEE` ou `SUSPENDUE` selon les transitions documentées en §2.2 ; step-up sur chaque transition ; historique append-only, progression par méthode et projection signée du cœur 3. |
 | CUS-F-27 | Administrer des versions de formulaire, de catalogue documentaire et de motifs de rejet.                                         | P0   | `CONFIGURATION_ADMIN` (ou `GLOBAL_SUPER_ADMIN`) crée un brouillon et le publie avec step-up ; une définition publiée est immuable ; un champ utilisé ne peut pas être supprimé physiquement et peut seulement être archivé pour les nouvelles versions. |
 | CUS-F-28 | Conserver la préférence de langue du client pour les communications du dossier.                                                  | P0   | `customer-service` reçoit `IdentityRegistered` et `IdentityLocaleChanged` ; les e-mails de statut utilisent la préférence `fr`/`en` courante.                                                                                                           |
 
@@ -243,7 +251,7 @@ Priorités : **P0** indispensable à l'incrément 2A, **P1** souhaitable en 2A, 
 
 ### 7.1 Objets métier
 
-`CUSTOMER`, `CUSTOMER_PROFILE`, `CUSTOMER_DOCUMENT`, `CUSTOMER_ACTIVATION_REQUEST`, `CUSTOMER_PROVIDER_LINK`, `CUSTOMER_CONFIGURATION` [RÉFÉRENTIEL]. **Ajoutés** [Δ référentiel] : `CUSTOMER_FILE` (dossier, pour porter RP-15), `DOCUMENT_VERSION`, `FILE_EVENT`, `FILE_COMMENT`, `COMPLEMENT_REQUEST`, `INBOX_EVENT`, `OUTBOX_EVENT`.
+`CUSTOMER`, `CUSTOMER_PROFILE`, `CUSTOMER_DOCUMENT`, `CUSTOMER_ACTIVATION_REQUEST`, `CUSTOMER_PROVIDER_LINK`, `CUSTOMER_CONFIGURATION` [RÉFÉRENTIEL]. En 2B, `CUSTOMER_ACTIVATION_REQUEST` et `CUSTOMER_PROVIDER_LINK` sont implémentés ; `CUSTOMER_CONFIGURATION` reste hors périmètre, sans champ libre JSON. **Ajoutés** [Δ référentiel] : `CUSTOMER_FILE` (dossier, pour porter RP-15), `DOCUMENT_VERSION`, `FILE_EVENT`, `FILE_COMMENT`, `COMPLEMENT_REQUEST`, `INBOX_EVENT`, `OUTBOX_EVENT`, `CUSTOMER_ACTIVATION_HISTORY` et la projection locale du catalogue partenaire.
 
 ```mermaid
 erDiagram
@@ -255,9 +263,9 @@ erDiagram
     CUSTOMER_FILE ||--o{ FILE_COMMENT : annote
     CUSTOMER_FILE ||--o{ COMPLEMENT_REQUEST : demande
     CUSTOMER_FILE }o--o| CUSTOMER_FILE : remplace
-    CUSTOMER ||--o{ CUSTOMER_ACTIVATION_REQUEST : declenche
     CUSTOMER ||--o{ CUSTOMER_PROVIDER_LINK : active_chez
-    CUSTOMER ||--o| CUSTOMER_CONFIGURATION : parametre
+    CUSTOMER_PROVIDER_LINK ||--o{ CUSTOMER_ACTIVATION_REQUEST : configure
+    CUSTOMER_ACTIVATION_REQUEST ||--o{ CUSTOMER_ACTIVATION_HISTORY : historise
 ```
 
 ### 7.2 États du dossier [RÉFÉRENTIEL v0.2]
@@ -287,9 +295,11 @@ stateDiagram-v2
 | Statut global                     | Condition                                                        |
 | --------------------------------- | ---------------------------------------------------------------- |
 | `EN_PREPARATION`                  | Client créé, dossier `BROUILLON`, `INCOMPLET` ou en examen.      |
-| `VALIDE_SANS_ACTIVATION`          | Dossier `VALIDE`, aucun lien `ACTIVE` (seul cas possible en 2A). |
-| `ACTIF`                           | Dossier `VALIDE` et au moins un lien `ACTIVE` (2B).              |
+| `VALIDE_SANS_ACTIVATION`          | Dossier `VALIDE`, aucune méthode `ACTIVE`.                       |
+| `ACTIF`                           | Dossier `VALIDE` et au moins une méthode `ACTIVE` (2B).          |
 | `SUSPENDU` / `CLOTURE` / `REJETE` | Selon le dossier courant.                                        |
+
+La progression 2B est `floor(nombre de méthodes ACTIVE / nombre de méthodes configurées × 100)` ; aucun moyen configuré donne `0 %`. Elle ne constitue pas une règle d'éligibilité financière.
 
 ### 7.3 Profil du client [CATALOGUE INITIAL À VALIDER AVEC LA CONFORMITÉ]
 
@@ -333,11 +343,11 @@ Le catalogue initial comprend `REQUIRED_DOCUMENT_MISSING`, `DOCUMENT_UNREADABLE`
 
 | Groupe            | Chemins indicatifs                                                                                                                                                                                                                                                                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client            | `GET /customers/me`, `GET /customers/me/file`, `PUT /customers/me/file` (assurer le dossier courant), `GET/PUT /customers/me/file/profile`, `POST /customers/me/file/documents` (multipart), `GET /customers/me/file/documents/{id}/content`, `DELETE /customers/me/file/documents/{id}` (brouillon), `POST /customers/me/file/submit`, `GET /customers/me/file/timeline`, `POST /customers/me/file/reapply` |
-| Personnel         | `GET /customers/files`, `GET /customers/files/{id}`, `POST /customers/files/{id}/assign`, `.../comments`, `.../request-complement`, `.../validate`, `.../reject`, `GET /customers/files/{id}/documents/{docId}/content`                                                                                                                               |
+| Client            | `GET /customers/me`, `GET /customers/me/activations`, `GET /customers/me/file`, `PUT /customers/me/file` (assurer le dossier courant), `GET/PUT /customers/me/file/profile`, `POST /customers/me/file/documents` (multipart), `GET /customers/me/file/documents/{id}/content`, `DELETE /customers/me/file/documents/{id}` (brouillon), `POST /customers/me/file/submit`, `GET /customers/me/file/timeline`, `POST /customers/me/file/reapply` |
+| Personnel         | `GET /customers/files`, `GET /customers/files/{id}`, `GET /customers/activation-methods`, `GET /customers/{customerId}/activations`, `POST /customers/{customerId}/activations`, `PATCH /customers/{customerId}/activations/{activationId}/status` (step-up sur transition), `POST /customers/files/{id}/assign`, `.../comments`, `.../request-complement`, `.../validate`, `.../reject`, `GET /customers/files/{id}/documents/{docId}/content` |
 | Cycle de vie      | `POST /customers/{id}/suspend`, `.../reactivate`, `.../close`                                                                                                                                                                                                                                                                                         |
 | Catalogue (staff) | Lecture, édition de brouillon et publication step-up de versions de formulaires, exigences documentaires et motifs de rejet.                                                                                                                                                                                                                          |
-| Interne           | `POST /internal/events` (ADR-003)                                                                                                                                                                                                                                                                                                                     |
+| Interne           | `POST /internal/events` (ADR-003), `POST /internal/partner-catalog/events` (événement HMAC puis snapshot signé), `POST /internal/partner-catalog/sync` (amorçage/rattrapage signé)                                                                                                                                                                                                                                                                                                                     |
 | Exploitation      | `GET /health`, `GET /docs-json` (hors production)                                                                                                                                                                                                                                                                                                     |
 
 ### 8.3 Événements
@@ -354,9 +364,14 @@ Le catalogue initial comprend `REQUIRED_DOCUMENT_MISSING`, `DOCUMENT_UNREADABLE`
 | `CustomerSuspended` / `CustomerReactivated`              | Suspension / réactivation            | 5, 7, 9, 12, 13                           |
 | `CustomerClosed`                                         | Clôture                              | 5, 6, 7, 13                               |
 | `CustomerDocumentAccessed`                               | Lecture d'une pièce par le personnel | 13                                        |
-| `ActivationGranted` (2B)                                 | Activation d'un moyen                | 5, 12, 13                                 |
+| `ActivationReviewStarted` (2B)                           | Début du traitement par le personnel | 13                                        |
+| `ActivationGranted` (2B)                                 | Activation ou réactivation d'un moyen | 5, 12, 13                                |
+| `ActivationRejected` (2B)                                | Refus d'une activation                | 12, 13                                    |
+| `ActivationSuspended` (2B)                               | Suspension d'une activation           | 5, 12, 13                                 |
 
-**Consommés** : `IdentityRegistered`, `IdentityContactChanged`, `IdentityLocaleChanged` (Δ CDC-01, voir §12), `IdentityDisabled` (CUS-F-20).
+Les événements d'activation contiennent uniquement des identifiants client/activation, des codes partenaire/méthode, l'état et la version ; aucun contact, secret ou détail d'appel.
+
+**Consommés** : `IdentityRegistered`, `IdentityContactChanged`, `IdentityLocaleChanged` (Δ CDC-01, voir §12), `IdentityDisabled` (CUS-F-20), ainsi que les événements signés du catalogue du cœur 3.
 
 Les schémas vivent dans `@kgpay/contracts`.
 
@@ -370,6 +385,7 @@ Les schémas vivent dans `@kgpay/contracts`.
 | Téléversements par identité                | 20 par heure                         | ADR-004 ; configurable.                                                |
 | Tentatives de livraison d'événement        | 10                                   | Délai progressif de 1 s à 15 min ; ADR-003.                            |
 | Tolérance d'horloge des signatures         | 5 min                                | ADR-003 ; configurable.                                                |
+| Synchronisation du catalogue partenaire    | Snapshot HMAC + événements signés     | URL et clé partagée dédiées au cœur 3 ; aucun secret dans les événements. |
 | Sauvegarde du brouillon (délai de différé) | 1 s                                  | Côté interface.                                                        |
 | Intervalle de rafraîchissement du statut   | 60 s                                 | Côté interface (ADR-005 F12).                                          |
 | Clés PII                                   | Une clé AES et une clé HMAC actives  | 32 octets chacune, base64url ; aucune rotation automatique en 2A.      |
@@ -441,6 +457,10 @@ Journaux structurés avec `correlationId`. Métriques minimales : dossiers par �
 | Clôture avant les cœurs financiers                             | Adaptateur 2A temporaire « aucune obligation » uniquement tant qu'aucun domaine financier ne peut porter d'obligation ; branchement et test de contrat bloquants avant l'arrivée de ces domaines.             | [DÉCISION + gate futur]            |
 | Comptes bancaires bénéficiaires                                | Propriété fonctionnelle du cœur 7 ; décision détaillée au CDC-07.                                                                                                                                             | [DÉCISION]                         |
 | Seconde validation des dossiers sensibles                      | Non incluse en 2A ; à traiter avec les niveaux de risque du cœur 9.                                                                                                                                           | [DÉCISION / différé]               |
+| Activation client 2B                                            | Gestion par `OPERATIONS_ADMIN`, départ direct en `EN_COURS`, transitions versionnées et step-up sur chaque changement d'état ; une seule identité par décision.                                             | [DÉCISION — porteur, 2026-12-03]    |
+| Progression et statut global 2B                                 | Progression par méthodes configurées ; `ACTIF` si dossier `VALIDE` et au moins une méthode `ACTIVE`.                                                                                                         | [DÉCISION — porteur, 2026-12-03]    |
+| Projection du catalogue partenaire                             | Snapshot HMAC signé initial puis rafraîchissement par événements HMAC ; curseur séquence nécessaire aux suspensions urgentes à version de catalogue constante.                                                | [DÉCISION — porteur + implémentation] |
+| `CUSTOMER_CONFIGURATION` en 2B                                  | Aucun paramètre JSON ou secret d'intégration propre au client dans le premier incrément.                                                                                                                     | [DÉCISION — porteur, 2026-12-03]    |
 | Identité après clôture                                         | L'identité reste active ; le portail dossier devient en lecture seule.                                                                                                                                        | [DÉCISION]                         |
 | Durées de conservation et purge                                | À fixer avec le juridique avant traitement de documents réels et production ; aucune purge automatique en 2A.                                                                                                 | [POINT OUVERT — gate prod]         |
 | Support en cas de perte d'accès à l'e-mail                     | À définir avant production, en cohérence avec CDC-01 ; pas de récupération par téléphone.                                                                                                                     | [POINT OUVERT — gate prod]         |
@@ -466,6 +486,8 @@ L'incrément 2A est recevable lorsque :
 11. `customer-service` démarre seul avec ses seules variables runtime et refuse de démarrer si la configuration est invalide (ADR-001 §5).
 12. Les versions de formulaires/catalogues restent immuables ; les dossiers existants conservent leur version après publication d'une nouvelle version.
 13. La recette RECETTE-02 est exécutée avec le catalogue initial approuvé et ses résultats sont consignés dans `docs/journal/<date>/`.
+
+Le backend 2B est recevable lorsque les mêmes environnements valident aussi : (a) un membre `OPERATIONS_ADMIN` peut démarrer une activation `EN_COURS` uniquement pour une méthode active du catalogue projeté ; (b) seules les transitions autorisées aboutissent, avec step-up à usage unique, contrôle `expectedVersion`, idempotence et historique append-only ; (c) les événements et les changements métier sont écrits dans la même transaction outbox ; (d) un snapshot signé, puis un événement rejoué ou reçu dans le désordre, mettent à jour la projection sans régression de séquence ni perte des suspensions urgentes à version égale ; (e) le client lit ses méthodes et sa progression sans pouvoir les modifier ; (f) `CUSTOMER_CONFIGURATION` et les données de contact/secret/d'appel restent absentes du périmètre.
 
 ## 12. Impacts, delta par rapport au cœur précédent et journal
 

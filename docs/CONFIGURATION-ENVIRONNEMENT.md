@@ -37,7 +37,7 @@ résultat dans une variable dédiée. Ces commandes n'écrivent aucun fichier :
 # Secret HS256 de 64 octets : même valeur pour auth-service et customer-service.
 node -p "require('node:crypto').randomBytes(64).toString('base64url')"
 
-# Clés indépendantes de 32 octets : HMAC d'événements et PII du customer-service.
+# Clés indépendantes de 32 octets : HMAC auth→customer, PII et HMAC catalogue partenaire.
 node -p "require('node:crypto').randomBytes(32).toString('base64url')"
 
 # Clé de hachage OTP et clé de hachage IP d'auth-service, distinctes entre elles.
@@ -142,21 +142,59 @@ une validation métier ou sécurité finale du CDC-01.
 | `JWT_SIGNING_PREVIOUS_SECRETS_JSON__CUSTOMER_SERVICE` | Anciennes clés de vérification lors d'une rotation, sous forme de tableau JSON. |
 | `EVENT_HMAC_SECRET__CUSTOMER_SERVICE` | Clé de réception HMAC d'événements ; doit correspondre à la clé du producteur dans `CUSTOMER_SERVICE_EVENT_HMAC_SECRET__AUTH_SERVICE`. |
 | `EVENT_SIGNATURE_TOLERANCE_SECONDS__CUSTOMER_SERVICE` | Écart maximal de l'horodatage signé ; `300` secondes correspondent à cinq minutes. |
+| `PARTNER_CATALOG_HMAC_SECRET__CUSTOMER_SERVICE` | Facultative pour 2A ; pour le 2B, clé HMAC de 32 octets identique à `EVENT_HMAC_SECRET__PARTNER_SERVICE`, distincte des clés auth/PII. |
+| `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE` | Facultative pour 2A ; URL interne finissant par `/internal/catalog/snapshot`, HTTPS en production. À configurer en même temps que la clé du catalogue. |
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour chiffrer les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC indépendante de 32 octets pour les recherches exactes. Elle doit différer de la clé de chiffrement et de celle des événements. |
 | `CUSTOMER_MAX_REAPPLICATIONS__CUSTOMER_SERVICE` | Limite de réapplications configurée par le service ; valeur du modèle à confirmer selon les règles CDC applicables. |
 | `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire local des documents synthétiques, hors webroot et répertoires générés. Les documents réels restent bloqués tant que leurs protections de production ne sont pas validées. |
 | `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Laisser `false` dans les profils PlanetHoster `test` et `production`. Les documents réels restent bloqués indépendamment de ce réglage tant que leurs protections ne sont pas validées. |
 
+## Variables de `partner-service`
+
+`PARTNER_MEDIA_STORAGE_DIR__PARTNER_SERVICE` doit être un chemin absolu vers un
+volume persistant accessible en écriture par le service, et situé hors du
+répertoire de release. Exemples de syntaxe (à remplacer par un chemin réellement
+créé et autorisé sur l'hôte) :
+
+```text
+Windows : C:\KGPay\data\partner-media
+Linux   : /home/kgpay/data/partner-media
+```
+
+Le service crée le répertoire si nécessaire et refuse un chemin situé dans sa
+release. Ce chemin disque n'est pas l'URL publique : les fichiers sont servis
+par `GET /media/{uuid}` à l'origine HTTP de `partner-service`. Le DNS, le
+reverse proxy éventuel, la persistance du volume et les permissions sur
+l'hébergement de production restent à configurer et à vérifier séparément.
+
 ## Variables des portails
 
-`VITE_AUTH_API_URL__CUSTOMER_PORTAL` et
-`VITE_AUTH_API_URL__STAFF_PORTAL` indiquent l'URL navigateur d'`auth-service`.
-Les variables `VITE_PASSWORD_MIN_LENGTH__*` et
-`VITE_OTP_RESEND_COOLDOWN_SECONDS__*` servent à l'interface. Toute variable
-`VITE_*` est publique après compilation : aucun secret ni jeton ne doit y être
-placé. Les origines des deux portails doivent aussi être présentes dans
-`GLOBAL__CORS_ORIGINS`.
+Les valeurs frontend sont définies une seule fois dans chaque profil :
+
+| Variable source | Usage |
+| --- | --- |
+| `GLOBAL__VITE_AUTH_API_URL` | URL navigateur d'`auth-service` pour les deux portails. |
+| `GLOBAL__VITE_CUSTOMER_API_URL` | URL navigateur de `customer-service` pour les deux portails. |
+| `GLOBAL__VITE_PARTNER_API_URL` | URL navigateur de `partner-service`, déclarée uniquement par le portail personnel. |
+| `GLOBAL__VITE_PASSWORD_MIN_LENGTH` | Longueur minimale affichée dans les formulaires. |
+| `GLOBAL__VITE_OTP_RESEND_COOLDOWN_SECONDS` | Délai de renvoi affiché dans les formulaires. |
+
+Le générateur ne transmet à chaque portail que les variables déclarées dans son
+schéma. Les deux paramètres de formulaire doivent être alignés sur
+`PASSWORD_MIN_LENGTH__AUTH_SERVICE` et `OTP_RESEND_COOLDOWN_SECONDS__AUTH_SERVICE` ;
+le backend reste l'autorité. Toute variable `VITE_*` est publique après
+compilation : aucun secret ni jeton ne doit y être placé. Les origines des deux
+portails doivent aussi être présentes dans `GLOBAL__CORS_ORIGINS`.
+
+**Migration obligatoire :** dans chaque profil local et dans `KG_PAY_APP_ENV`
+des environnements GitHub `test` et `production`, remplacer les anciennes
+clés `VITE_*__CUSTOMER_PORTAL` et `VITE_*__STAFF_PORTAL` par les clés
+`GLOBAL__VITE_*` correspondantes, une seule fois chacune. Si les anciennes
+valeurs diffèrent entre portails, choisir explicitement une valeur commune
+adaptée à l'environnement avant de migrer. Supprimer les anciennes clés : le
+générateur les rejette comme inconnues, même pour une génération ciblée. Ne
+pas écraser les autres secrets ou paramètres des profils.
 
 ## Déploiement PlanetHoster de `customer-service`
 
@@ -181,6 +219,15 @@ producteur et consommateur, les clés JWT doivent correspondre entre
 `auth-service` et `customer-service`, et `GLOBAL__CORS_ORIGINS` contient les
 origines des portails web. Le domaine API n'est pas une valeur `SERVER_*`.
 
+Pour le 2B, `PARTNER_EVENT_DELIVERY_URL__PARTNER_SERVICE` pointe vers
+`/internal/partner-catalog/events` de `customer-service`. La valeur de
+`EVENT_HMAC_SECRET__PARTNER_SERVICE` doit être identique à
+`PARTNER_CATALOG_HMAC_SECRET__CUSTOMER_SERVICE`; elle signe les événements
+entrants et les requêtes/réponses snapshot. Ne réutilisez pas la clé auth→customer
+et ne placez jamais cette clé dans un portail. L'endpoint `/internal/partner-catalog/sync`
+attend une requête HMAC signée sur un corps vide et sert à l'amorçage/rattrapage
+opérateur.
+
 Dans chacun des environnements GitHub `test` et `production`,
 `SERVER_CUSTOMER_SERVICE_APP_ROOT` et
 `SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE` désignent respectivement la racine
@@ -191,11 +238,48 @@ migrations de chaque base restent manuelles ; la procédure d'initialisation et
 de mise à jour est décrite dans
 [`planethoster-manual-migrations.md`](./deployment/planethoster-manual-migrations.md).
 
+## Déploiement PlanetHoster de `partner-service`
+
+Le workflow construit et déploie `partner-service` avec les autres services
+dans les environnements GitHub `test` et `production`. Chaque profil
+`KG_PAY_APP_ENV` doit inclure la configuration `__PARTNER_SERVICE` requise par
+`services/partner-service/env.schema.json`, notamment sa base PostgreSQL
+dédiée, les clés JWT/HMAC/chiffrement, son port et
+`PARTNER_MEDIA_STORAGE_DIR__PARTNER_SERVICE`. La clé JWT doit correspondre à
+celle d'`auth-service`. Si le relais catalogue vers `customer-service` est
+activé, `PARTNER_EVENT_DELIVERY_URL__PARTNER_SERVICE` vise son endpoint interne
+`/internal/partner-catalog/events`; les clés HMAC partenaire/client doivent
+correspondre et `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE` doit viser
+`/internal/catalog/snapshot` sur le `partner-service` de cet environnement.
+
+Le répertoire média est un chemin Linux absolu, persistant, inscriptible par
+l'utilisateur de l'application et hors des releases. Utiliser un chemin
+distinct pour `test` et `production`; les images restent accessibles via la
+route `/media/{uuid}` de l'API, pas par exposition directe du répertoire disque.
+Le DNS, TLS et le routage de l'application CloudLinux restent à configurer et
+à valider séparément sur l'hébergeur.
+
+Dans chacun des environnements GitHub `test` et `production`, ajouter également
+les secrets de déploiement :
+
+- `SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE` : chemin absolu de l'environnement
+  Node 22 CloudLinux dédié à `partner-service` ;
+- `SERVER_PARTNER_SERVICE_APP_ROOT` : racine CloudLinux privée de cette
+  application, hors webroot et distincte des racines des autres services et
+  des releases.
+
+Le fichier `.generated/env/partner-service.env` est transféré séparément et
+stocké avec des permissions privées sous cet APP_ROOT. Le démarrage de
+l'application utilise `runtime/dist/main.js`. Le premier déploiement installe
+le runtime sans le redémarrer : appliquer d'abord les migrations manuelles sur
+la base dédiée de l'environnement concerné. Le workflow normal redémarre
+ensuite les trois services backend.
+
 ## Emplacements des fichiers
 
 - `.env` : source locale éditable, ignorée par Git.
 - `.env.example` : modèle versionné sans secrets.
-- `.generated/env/auth-service.env` et `.generated/env/customer-service.env` :
-  fichiers filtrés chargés par les services et leurs commandes Prisma.
+- `.generated/env/<service>.env` : fichiers filtrés chargés par chaque service
+  et ses commandes Prisma; sur PH, ils restent sous l'APP_ROOT privé.
 - Les fichiers générés sont ignorés par Git et ne doivent pas être copiés dans
   les bundles frontend ou les archives publiques.

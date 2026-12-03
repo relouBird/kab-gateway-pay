@@ -2,8 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { signOut } from "../services/sessionManager";
 import { useSessionStore } from "../stores/sessionStore";
-import { Button } from "../components/ui/Button";
-import { PageTitle } from "../components/ui/PageTitle";
+import { Button, PageTitle } from "@kgpay/ui";
 
 export function AccessDeniedPage() {
   const { t } = useTranslation();

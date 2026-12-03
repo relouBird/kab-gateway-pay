@@ -272,7 +272,17 @@ export const fr = {
     identityUnavailable: "Identité indisponible",
     dossier: "Dossier",
     activation: "Activation",
-    activationUnavailable: "Non disponible en 2A",
+    activationUnavailable: "Indisponible pour le moment",
+    activationSummary:
+      "{{status}} — {{active}} sur {{configured}} méthode(s) active(s)",
+    activationStatus: {
+      EN_PREPARATION: "En préparation",
+      VALIDE_SANS_ACTIVATION: "Dossier validé, aucune méthode active",
+      ACTIF: "Actif",
+      SUSPENDU: "Suspendu",
+      CLOTURE: "Clôturé",
+      REJETE: "Dossier rejeté",
+    },
     navigation: "Étapes de votre dossier",
     views: {
       overview: "Aperçu",
