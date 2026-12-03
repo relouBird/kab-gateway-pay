@@ -490,6 +490,11 @@ describe('CustomerLifecycleService', () => {
     const service = new CustomerLifecycleService(
       {
         customerFile: { findMany },
+        customerProviderLink: {
+          findMany: jestApi
+            .fn<() => Promise<unknown[]>>()
+            .mockResolvedValue([]),
+        },
       } as unknown as PrismaService,
       config,
       { assertEligible: async () => undefined } as ClosureEligibility,

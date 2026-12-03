@@ -19,6 +19,8 @@ Les principales variables propres à ce service sont :
 | `PORT__CUSTOMER_SERVICE` | Port HTTP, `3001` dans le modèle local. |
 | `EVENT_HMAC_SECRET__CUSTOMER_SERVICE` | Clé HMAC des événements entrants ; elle doit correspondre à la clé configurée chez le producteur autorisé. |
 | `EVENT_SIGNATURE_TOLERANCE_SECONDS__CUSTOMER_SERVICE` | Tolérance d'horloge en secondes ; `300` signifie cinq minutes. |
+| `PARTNER_CATALOG_HMAC_SECRET__CUSTOMER_SERVICE` | Clé distincte des autres HMAC, identique à `EVENT_HMAC_SECRET__PARTNER_SERVICE`, pour les événements et snapshots signés du catalogue partenaire. |
+| `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE` | URL serveur-à-serveur finissant par `/internal/catalog/snapshot` ; HTTPS est obligatoire en production. À configurer avec la clé ci-dessus. |
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC distincte de 32 octets pour la recherche exacte. |
 | `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire hors webroot pour les seuls documents synthétiques de développement/test. |
@@ -29,8 +31,10 @@ d'`auth-service`. Les clés de chiffrement, de recherche et d'événements doive
 être indépendantes.
 
 Les clés d'événements, de chiffrement et de recherche doivent être distinctes,
-chacune en base64url et représenter 32 octets. Pour obtenir des valeurs aléatoires
-localement, exécuter la commande trois fois et coller chaque résultat dans une
+chacune en base64url et représenter 32 octets. Si la projection du catalogue est
+activée, sa clé est également indépendante et partagée uniquement avec
+`partner-service`. Pour obtenir des valeurs aléatoires localement, exécuter la
+commande quatre fois et coller chaque résultat dans une
 variable différente du `.env` racine :
 
 ```powershell
@@ -96,6 +100,24 @@ La configuration CORS est partagée via `GLOBAL__CORS_ORIGINS` et le package
 pas autorisés à CORS : cette route est serveur-à-serveur et sa clé ne doit jamais
 être exposée au frontend. Postman et les appels serveur-à-serveur ne sont pas
 soumis à CORS.
+
+Le 2B reçoit les événements signés sur
+`POST /internal/partner-catalog/events` et tire le snapshot courant signé auprès
+de `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE`. L'amorçage ou le rattrapage
+manuel utilise `POST /internal/partner-catalog/sync`, avec signature HMAC d'un
+corps vide. Côté `partner-service`, configurer
+`PARTNER_EVENT_DELIVERY_URL__PARTNER_SERVICE` vers l'URL interne
+`/internal/partner-catalog/events`. Ces routes ne doivent pas être exposées au
+portail ou au public. Sans les deux variables 2B, le service 2A démarre, mais
+la projection catalogue retourne une indisponibilité explicite.
+
+Les transitions d'activation démarrent en `EN_COURS` par le personnel. Les
+changements vers `ACTIVE`, `REFUSEE` ou `SUSPENDUE`, ainsi que la réactivation,
+requièrent `customer.activation.manage` et un step-up `customer-decision`.
+`ActivationReviewStarted`, `ActivationGranted`, `ActivationRejected` et
+`ActivationSuspended` sont ajoutés à l'outbox transactionnelle avec l'historique ; le relais HTTP sortant de
+`customer-service` reste à raccorder avant une livraison de bout en bout aux
+cœurs consommateurs.
 
 Les e-mails de complément, validation et rejet sont bilingues selon la
 préférence enregistrée sur le client. Le transport SMTP est fourni par

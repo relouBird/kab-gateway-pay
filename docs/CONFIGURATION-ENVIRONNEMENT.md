@@ -37,7 +37,7 @@ résultat dans une variable dédiée. Ces commandes n'écrivent aucun fichier :
 # Secret HS256 de 64 octets : même valeur pour auth-service et customer-service.
 node -p "require('node:crypto').randomBytes(64).toString('base64url')"
 
-# Clés indépendantes de 32 octets : HMAC d'événements et PII du customer-service.
+# Clés indépendantes de 32 octets : HMAC auth→customer, PII et HMAC catalogue partenaire.
 node -p "require('node:crypto').randomBytes(32).toString('base64url')"
 
 # Clé de hachage OTP et clé de hachage IP d'auth-service, distinctes entre elles.
@@ -142,11 +142,31 @@ une validation métier ou sécurité finale du CDC-01.
 | `JWT_SIGNING_PREVIOUS_SECRETS_JSON__CUSTOMER_SERVICE` | Anciennes clés de vérification lors d'une rotation, sous forme de tableau JSON. |
 | `EVENT_HMAC_SECRET__CUSTOMER_SERVICE` | Clé de réception HMAC d'événements ; doit correspondre à la clé du producteur dans `CUSTOMER_SERVICE_EVENT_HMAC_SECRET__AUTH_SERVICE`. |
 | `EVENT_SIGNATURE_TOLERANCE_SECONDS__CUSTOMER_SERVICE` | Écart maximal de l'horodatage signé ; `300` secondes correspondent à cinq minutes. |
+| `PARTNER_CATALOG_HMAC_SECRET__CUSTOMER_SERVICE` | Facultative pour 2A ; pour le 2B, clé HMAC de 32 octets identique à `EVENT_HMAC_SECRET__PARTNER_SERVICE`, distincte des clés auth/PII. |
+| `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE` | Facultative pour 2A ; URL interne finissant par `/internal/catalog/snapshot`, HTTPS en production. À configurer en même temps que la clé du catalogue. |
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour chiffrer les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC indépendante de 32 octets pour les recherches exactes. Elle doit différer de la clé de chiffrement et de celle des événements. |
 | `CUSTOMER_MAX_REAPPLICATIONS__CUSTOMER_SERVICE` | Limite de réapplications configurée par le service ; valeur du modèle à confirmer selon les règles CDC applicables. |
 | `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire local des documents synthétiques, hors webroot et répertoires générés. Les documents réels restent bloqués tant que leurs protections de production ne sont pas validées. |
 | `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Laisser `false` dans les profils PlanetHoster `test` et `production`. Les documents réels restent bloqués indépendamment de ce réglage tant que leurs protections ne sont pas validées. |
+
+## Variables de `partner-service`
+
+`PARTNER_MEDIA_STORAGE_DIR__PARTNER_SERVICE` doit être un chemin absolu vers un
+volume persistant accessible en écriture par le service, et situé hors du
+répertoire de release. Exemples de syntaxe (à remplacer par un chemin réellement
+créé et autorisé sur l'hôte) :
+
+```text
+Windows : C:\KGPay\data\partner-media
+Linux   : /home/kgpay/data/partner-media
+```
+
+Le service crée le répertoire si nécessaire et refuse un chemin situé dans sa
+release. Ce chemin disque n'est pas l'URL publique : les fichiers sont servis
+par `GET /media/{uuid}` à l'origine HTTP de `partner-service`. Le DNS, le
+reverse proxy éventuel, la persistance du volume et les permissions sur
+l'hébergement de production restent à configurer et à vérifier séparément.
 
 ## Variables des portails
 
@@ -180,6 +200,15 @@ tableaux précédents : les clés HMAC événement doivent correspondre entre
 producteur et consommateur, les clés JWT doivent correspondre entre
 `auth-service` et `customer-service`, et `GLOBAL__CORS_ORIGINS` contient les
 origines des portails web. Le domaine API n'est pas une valeur `SERVER_*`.
+
+Pour le 2B, `PARTNER_EVENT_DELIVERY_URL__PARTNER_SERVICE` pointe vers
+`/internal/partner-catalog/events` de `customer-service`. La valeur de
+`EVENT_HMAC_SECRET__PARTNER_SERVICE` doit être identique à
+`PARTNER_CATALOG_HMAC_SECRET__CUSTOMER_SERVICE`; elle signe les événements
+entrants et les requêtes/réponses snapshot. Ne réutilisez pas la clé auth→customer
+et ne placez jamais cette clé dans un portail. L'endpoint `/internal/partner-catalog/sync`
+attend une requête HMAC signée sur un corps vide et sert à l'amorçage/rattrapage
+opérateur.
 
 Dans chacun des environnements GitHub `test` et `production`,
 `SERVER_CUSTOMER_SERVICE_APP_ROOT` et

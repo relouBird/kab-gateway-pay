@@ -14,6 +14,10 @@ import { EventsModule } from '../events/events.module';
 import { CustomerCatalogController } from './customer-catalog.controller';
 import { CustomerController } from './customer.controller';
 import { CustomerCatalogService } from './customer-catalog.service';
+import { CustomerActivationController } from './customer-activation.controller';
+import { CustomerActivationService } from './customer-activation.service';
+import { InternalPartnerCatalogController } from './internal-partner-catalog.controller';
+import { PartnerCatalogProjectionService } from './partner-catalog-projection.service';
 import { CustomerLifecycleService } from './customer-lifecycle.service';
 import { DOCUMENT_STORE, LocalDocumentStore } from './document-store';
 import {
@@ -28,7 +32,12 @@ import { NotificationDispatcherService } from '../notifications/notification-dis
 
 @Module({
   imports: [EventsModule, MailerModule],
-  controllers: [CustomerController, CustomerCatalogController],
+  controllers: [
+    CustomerController,
+    CustomerCatalogController,
+    CustomerActivationController,
+    InternalPartnerCatalogController,
+  ],
   providers: [
     AccessTokenGuard,
     PermissionGuard,
@@ -43,6 +52,8 @@ import { NotificationDispatcherService } from '../notifications/notification-dis
     },
     CustomerLifecycleService,
     CustomerCatalogService,
+    CustomerActivationService,
+    PartnerCatalogProjectionService,
     SmtpCustomerNotifier,
     { provide: CUSTOMER_NOTIFIER, useExisting: SmtpCustomerNotifier },
     NotificationDispatcherService,

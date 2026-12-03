@@ -11,8 +11,8 @@ Plateforme d'agrégation et d'orchestration de paiements : elle centralise plusi
 | Cœur | Intitulé                            | Service                | CDC                                                                                            | Code                                                                                          |
 | ---- | ----------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 1    | Identité et accès                   | `auth-service`         | V1 et recette déclarées clôturées/testées par le porteur (`docs/cdc/CDC-01-identite-acces.md`) | Backend livré ; relais HTTP signé et événements contact/langue implémentés                    |
-| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`)                 | Backend et frontend 2A livrés en code ; recette métier et gates conformité/production restent  |
-| 3    | Référentiel partenaires et méthodes | `partner-service`      | À faire                                                                                        | —                                                                                             |
+| 2    | Cycle de vie client                 | `customer-service`     | v0.2 cadré pour l'implémentation 2A (`docs/cdc/CDC-02-cycle-de-vie-client.md`)                 | 2A livré en code ; backend 2B ajouté, non testé ; relais sortant, intégration cœur 5, recette et gates restent |
+| 3    | Référentiel partenaires et méthodes | `partner-service`      | CDC-03 en cours d'implémentation backend ; G1, volume public en production et RECETTE-03 restent à traiter | Module catalogue backend et bibliothèque d'images ; aucun code du cœur 4 ni frontend |
 | 4    | Configuration des intégrations      | `partner-service`      | À faire                                                                                        | —                                                                                             |
 | 5    | Orchestration des paiements         | `payment-service`      | À faire                                                                                        | —                                                                                             |
 | 6    | Comptes et comptabilité interne     | `ledger-service`       | À faire                                                                                        | —                                                                                             |
@@ -38,7 +38,7 @@ Les documents sont dans `docs/`. En cas de conflit, l'ordre de priorité est le 
 5. Les versions v0.1 et v0.2 : **historique uniquement**, ne pas les utiliser pour décider.
 
 Le dépôt Git local est initialisé à sa racine sur `main`, avec une branche `dev` pour l'intégration et des branches de
-travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents. Le backend et le frontend CDC-02 couvrent les parcours 2A en code ; l'outbox sortante de `customer-service`, l'approbation du catalogue, la recette métier et les protections de production restent ouvertes.
+travail dérivées de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`. Le workspace pnpm/Turborepo et le remote `origin` sont en place. `auth-service` possède des tests unitaires et des parcours HTTP intégrés CUSTOMER/STAFF sur un schéma PostgreSQL temporaire isolé. Le porteur du projet a déclaré le CDC-01 V1 et sa recette clôturés/testés le 29 novembre 2026 ; les résultats détaillés des contrôles antérieurs ne sont pas un procès-verbal de recette. Les éventuels prérequis SMTP, récupération d'accès et hébergement de production restent des gates de production, pas des blockers à la clôture V1. Les deux portails frontend sont présents. Le backend et le frontend CDC-02 couvrent les parcours 2A en code ; le backend 2B de gestion des activations et de projection catalogue a été ajouté sans exécuter les tests. Le relais sortant de `customer-service`, l'intégration transactionnelle du cœur 5, la recette métier et les protections de production restent ouvertes.
 
 Le template de dossier est mentionné dans des documents existants, mais aucun fichier de template n'est présent dans `docs/` à la date de cette revue. Ne pas supposer qu'il existe ; le créer ou corriger les références avant de l'utiliser.
 
@@ -67,7 +67,8 @@ Détails et justifications : `docs/architecture/ADR-001-monorepo-microservices.m
 - `apps/customer-portal` couvre le CDC-01 (inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changements de contact avec step-up et sessions) et « Mon dossier » 2A (profil construit depuis le catalogue publié, pièces synthétiques, soumission, compléments, historique et nouvelle demande).
 - `apps/staff-portal` couvre les parcours personnels du CDC-01 ainsi que les dossiers et catalogues 2A : examen, notes internes, compléments, décisions avec step-up, cycle de vie et versions de catalogue selon permissions. Les autorisations restent contrôlées par les services backend.
 - `customer-service` est consommé via `VITE_CUSTOMER_API_URL`, configurable indépendamment de l'origine de chaque portail ; consulter `.env.example` pour l'exemple local.
-- **Un service n'est créé que lorsque le CDC de son cœur est validé.**
+- **Un service n'est créé que lorsque le CDC de son cœur est validé, sauf dérogation explicite du porteur.** Une dérogation n'équivaut ni à la validation complète du CDC ni à la recette métier.
+- `partner-service` implémente uniquement le catalogue backend du CDC-03 sous dérogation de démarrage ; cela ne lève pas la gate G1 et ne vaut pas recette. Aucun workspace `@kgpay/common` ou `packages/ui` n'est créé pour cette tâche.
 
 ```text
 kgpay/
@@ -161,6 +162,11 @@ pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
 pnpm build:customer-service
+pnpm build:partner-service
+pnpm lint:partner-service
+pnpm typecheck:partner-service
+pnpm test:partner-service
+pnpm format:partner-service
 pnpm dev:customer-portal
 pnpm build:customer-portal
 pnpm lint:customer-portal
@@ -173,12 +179,19 @@ pnpm typecheck:staff-portal
 pnpm test:staff-portal
 pnpm start:auth-service
 pnpm start:customer-service
+pnpm start:partner-service
 pnpm db:auth-service:generate
 pnpm db:auth-service:migrate:dev
 pnpm db:auth-service:migrate:deploy
 pnpm db:customer-service:generate
 pnpm db:customer-service:migrate:dev
 pnpm db:customer-service:migrate:deploy
+pnpm db:partner-service:generate
+pnpm db:partner-service:migrate:dev
+pnpm db:partner-service:migrate:deploy
+pnpm partner:catalog:bootstrap
+pnpm outbox:partner-service:dead
+pnpm outbox:partner-service:replay -- <eventId>
 ```
 
 Les commandes racine fournissent les alias ciblés par workspace, par exemple `build:customer-portal`, `build:staff-portal`, `dev:staff-portal`, `lint:staff-portal`, `typecheck:staff-portal` et `test:staff-portal`, ainsi que les commandes d'`auth-service`. Les scripts `build`, `dev`, `lint`, `typecheck` et `test` restent dans le manifest de chaque workspace car Turbo les appelle directement.
@@ -187,7 +200,7 @@ Pour `auth-service`, fournir une configuration locale puis démarrer avec `pnpm 
 
 Les workflows PlanetHoster et leur configuration sont décrits dans le [README développeur](../README.md#builds-et-déploiements-planethoster). La branche `main` utilise l'environnement GitHub `production`; la branche `test` utilise `test`. Ces environnements ont des secrets de mêmes noms mais des valeurs propres : `KG_PAY_APP_ENV` doit notamment fournir une base de données de test distincte, et les APP_ROOT/racines de portails doivent être séparés. Le workflow ajoute `/test` à la valeur de base de `SERVER_DEPLOY_ROOT` pour isoler clone, releases, dossier temporaire et verrou ; la variable GitHub non secrète `KG_PAY_DEPLOY_TARGET=test` est requise dans l'environnement de test. GitHub reconstruit temporairement `.env` depuis le `KG_PAY_APP_ENV` sélectionné, construit les workspaces et génère un fichier par workspace depuis ce profil; le `.env` source est ensuite supprimé. Seul le fichier filtré d'`auth-service` est transféré séparément vers son APP_ROOT privé, jamais dans l'archive GitHub. Le secret HS256 est fourni dans `JWT_SIGNING_SECRET__AUTH_SERVICE`; aucune clé RSA ni fichier de clé distinct n'est créé sur PH. Avant archivage, `argon2` est compilé depuis ses sources dans une image AlmaLinux 8.10 AMD64 à GLIBC 2.28 avec Node 22.23.5, puis testé par chargement, hachage et vérification dans cette image; aucun compilateur n'est requis sur PH. Les étapes GitHub Actions séparent le transfert vers `incoming/` de l'application de la release sur PH. Les portails sont publiés sous `$SERVER_KGAPPS_ROOT/customer-app/` et `$SERVER_KGAPPS_ROOT/staff-app/` avec des permissions web `755`/`644`; `SERVER_DEPLOY_ROOT/dist/` est supprimé après succès et l'historique demeure dans `local-builds/`. Le clone source reste dans `SERVER_DEPLOY_ROOT/repository/` pour les opérations manuelles et ne reçoit aucun `.env`. À la première initialisation de chaque environnement, le démarrage d'`auth-service` attend les migrations manuelles et le bootstrap du premier super-admin. Les migrations restent manuelles et distinctes du déploiement ; suivre la [procédure dédiée](./deployment/planethoster-manual-migrations.md).
 
-En développement/test, `auth-service` et `customer-service` exposent Swagger UI sur `/docs` et le contrat OpenAPI sur `/docs-json`; ces routes sont désactivées en production. Les collections Postman sont centralisées dans [`collections/`](../collections/) à la racine du dépôt, avec un fichier par service : [auth-service](../collections/auth-service.postman_collection.json) et [customer-service](../collections/customer-service.postman_collection.json). Toute nouvelle collection de service suit cette convention.
+En développement/test, `auth-service`, `customer-service` et `partner-service` exposent Swagger UI sur `/docs` et le contrat OpenAPI sur `/docs-json`; ces routes sont désactivées en production. Les collections Postman sont centralisées dans [`collections/`](../collections/) à la racine du dépôt, avec un fichier par service : [auth-service](../collections/auth-service.postman_collection.json), [customer-service](../collections/customer-service.postman_collection.json) et [partner-service](../collections/partner-service.postman_collection.json). Toute nouvelle collection de service suit cette convention.
 
 ## 9. Workflow d'un cœur métier
 

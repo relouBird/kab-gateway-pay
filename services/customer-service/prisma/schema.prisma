@@ -35,6 +35,13 @@ enum HistoryVisibility {
   STAFF
 }
 
+enum CustomerActivationStatus {
+  EN_COURS
+  ACTIVE
+  REFUSEE
+  SUSPENDUE
+}
+
 model Customer {
   id                   String                 @id @db.Uuid
   identityId           String                 @unique @db.Uuid
@@ -50,6 +57,7 @@ model Customer {
   files                CustomerFile[]
   outboxEvents         DomainOutboxEvent[]
   notifications        NotificationDelivery[]
+  providerLinks        CustomerProviderLink[]
 
   @@index([emailSearchHash])
 }
@@ -227,4 +235,77 @@ model InboxEvent {
 
   @@index([aggregateId, sequence])
   @@index([processedAt, receivedAt])
+}
+
+model CustomerProviderLink {
+  id          String                      @id @db.Uuid
+  customerId  String                      @db.Uuid
+  partnerCode String
+  createdBy   String                      @db.Uuid
+  createdAt   DateTime                    @default(now())
+  updatedAt   DateTime                    @updatedAt
+  customer    Customer                    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  activations CustomerActivationRequest[]
+
+  @@unique([customerId, partnerCode])
+  @@index([partnerCode, createdAt])
+}
+
+model CustomerActivationRequest {
+  id             String                      @id @db.Uuid
+  providerLinkId String                      @db.Uuid
+  methodCode     String
+  status         CustomerActivationStatus    @default(EN_COURS)
+  version        Int                         @default(1)
+  createdBy      String                      @db.Uuid
+  updatedBy      String                      @db.Uuid
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  providerLink   CustomerProviderLink        @relation(fields: [providerLinkId], references: [id], onDelete: Restrict)
+  history        CustomerActivationHistory[]
+
+  @@unique([providerLinkId, methodCode])
+  @@index([status, updatedAt])
+}
+
+model CustomerActivationHistory {
+  id                  String                    @id @db.Uuid
+  activationRequestId String                    @db.Uuid
+  actorId             String                    @db.Uuid
+  fromStatus          CustomerActivationStatus?
+  toStatus            CustomerActivationStatus
+  createdAt           DateTime                  @default(now())
+  activationRequest   CustomerActivationRequest @relation(fields: [activationRequestId], references: [id], onDelete: Restrict)
+
+  @@index([activationRequestId, createdAt])
+}
+
+model PartnerCatalogProjectionState {
+  id                String   @id
+  status            String
+  catalogVersion    Int      @default(0)
+  lastEventSequence Int      @default(0)
+  syncedAt          DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PartnerCatalogProjectedMethod {
+  partnerCode    String
+  partnerNameFr  String
+  partnerNameEn  String
+  partnerStatus  String
+  methodCode     String
+  methodNameFr   String
+  methodNameEn   String
+  methodStatus   String
+  countryCodes   String[]
+  currencyCodes  String[]
+  environments   String[]
+  imageId        String?  @db.Uuid
+  imageUrl       String?
+  catalogVersion Int
+  syncedAt       DateTime @default(now())
+
+  @@id([partnerCode, methodCode])
+  @@index([methodStatus, partnerStatus])
 }

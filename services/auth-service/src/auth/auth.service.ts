@@ -2702,6 +2702,8 @@ export const SENSITIVE_ACTIONS = new Set([
   'iam.identity.email-recovery',
   'iam.identity.email-change',
   'iam.identity.phone-change',
+  'catalog-publication',
+  'catalog-suspension',
 ]);
 
 function normalizeEmail(email: string): string {

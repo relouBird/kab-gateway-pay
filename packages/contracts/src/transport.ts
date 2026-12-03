@@ -1,5 +1,6 @@
 import * as yup from "yup";
 export * from "./customer.js";
+export * from "./partner.js";
 
 /**
  * Schémas Yup et types de transport des parcours d'authentification (CDC-01, ADR-002 D3).
@@ -344,4 +345,6 @@ export interface ApiErrorBody {
 export const STEP_UP_ACTIONS = {
   emailChange: "iam.identity.email-change",
   phoneChange: "iam.identity.phone-change",
+  catalogPublication: "catalog-publication",
+  catalogSuspension: "catalog-suspension",
 } as const;
