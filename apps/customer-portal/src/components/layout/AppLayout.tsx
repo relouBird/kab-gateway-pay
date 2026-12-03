@@ -1,14 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { signOut } from "../../services/sessionManager";
-import { Button } from "../ui/Button";
-import { ConnectedThemeSwitcher } from "../ui/ConnectedThemeSwitcher";
-import { Icon } from "../ui/Icon";
-import type { IconName } from "../ui/Icon";
-import { LanguageSwitcher } from "../ui/LanguageSwitcher";
-import { Logo } from "../ui/Logo";
+import {
+  Button,
+  ConnectedThemeSwitcher,
+  Icon,
+  LanguageSwitcher,
+  Logo,
+  type IconName,
+} from "@kgpay/ui";
 import { SkipLink } from "./AuthLayout";
-import "./ConnectedLayout.css";
+import "@kgpay/ui/styles/connected-layout.css";
 
 /** Gabarit de l'espace connecté. */
 export function AppLayout() {

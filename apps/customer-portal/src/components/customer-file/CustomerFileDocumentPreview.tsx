@@ -1,4 +1,4 @@
-import { Button } from "../ui/Button";
+import { Button } from "@kgpay/ui";
 
 export function CustomerFileDocumentPreview({
   fileName,

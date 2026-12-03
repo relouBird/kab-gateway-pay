@@ -58,8 +58,7 @@ function createReleaseArchive(
       "{}",
     "services/customer-service/node_modules/@kgpay/contracts/package.json":
       "{}",
-    "services/customer-service/node_modules/@kgpay/runtime/package.json":
-      "{}",
+    "services/customer-service/node_modules/@kgpay/runtime/package.json": "{}",
     "services/customer-service/node_modules/@nestjs/core/package.json": "{}",
     "services/customer-service/node_modules/@prisma/adapter-pg/package.json":
       "{}",
@@ -70,6 +69,27 @@ function createReleaseArchive(
       'provider = "postgresql"',
     "services/customer-service/prisma/migrations/20261122000000_init/migration.sql":
       "CREATE TABLE customer_test (id integer);",
+    "services/partner-service/package.json": JSON.stringify({
+      name: "partner-service",
+    }),
+    "services/partner-service/dist/main.js": "module.exports = {};",
+    "services/partner-service/dist/generated/prisma/client.js":
+      "module.exports = {};",
+    "services/partner-service/node_modules/@kgpay/auth-guard/package.json":
+      "{}",
+    "services/partner-service/node_modules/@kgpay/contracts/package.json": "{}",
+    "services/partner-service/node_modules/@kgpay/runtime/package.json": "{}",
+    "services/partner-service/node_modules/@nestjs/core/package.json": "{}",
+    "services/partner-service/node_modules/@prisma/adapter-pg/package.json":
+      "{}",
+    "services/partner-service/node_modules/@prisma/client/package.json": "{}",
+    "services/partner-service/node_modules/sharp/package.json": "{}",
+    "services/partner-service/prisma.config.ts": "export default {};",
+    "services/partner-service/prisma/schema.prisma": "datasource db {}",
+    "services/partner-service/prisma/migrations/migration_lock.toml":
+      'provider = "postgresql"',
+    "services/partner-service/prisma/migrations/20261203000000_init/migration.sql":
+      "CREATE TABLE partner_test (id integer);",
   });
 
   for (const [relativePath, contents] of Object.entries(files)) {
@@ -142,6 +162,33 @@ test("release promotion keeps a dated history and atomically updates dist", (t) 
         "node_modules",
         "@nestjs",
         "core",
+        "package.json",
+      ),
+    ),
+    true,
+  );
+  assert.equal(
+    fs.existsSync(
+      path.join(
+        deployRoot,
+        "dist",
+        "services",
+        "partner-service",
+        "dist",
+        "main.js",
+      ),
+    ),
+    true,
+  );
+  assert.equal(
+    fs.existsSync(
+      path.join(
+        deployRoot,
+        "dist",
+        "services",
+        "partner-service",
+        "node_modules",
+        "sharp",
         "package.json",
       ),
     ),
@@ -227,12 +274,9 @@ test("releases require the customer-service runtime and migrations", (t) => {
   const missingFile =
     "services/customer-service/prisma/migrations/20261122000000_init/migration.sql";
   const tempDir = createTempDirectory(t);
-  const archive = createReleaseArchive(
-    t,
-    tempDir,
-    "a".repeat(40),
-    [missingFile],
-  );
+  const archive = createReleaseArchive(t, tempDir, "a".repeat(40), [
+    missingFile,
+  ]);
 
   assert.throws(
     () =>
@@ -243,6 +287,33 @@ test("releases require the customer-service runtime and migrations", (t) => {
       }),
     /at least one customer-service migration/,
   );
+});
+
+test("releases require the partner-service runtime, sharp and migrations", (t) => {
+  for (const missingFile of [
+    "services/partner-service/dist/main.js",
+    "services/partner-service/node_modules/sharp/package.json",
+    "services/partner-service/prisma/migrations/20261203000000_init/migration.sql",
+  ]) {
+    const tempDir = createTempDirectory(t);
+    const archive = createReleaseArchive(t, tempDir, "a".repeat(40), [
+      missingFile,
+    ]);
+
+    assert.throws(
+      () =>
+        applyRelease({
+          archive,
+          deployRoot: path.join(tempDir, "planet-host"),
+          expectedCommit: "a".repeat(40),
+        }),
+      missingFile.includes("migration.sql")
+        ? /at least one partner-service migration/
+        : new RegExp(
+            `Required release file is missing: ${missingFile.replaceAll("/", "\\/").replaceAll(".", "\\.")}`,
+          ),
+    );
+  }
 });
 
 test("release manager requires an allowed deployment ref", () => {
@@ -375,10 +446,13 @@ test("release metadata uses a UTC date identifier and rejects unsafe archive pat
     /Unsafe or forbidden/,
   );
   assert.deepEqual(
-    validateArchiveEntries([
-      "./manifest.json",
-      "./services/auth-service/node_modules/@nestjs/core/package.json",
-    ], "main"),
+    validateArchiveEntries(
+      [
+        "./manifest.json",
+        "./services/auth-service/node_modules/@nestjs/core/package.json",
+      ],
+      "main",
+    ),
     [
       "manifest.json",
       "services/auth-service/node_modules/@nestjs/core/package.json",
@@ -395,6 +469,19 @@ test("release metadata uses a UTC date identifier and rejects unsafe archive pat
     [
       "manifest.json",
       "services/customer-service/node_modules/@nestjs/core/package.json",
+    ],
+  );
+  assert.deepEqual(
+    validateArchiveEntries(
+      [
+        "./manifest.json",
+        "./services/partner-service/node_modules/sharp/package.json",
+      ],
+      "main",
+    ),
+    [
+      "manifest.json",
+      "services/partner-service/node_modules/sharp/package.json",
     ],
   );
 });

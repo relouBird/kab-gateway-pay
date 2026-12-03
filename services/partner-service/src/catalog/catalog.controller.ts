@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Put,
@@ -42,6 +43,21 @@ export class CatalogController {
   @RequirePermission("partner.catalog.read")
   getMatrix() {
     return this.catalogService.getMatrix();
+  }
+
+  @Get("versions")
+  @RequirePermission("partner.catalog.read")
+  listPublishedVersions(
+    @Query("limit") limit: string | undefined,
+    @Query("before") before: string | undefined,
+  ) {
+    return this.catalogService.listPublishedVersions(limit, before);
+  }
+
+  @Get("versions/:version")
+  @RequirePermission("partner.catalog.read")
+  getPublishedVersion(@Param("version", ParseIntPipe) version: number) {
+    return this.catalogService.getPublishedVersion(version);
   }
 
   @Get("drafts")

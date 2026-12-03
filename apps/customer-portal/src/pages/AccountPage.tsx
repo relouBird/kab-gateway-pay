@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ChangeEmailCard } from "../components/account/ChangeEmailCard";
 import { ChangePasswordCard } from "../components/account/ChangePasswordCard";
 import { ChangePhoneCard } from "../components/account/ChangePhoneCard";
-import { PageTitle } from "../components/ui/PageTitle";
+import { PageTitle } from "@kgpay/ui";
 
 export function AccountPage() {
   const { t } = useTranslation();

@@ -1,9 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import {
-  errorMessageKey,
-  toApiError,
-  type ErrorContext,
-} from "../services/http/apiError";
+import { errorMessageKey, toApiError, type ErrorContext } from "@kgpay/common";
 
 export interface SubmitError {
   key: string;

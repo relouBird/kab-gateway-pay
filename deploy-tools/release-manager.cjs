@@ -37,6 +37,9 @@ function validateArchiveEntries(entries, expectedRef) {
     const isCustomerServiceRuntimeDependency =
       entry === "services/customer-service/node_modules" ||
       entry.startsWith("services/customer-service/node_modules/");
+    const isPartnerServiceRuntimeDependency =
+      entry === "services/partner-service/node_modules" ||
+      entry.startsWith("services/partner-service/node_modules/");
     if (
       entry.startsWith("/") ||
       /^[A-Za-z]:/.test(entry) ||
@@ -45,7 +48,8 @@ function validateArchiveEntries(entries, expectedRef) {
         (segment) =>
           (segment === "node_modules" &&
             !isAuthServiceRuntimeDependency &&
-            !isCustomerServiceRuntimeDependency) ||
+            !isCustomerServiceRuntimeDependency &&
+            !isPartnerServiceRuntimeDependency) ||
           segment === ".env" ||
           segment.startsWith(".env."),
       )
@@ -130,6 +134,46 @@ function validateReleaseDirectory(releaseDir, expectedRef) {
     "services/customer-service/prisma/migrations/migration_lock.toml",
   ]) {
     assertFile(releaseDir, relativePath);
+  }
+
+  for (const relativePath of [
+    "services/partner-service/package.json",
+    "services/partner-service/dist/main.js",
+    "services/partner-service/dist/generated/prisma/client.js",
+    "services/partner-service/node_modules/@kgpay/auth-guard/package.json",
+    "services/partner-service/node_modules/@kgpay/contracts/package.json",
+    "services/partner-service/node_modules/@kgpay/runtime/package.json",
+    "services/partner-service/node_modules/@nestjs/core/package.json",
+    "services/partner-service/node_modules/@prisma/adapter-pg/package.json",
+    "services/partner-service/node_modules/@prisma/client/package.json",
+    "services/partner-service/node_modules/sharp/package.json",
+    "services/partner-service/prisma.config.ts",
+    "services/partner-service/prisma/schema.prisma",
+    "services/partner-service/prisma/migrations/migration_lock.toml",
+  ]) {
+    assertFile(releaseDir, relativePath);
+  }
+
+  const partnerMigrationsDir = path.join(
+    releaseDir,
+    "services",
+    "partner-service",
+    "prisma",
+    "migrations",
+  );
+  if (
+    !fs.existsSync(partnerMigrationsDir) ||
+    !fs.statSync(partnerMigrationsDir).isDirectory() ||
+    !fs
+      .readdirSync(partnerMigrationsDir, { withFileTypes: true })
+      .some((entry) => {
+        if (!entry.isDirectory()) return false;
+        return fs.existsSync(
+          path.join(partnerMigrationsDir, entry.name, "migration.sql"),
+        );
+      })
+  ) {
+    fail("The release must contain at least one partner-service migration.");
   }
 
   const customerMigrationsDir = path.join(

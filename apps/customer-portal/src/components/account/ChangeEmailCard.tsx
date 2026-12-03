@@ -8,10 +8,7 @@ import {
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
-import { OtpInput } from "../ui/OtpInput";
-import { TextField } from "../ui/TextField";
+import { Button, Notice, OtpInput, TextField } from "@kgpay/ui";
 import { StepUpPanel } from "./StepUpPanel";
 
 type Step = "form" | "stepUp" | "verify";

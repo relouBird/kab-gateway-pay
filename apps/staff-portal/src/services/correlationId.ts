@@ -1,4 +1,7 @@
+import { ApiError } from "@kgpay/common";
+
 export function correlationId(error: unknown): string | null {
+  if (error instanceof ApiError) return error.correlationId;
   if (
     typeof error === "object" &&
     error !== null &&

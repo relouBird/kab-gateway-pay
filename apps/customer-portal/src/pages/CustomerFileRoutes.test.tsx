@@ -4,7 +4,7 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomerFileResponse } from "@kgpay/contracts/transport";
-import { ApiError } from "../services/http/apiError";
+import { ApiError } from "@kgpay/common";
 import { customerService } from "../services/customerService";
 import { useSessionStore } from "../stores/sessionStore";
 import i18n from "../i18n";
@@ -18,6 +18,7 @@ vi.mock("../services/customerService", () => ({
   customerService: {
     ensureFile: vi.fn(),
     getTimeline: vi.fn(),
+    getActivations: vi.fn(),
     saveProfile: vi.fn(),
     uploadDocument: vi.fn(),
     readDocument: vi.fn(),
@@ -98,9 +99,36 @@ beforeEach(async () => {
   useSessionStore.setState({ status: "authenticated" });
   vi.mocked(customerService.ensureFile).mockResolvedValue(file);
   vi.mocked(customerService.getTimeline).mockResolvedValue([]);
+  vi.mocked(customerService.getActivations).mockResolvedValue({
+    progress: {
+      globalStatus: "EN_PREPARATION",
+      activeMethods: 0,
+      configuredMethods: 0,
+      progressPercent: 0,
+    },
+    items: [],
+  });
 });
 
 describe("CustomerFileRoutes", () => {
+  it("constate l'activation sans la demander", async () => {
+    vi.mocked(customerService.getActivations).mockResolvedValue({
+      progress: {
+        globalStatus: "ACTIF",
+        activeMethods: 2,
+        configuredMethods: 3,
+        progressPercent: 66,
+      },
+      items: [],
+    });
+
+    renderAt();
+
+    expect(
+      await screen.findByText("Actif — 2 sur 3 méthode(s) active(s)"),
+    ).toBeInTheDocument();
+  });
+
   it("affiche l’état de préparation sans créer le dossier", async () => {
     vi.mocked(customerService.ensureFile).mockResolvedValue({
       status: "EN_PREPARATION",

@@ -144,6 +144,41 @@ jobs:
           fi
           install -m 600 "$generated_customer_env" "$customer_service_env"
 
+          generated_partner_env=".generated/env/partner-service.env"
+          partner_service_env="$RUNNER_TEMP/kgpay-partner-service.env"
+          if [[ ! -s "$generated_partner_env" ]]; then
+            echo "::error::partner-service production environment was not generated."
+            exit 1
+          fi
+          if ! grep -Eq '^NODE_ENV=production\r?$' "$generated_partner_env"; then
+            echo "::error::partner-service environment must configure production mode."
+            exit 1
+          fi
+          if ! node - "$generated_partner_env" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const envFile = process.argv[2];
+          const line = fs.readFileSync(envFile, 'utf8')
+            .split(/\r?\n/)
+            .find((entry) => entry.startsWith('PARTNER_MEDIA_STORAGE_DIR='));
+          if (!line) process.exit(1);
+          const rawValue = line.slice('PARTNER_MEDIA_STORAGE_DIR='.length);
+          let value;
+          try {
+            value = rawValue.startsWith('"') ? JSON.parse(rawValue) : rawValue;
+          } catch {
+            process.exit(1);
+          }
+          if (typeof value !== 'string' || !path.isAbsolute(value)) process.exit(1);
+          const resolved = path.resolve(value);
+          if (resolved === path.parse(resolved).root) process.exit(1);
+          NODE
+          then
+            echo "::error::partner-service media storage must use an absolute Linux path."
+            exit 1
+          fi
+          install -m 600 "$generated_partner_env" "$partner_service_env"
+
       - name: Package static builds and service runtimes
         shell: bash
         run: |
@@ -179,8 +214,11 @@ jobs:
           pnpm --filter customer-service deploy --prod --legacy \
             "$release_dir/services/customer-service"
 
+          pnpm --filter partner-service deploy --prod --legacy \
+            "$release_dir/services/partner-service"
+
           # pnpm deploy may omit generated files ignored by package publishing rules.
-          for service in auth-service customer-service; do
+          for service in auth-service customer-service partner-service; do
             service_dist="services/$service/dist"
             packaged_service="$release_dir/services/$service"
             if [[ ! -s "$service_dist/main.js" ]]; then
@@ -195,6 +233,15 @@ jobs:
           test -f "$release_dir/services/customer-service/prisma.config.ts"
           test -f "$release_dir/services/customer-service/prisma/schema.prisma"
           test -f "$release_dir/services/customer-service/prisma/migrations/migration_lock.toml"
+          test -f "$release_dir/services/partner-service/dist/main.js"
+          test -f "$release_dir/services/partner-service/dist/generated/prisma/client.js"
+          test -f "$release_dir/services/partner-service/node_modules/sharp/package.json"
+          test -f "$release_dir/services/partner-service/node_modules/@kgpay/runtime/package.json"
+          test -f "$release_dir/services/partner-service/prisma.config.ts"
+          test -f "$release_dir/services/partner-service/prisma/schema.prisma"
+          test -f "$release_dir/services/partner-service/prisma/migrations/migration_lock.toml"
+          find "$release_dir/services/partner-service/prisma/migrations" \
+            -mindepth 2 -name migration.sql -print -quit | grep -q .
 
           bash deploy-tools/build-argon2-for-planethoster.sh "$release_dir"
 
@@ -235,6 +282,45 @@ jobs:
           const prisma = new PrismaClient({ adapter });
           if (typeof prisma.$connect !== 'function') process.exit(1);
           prisma.$disconnect().catch(() => { process.exitCode = 1; });
+          NODE
+          )
+
+          (
+            cd "$release_dir/services/partner-service"
+            test ! -e .env
+            node <<'NODE'
+          require('@kgpay/auth-guard');
+          require('@kgpay/contracts');
+          require('@kgpay/runtime');
+          require('@nestjs/core');
+          const { PrismaClient } = require('./dist/generated/prisma/client.js');
+          const { PrismaPg } = require('@prisma/adapter-pg');
+          const adapter = new PrismaPg({
+            connectionString: 'postgresql://build:synthetic@127.0.0.1:5432/kgpay',
+            connectionTimeoutMillis: 1000,
+          });
+          const prisma = new PrismaClient({ adapter });
+          if (typeof prisma.$connect !== 'function') process.exit(1);
+          const sharp = require('sharp');
+          sharp({
+            create: {
+              width: 1,
+              height: 1,
+              channels: 4,
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+            },
+          })
+            .png()
+            .toBuffer()
+            .then((image) => sharp(image).metadata())
+            .then((metadata) => {
+              if (metadata.width !== 1 || metadata.height !== 1) process.exit(1);
+            })
+            .then(() => prisma.$disconnect())
+            .catch((error) => {
+              console.error(error);
+              process.exitCode = 1;
+            });
           NODE
           )
 
@@ -306,6 +392,8 @@ jobs:
           SERVER_AUTH_SERVICE_APP_ROOT: ${{ secrets.SERVER_AUTH_SERVICE_APP_ROOT }}
           SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE: ${{ secrets.SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE }}
           SERVER_CUSTOMER_SERVICE_APP_ROOT: ${{ secrets.SERVER_CUSTOMER_SERVICE_APP_ROOT }}
+          SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE: ${{ secrets.SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE }}
+          SERVER_PARTNER_SERVICE_APP_ROOT: ${{ secrets.SERVER_PARTNER_SERVICE_APP_ROOT }}
           SERVER_KGAPPS_ROOT: ${{ secrets.SERVER_KGAPPS_ROOT }}
           REPOSITORY: ${{ github.repository }}
           DEPLOY_MODE: ${{ inputs.mode }}
@@ -336,6 +424,8 @@ jobs:
           SERVER_AUTH_SERVICE_APP_ROOT: ${{ secrets.SERVER_AUTH_SERVICE_APP_ROOT }}
           SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE: ${{ secrets.SERVER_CUSTOMER_SERVICE_NODE_ENV_ACTIVATE }}
           SERVER_CUSTOMER_SERVICE_APP_ROOT: ${{ secrets.SERVER_CUSTOMER_SERVICE_APP_ROOT }}
+          SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE: ${{ secrets.SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE }}
+          SERVER_PARTNER_SERVICE_APP_ROOT: ${{ secrets.SERVER_PARTNER_SERVICE_APP_ROOT }}
           SERVER_KGAPPS_ROOT: ${{ secrets.SERVER_KGAPPS_ROOT }}
           REPOSITORY: ${{ github.repository }}
           DEPLOY_MODE: ${{ inputs.mode }}

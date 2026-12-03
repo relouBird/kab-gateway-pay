@@ -1,0 +1,33 @@
+{
+  "name": "@kgpay/common",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Helpers techniques frontend partagés (HTTP, i18n, formulaires, Money, état serveur). Sans règle métier.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint --type-aware src/",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kgpay/contracts": "workspace:*",
+    "@tanstack/react-query": "^5.90.0",
+    "axios": "^1.21.1",
+    "i18next": "^27.2.4",
+    "react": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "yup": "^1.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2008",
+    "typescript": "^6.0.2",
+    "vitest": "^5.1.1"
+  }
+}

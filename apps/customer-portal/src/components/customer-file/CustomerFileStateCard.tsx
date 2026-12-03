@@ -1,5 +1,4 @@
-import type { BadgeTone } from "../ui/StatusBadge";
-import { StatusBadge } from "../ui/StatusBadge";
+import { StatusBadge, type BadgeTone } from "@kgpay/ui";
 
 export function CustomerFileStateCard({
   title,

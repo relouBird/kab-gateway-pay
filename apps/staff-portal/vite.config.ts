@@ -20,6 +20,7 @@ export default defineConfig({
     env: {
       VITE_AUTH_API_URL: "http://localhost:3000",
       VITE_CUSTOMER_API_URL: "http://localhost:3001",
+      VITE_PARTNER_API_URL: "http://localhost:3002",
     },
   },
 });

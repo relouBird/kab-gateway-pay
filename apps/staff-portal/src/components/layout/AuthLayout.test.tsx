@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import i18n from "../../i18n";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "@kgpay/ui";
 import { AuthLayout } from "./AuthLayout";
 
 describe("AuthLayout", () => {

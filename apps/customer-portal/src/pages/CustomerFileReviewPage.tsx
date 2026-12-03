@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
-import { Button } from "../components/ui/Button";
-import { ConfirmationDialog } from "../components/ui/ConfirmationDialog";
+import { Button, ConfirmationDialog } from "@kgpay/ui";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 

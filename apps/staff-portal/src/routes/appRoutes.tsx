@@ -1,4 +1,14 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
+import { ActiveCatalogPage } from "../features/catalog/ActiveCatalogPage";
+import { ApprovalsPage } from "../features/catalog/ApprovalsPage";
+import { DraftEditorPage } from "../features/catalog/DraftEditorPage";
+import { DraftsPage } from "../features/catalog/DraftsPage";
+import { HistoryPage } from "../features/catalog/HistoryPage";
+import { MediaPage } from "../features/catalog/MediaPage";
+import {
+  VersionDetailPage,
+  VersionsPage,
+} from "../features/catalog/VersionsPages";
 import { AuthLayout } from "../components/layout/AuthLayout";
 import { StaffLayout } from "../components/layout/StaffLayout";
 import {
@@ -15,7 +25,7 @@ import { ForgotPasswordPage } from "../pages/auth/ForgotPasswordPage";
 import { InvitationPage } from "../pages/auth/InvitationPage";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { MfaPage } from "../pages/auth/MfaPage";
-import { NotFoundPage } from "../pages/NotFoundPage";
+import { NotFoundPage } from "@kgpay/ui";
 import { StaffSessionsPage } from "../pages/StaffSessionsPage";
 
 export const appRoutes = createBrowserRouter([
@@ -47,6 +57,24 @@ export const appRoutes = createBrowserRouter([
             element: <CustomerFileReviewPage />,
           },
           { path: "/customers/catalogs", element: <CustomerCatalogPage /> },
+          {
+            path: "/catalog/partners",
+            element: <Navigate to="/catalog/partners/active" replace />,
+          },
+          { path: "/catalog/partners/active", element: <ActiveCatalogPage /> },
+          { path: "/catalog/partners/versions", element: <VersionsPage /> },
+          {
+            path: "/catalog/partners/versions/:version",
+            element: <VersionDetailPage />,
+          },
+          { path: "/catalog/partners/drafts", element: <DraftsPage /> },
+          {
+            path: "/catalog/partners/drafts/:id",
+            element: <DraftEditorPage />,
+          },
+          { path: "/catalog/partners/approvals", element: <ApprovalsPage /> },
+          { path: "/catalog/partners/history", element: <HistoryPage /> },
+          { path: "/catalog/partners/media", element: <MediaPage /> },
         ],
       },
     ],

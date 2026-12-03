@@ -2,15 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
+  CustomerActivationProgress,
   CustomerFileResponse,
   CustomerTimelineEvent,
 } from "@kgpay/contracts/transport";
 import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
-import { PageTitle } from "../ui/PageTitle";
-import { ToastNotice } from "../ui/ToastNotice";
-import { toApiError } from "../../services/http/apiError";
+import { Button, Notice, PageTitle, ToastNotice } from "@kgpay/ui";
+import { toApiError } from "@kgpay/common";
 import { customerFileErrorKey } from "../../services/customerFileErrors";
 import { customerService } from "../../services/customerService";
 import { useSessionStore } from "../../stores/sessionStore";
@@ -85,6 +83,8 @@ export function CustomerFileLayout() {
   const [error, setError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [activation, setActivation] =
+    useState<CustomerActivationProgress | null>(null);
 
   const reportError = useCallback((caught: unknown) => {
     const apiError = toApiError(caught);
@@ -130,6 +130,11 @@ export function CustomerFileLayout() {
       setProfile(nextFile.profile);
       setDirtyValues({});
       setLoadState("ready");
+      // L'activation est seulement constatée ; son échec ne bloque pas le dossier.
+      customerService
+        .getActivations()
+        .then((response) => setActivation(response.progress))
+        .catch(() => setActivation(null));
     } catch (caught) {
       const apiError = toApiError(caught);
       if (apiError.status === 409) {
@@ -196,7 +201,26 @@ export function CustomerFileLayout() {
       : t("file.preparing");
   const stateTone =
     loadState === "ready" && file ? statusTone(file.status) : "pending";
-  const activationText = t("file.activationUnavailable");
+  const activationText = activation
+    ? t("file.activationSummary", {
+        status: t(`file.activationStatus.${activation.globalStatus}`, {
+          defaultValue: t("file.activationUnavailable"),
+        }),
+        active: activation.activeMethods,
+        configured: activation.configuredMethods,
+      })
+    : t("file.activationUnavailable");
+  const activationTone: FileStateTone =
+    activation?.globalStatus === "ACTIF"
+      ? "confirmed"
+      : activation?.globalStatus === "SUSPENDU"
+        ? "action"
+        : activation?.globalStatus === "CLOTURE" ||
+            activation?.globalStatus === "REJETE"
+          ? "failed"
+          : activation
+            ? "pending"
+            : "unknown";
 
   return (
     <section className="page customer-file">
@@ -219,7 +243,7 @@ export function CustomerFileLayout() {
         <CustomerFileStateCard
           title={t("file.activation")}
           status={activationText}
-          tone="unknown"
+          tone={activationTone}
         />
       </div>
       <nav className="customer-file__tabs" aria-label={t("file.navigation")}>

@@ -11,6 +11,7 @@ import {
   CATALOG_PUBLICATION_ACTION,
   CATALOG_SUSPENSION_ACTION,
   type CatalogDraftInput,
+  type PublishedCatalogVersionPage,
   type CreateCatalogDraftRequest,
   type EmergencySuspensionRequest,
   type PartnerContactInput,
@@ -204,6 +205,110 @@ export class CatalogService {
             }),
           ),
       ),
+    };
+  }
+
+  async listPublishedVersions(
+    rawLimit: string | undefined,
+    before: string | undefined,
+  ): Promise<PublishedCatalogVersionPage> {
+    const limit = rawLimit === undefined ? 50 : Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException(
+        "limit must be an integer between 1 and 100.",
+      );
+    }
+
+    if (before !== undefined && !/^[1-9]\d*$/.test(before)) {
+      throw new BadRequestException(
+        "before must be a positive catalog version.",
+      );
+    }
+    const beforeVersion = before === undefined ? undefined : Number(before);
+    if (beforeVersion !== undefined && !Number.isSafeInteger(beforeVersion)) {
+      throw new BadRequestException(
+        "before must be a positive catalog version.",
+      );
+    }
+
+    const state = await this.prisma.catalogState.findUnique({
+      where: { id: CATALOG_STATE_ID },
+    });
+    if (!state) {
+      throw new Error(
+        "Catalog state is missing; apply partner-service migrations.",
+      );
+    }
+
+    const versions = await this.prisma.catalogVersion.findMany({
+      where: {
+        status: "PUBLISHED",
+        ...(beforeVersion === undefined
+          ? {}
+          : { version: { lt: beforeVersion } }),
+      },
+      orderBy: { version: "desc" },
+      take: limit + 1,
+      select: {
+        id: true,
+        version: true,
+        publishedAt: true,
+        sourceVersion: true,
+      },
+    });
+    const hasMore = versions.length > limit;
+    const page = hasMore ? versions.slice(0, limit) : versions;
+    const items = page.map((version) => {
+      if (version.version === null) {
+        throw new Error("Published catalog version has no version number.");
+      }
+      return {
+        catalogVersion: version.version,
+        publishedAt: version.publishedAt?.toISOString() ?? null,
+        sourceVersion: version.sourceVersion,
+        isActive: version.id === state.activeVersionId,
+      };
+    });
+
+    return {
+      items,
+      nextBefore: hasMore ? (page[page.length - 1]?.version ?? null) : null,
+    };
+  }
+
+  async getPublishedVersion(
+    versionNumber: number,
+  ): Promise<Record<string, unknown>> {
+    if (!Number.isSafeInteger(versionNumber) || versionNumber < 1) {
+      throw new BadRequestException(
+        "version must be a positive catalog version.",
+      );
+    }
+
+    const state = await this.prisma.catalogState.findUnique({
+      where: { id: CATALOG_STATE_ID },
+    });
+    if (!state) {
+      throw new Error(
+        "Catalog state is missing; apply partner-service migrations.",
+      );
+    }
+
+    const version = await this.prisma.catalogVersion.findUnique({
+      where: { version: versionNumber },
+      include: CATALOG_VERSION_INCLUDE,
+    });
+    if (
+      !version ||
+      version.status !== "PUBLISHED" ||
+      version.version === null
+    ) {
+      throw new NotFoundException("Published catalog version not found.");
+    }
+
+    return {
+      ...this.toSnapshot(version),
+      isActive: version.id === state.activeVersionId,
     };
   }
 
@@ -1587,6 +1692,7 @@ export class CatalogService {
           environments: method.environments,
           imageId: method.imageId,
           imageUrl: method.imageId ? `/media/${method.imageId}` : null,
+          restrictions: method.restrictions,
           capabilities: method.capabilities.map((capability) => ({
             code: capability.code,
             supported: capability.supported,

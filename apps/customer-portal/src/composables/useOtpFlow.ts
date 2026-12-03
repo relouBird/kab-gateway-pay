@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { env } from "../config/env";
-import { currentLanguage } from "../i18n";
+import { currentLanguage } from "@kgpay/common";
 import { authService } from "../services/authService";
 import { useOtpFlowStore, type OtpPurpose } from "../stores/otpFlowStore";
 

@@ -1,4 +1,4 @@
-import axios from "axios";
+import { toApiError } from "@kgpay/common";
 import { authService } from "./authService";
 import { registerRefreshHandler } from "./http";
 import { useSessionStore } from "../stores/sessionStore";
@@ -18,7 +18,7 @@ async function performRefresh(): Promise<string | null> {
     useSessionStore.getState().setSession(tokens);
     return tokens.accessToken;
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response) {
+    if (toApiError(error).kind === "http") {
       useSessionStore.getState().clearSession();
     }
     return null;

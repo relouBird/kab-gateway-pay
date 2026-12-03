@@ -18,6 +18,9 @@ customer_service_env_name="${13}"
 repository="${14}"
 mode="${15}"
 target_branch="${16}"
+partner_service_env_name="${17}"
+partner_node_env="${18}"
+partner_app_root="${19}"
 
 case "$target_branch" in
   main|test) ;;
@@ -47,6 +50,14 @@ customer_runtime_source="$root/dist/services/customer-service"
 customer_runtime_dir="$customer_app_root/runtime"
 customer_runtime_stage="$customer_app_root/.runtime-next-$archive_name"
 customer_runtime_previous="$customer_app_root/.runtime-previous-$archive_name"
+partner_service_env_upload="$root/incoming/$partner_service_env_name"
+partner_service_env_file="$partner_app_root/.generated/env/partner-service.env"
+partner_service_env_stage="$partner_app_root/.generated/env-stage-$archive_name"
+partner_service_env_next="$partner_service_env_file.next-$archive_name"
+partner_runtime_source="$root/dist/services/partner-service"
+partner_runtime_dir="$partner_app_root/runtime"
+partner_runtime_stage="$partner_app_root/.runtime-next-$archive_name"
+partner_runtime_previous="$partner_app_root/.runtime-previous-$archive_name"
 clone_tmp=""
 clone_tmp_owned=0
 runtime_previous_moved=0
@@ -57,6 +68,10 @@ customer_service_env_stage_owned=0
 customer_service_env_next_owned=0
 customer_runtime_previous_moved=0
 customer_runtime_stage_owned=0
+partner_service_env_stage_owned=0
+partner_service_env_next_owned=0
+partner_runtime_previous_moved=0
+partner_runtime_stage_owned=0
 
 cleanup_runtime() {
   if [ "$clone_tmp_owned" -eq 1 ] && [ -n "$clone_tmp" ] && [ -d "$clone_tmp" ]; then
@@ -67,6 +82,9 @@ cleanup_runtime() {
   fi
   if [ -e "$customer_service_env_upload" ]; then
     rm -f -- "$customer_service_env_upload"
+  fi
+  if [ -e "$partner_service_env_upload" ]; then
+    rm -f -- "$partner_service_env_upload"
   fi
   if [ "$service_env_stage_owned" -eq 1 ] && [ -d "$service_env_stage" ]; then
     rm -rf -- "$service_env_stage"
@@ -88,6 +106,23 @@ cleanup_runtime() {
   if [ "$customer_runtime_stage_owned" -eq 1 ] &&
     [ -d "$customer_runtime_stage" ]; then
     rm -rf -- "$customer_runtime_stage"
+  fi
+  if [ "$partner_service_env_stage_owned" -eq 1 ] &&
+    [ -d "$partner_service_env_stage" ]; then
+    rm -rf -- "$partner_service_env_stage"
+  fi
+  if [ "$partner_service_env_next_owned" -eq 1 ] &&
+    [ -e "$partner_service_env_next" ]; then
+    rm -f -- "$partner_service_env_next"
+  fi
+  if [ "$partner_runtime_stage_owned" -eq 1 ] &&
+    [ -d "$partner_runtime_stage" ]; then
+    rm -rf -- "$partner_runtime_stage"
+  fi
+  if [ "$partner_runtime_previous_moved" -eq 1 ] &&
+    [ ! -e "$partner_runtime_dir" ] &&
+    [ -e "$partner_runtime_previous" ]; then
+    mv "$partner_runtime_previous" "$partner_runtime_dir"
   fi
   if [ "$customer_runtime_previous_moved" -eq 1 ] &&
     [ ! -e "$customer_runtime_dir" ] &&
@@ -121,10 +156,14 @@ assert_separate_paths() {
 
 assert_separate_paths "$root" "$auth_app_root"
 assert_separate_paths "$root" "$customer_app_root"
+assert_separate_paths "$root" "$partner_app_root"
 assert_separate_paths "$root" "$portal_apps_root"
 assert_separate_paths "$auth_app_root" "$portal_apps_root"
 assert_separate_paths "$auth_app_root" "$customer_app_root"
+assert_separate_paths "$auth_app_root" "$partner_app_root"
 assert_separate_paths "$customer_app_root" "$portal_apps_root"
+assert_separate_paths "$customer_app_root" "$partner_app_root"
+assert_separate_paths "$partner_app_root" "$portal_apps_root"
 
 if [ ! -f "$deploy_node_env" ]; then
   echo "ERROR: SERVER_NODE_ENV_ACTIVATE does not point to an existing Node activation script."
@@ -146,8 +185,20 @@ if [ ! -d "$customer_app_root" ]; then
   echo "ERROR: SERVER_CUSTOMER_SERVICE_APP_ROOT does not exist or is not a directory."
   exit 1
 fi
+if [ ! -f "$partner_node_env" ]; then
+  echo "ERROR: SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE does not point to an existing Node activation script."
+  exit 1
+fi
+if [ ! -d "$partner_app_root" ]; then
+  echo "ERROR: SERVER_PARTNER_SERVICE_APP_ROOT does not exist or is not a directory."
+  exit 1
+fi
 if [ ! -s "$customer_service_env_upload" ]; then
   echo "ERROR: Uploaded customer-service environment is missing from the private incoming directory."
+  exit 1
+fi
+if [ ! -s "$partner_service_env_upload" ]; then
+  echo "ERROR: Uploaded partner-service environment is missing from the private incoming directory."
   exit 1
 fi
 if [ -e "$customer_service_env_stage" ] || [ -e "$customer_service_env_next" ]; then
@@ -160,6 +211,22 @@ if [ -e "$customer_runtime_stage" ] || [ -e "$customer_runtime_previous" ]; then
 fi
 if [ -e "$customer_runtime_dir" ] && [ ! -d "$customer_runtime_dir" ]; then
   echo "ERROR: customer-service runtime path exists but is not a directory."
+  exit 1
+fi
+if [ -e "$partner_runtime_dir" ] && [ ! -d "$partner_runtime_dir" ]; then
+  echo "ERROR: partner-service runtime path exists but is not a directory."
+  exit 1
+fi
+if [ -e "$partner_service_env_stage" ] || [ -e "$partner_service_env_next" ]; then
+  echo "ERROR: An earlier partner-service environment installation is incomplete."
+  exit 1
+fi
+if [ -e "$partner_runtime_stage" ] || [ -e "$partner_runtime_previous" ]; then
+  echo "ERROR: An earlier partner-service runtime promotion is incomplete."
+  exit 1
+fi
+if [ -e "$partner_runtime_dir" ] && [ ! -d "$partner_runtime_dir" ]; then
+  echo "ERROR: partner-service runtime path exists but is not a directory."
   exit 1
 fi
 if [ ! -s "$service_env_upload" ]; then
@@ -221,7 +288,17 @@ grep -Eq '^CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED=false\r?$' "$staged_custo
   echo "ERROR: Synthetic document uploads must remain disabled."
   exit 1
 }
-
+mkdir -p "$partner_app_root/.generated"
+chmod 700 "$partner_app_root/.generated"
+mkdir -m 700 "$partner_service_env_stage"
+partner_service_env_stage_owned=1
+staged_partner_service_env="$partner_service_env_stage/partner-service.env"
+mv "$partner_service_env_upload" "$staged_partner_service_env"
+chmod 600 "$staged_partner_service_env"
+grep -Eq '^NODE_ENV=production\r?$' "$staged_partner_service_env" || {
+  echo "ERROR: Uploaded partner-service environment is not configured for production."
+  exit 1
+}
 if [ "$mode" = "initialize" ]; then
   if [ -e "$repository_dir" ] || [ -e "$root/dist" ] || [ -e "$root/local-builds" ]; then
     echo "ERROR: Deployment paths already exist; initialization is only for a new target."
@@ -233,6 +310,10 @@ if [ "$mode" = "initialize" ]; then
   fi
   if [ -e "$customer_runtime_dir" ]; then
     echo "ERROR: customer-service runtime already exists; initialization is only for a new target."
+    exit 1
+  fi
+  if [ -e "$partner_runtime_dir" ]; then
+    echo "ERROR: partner-service runtime already exists; initialization is only for a new target."
     exit 1
   fi
   clone_tmp="$root/.repository-init-$archive_name"
@@ -287,12 +368,20 @@ if [ ! -d "$customer_runtime_source" ]; then
   echo "ERROR: The release manager did not publish the customer-service runtime source."
   exit 1
 fi
+if [ ! -d "$partner_runtime_source" ]; then
+  echo "ERROR: The release manager did not publish the partner-service runtime source."
+  exit 1
+fi
 if [ -e "$runtime_dir" ] && [ ! -d "$runtime_dir" ]; then
   echo "ERROR: auth-service runtime path exists but is not a directory."
   exit 1
 fi
 if [ "$mode" = "deploy" ] && [ ! -d "$runtime_dir" ]; then
   echo "ERROR: auth-service runtime is not initialized."
+  exit 1
+fi
+if [ "$mode" = "deploy" ] && [ ! -d "$partner_runtime_dir" ]; then
+  echo "ERROR: partner-service runtime is not initialized."
   exit 1
 fi
 if [ -d "$runtime_dir" ]; then
@@ -302,6 +391,18 @@ if [ -d "$runtime_dir" ]; then
       exit 1
     fi
   done
+fi
+if [ -d "$partner_runtime_dir" ]; then
+  for env_file in "$partner_runtime_dir"/.env "$partner_runtime_dir"/.env.*; do
+    if [ -e "$env_file" ]; then
+      echo "ERROR: Move private runtime configuration outside partner-service/runtime."
+      exit 1
+    fi
+  done
+fi
+if [ -e "$partner_runtime_stage" ] || [ -e "$partner_runtime_previous" ]; then
+  echo "ERROR: An earlier partner-service runtime promotion is incomplete."
+  exit 1
 fi
 if [ -e "$runtime_stage" ] || [ -e "$runtime_previous" ]; then
   echo "ERROR: An earlier runtime promotion is incomplete."
@@ -350,6 +451,23 @@ if [ "$customer_runtime_previous_moved" -eq 1 ]; then
   customer_runtime_previous_moved=0
 fi
 
+mkdir "$partner_runtime_stage"
+partner_runtime_stage_owned=1
+cp -a "$partner_runtime_source/." "$partner_runtime_stage/"
+if [ -e "$partner_runtime_dir" ]; then
+  mv "$partner_runtime_dir" "$partner_runtime_previous"
+  partner_runtime_previous_moved=1
+fi
+if ! mv "$partner_runtime_stage" "$partner_runtime_dir"; then
+  echo "ERROR: Could not activate the new partner-service runtime."
+  exit 1
+fi
+partner_runtime_stage_owned=0
+if [ "$partner_runtime_previous_moved" -eq 1 ]; then
+  rm -rf -- "$partner_runtime_previous"
+  partner_runtime_previous_moved=0
+fi
+
 mkdir -p "$(dirname "$customer_service_env_file")"
 mv "$staged_customer_service_env" "$customer_service_env_next"
 customer_service_env_next_owned=1
@@ -364,6 +482,21 @@ for obsolete_env in \
 done
 rmdir "$customer_service_env_stage"
 customer_service_env_stage_owned=0
+
+mkdir -p "$(dirname "$partner_service_env_file")"
+mv "$staged_partner_service_env" "$partner_service_env_next"
+partner_service_env_next_owned=1
+mv "$partner_service_env_next" "$partner_service_env_file"
+partner_service_env_next_owned=0
+for obsolete_env in \
+  "$partner_app_root/.generated/env/partner-service.build.env" \
+  "$partner_app_root/.generated/env/partner-service.runtime.env"; do
+  if [ -e "$obsolete_env" ] || [ -L "$obsolete_env" ]; then
+    rm -f -- "$obsolete_env"
+  fi
+done
+rmdir "$partner_service_env_stage"
+partner_service_env_stage_owned=0
 
 mkdir -p "$(dirname "$service_env_file")"
 mv "$staged_service_env" "$service_env_next"
@@ -400,6 +533,15 @@ else
       --json \
       --interpreter=nodejs \
       --app-root="$customer_app_root"
+  )
+  (
+    source "$partner_node_env"
+    set -u
+    node --version
+    /usr/sbin/cloudlinux-selector restart \
+      --json \
+      --interpreter=nodejs \
+      --app-root="$partner_app_root"
   )
 fi
 

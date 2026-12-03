@@ -5,7 +5,7 @@ import {
   isAccessTokenExpiring,
   useSessionStore,
 } from "../../stores/sessionStore";
-import { createHttpClient } from "./createHttpClient";
+import { createHttpClient } from "@kgpay/common";
 
 type RefreshHandler = () => Promise<string | null>;
 

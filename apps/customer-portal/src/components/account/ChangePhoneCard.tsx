@@ -4,9 +4,7 @@ import { STEP_UP_ACTIONS, changePhoneSchema } from "@kgpay/contracts/transport";
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
-import { TextField } from "../ui/TextField";
+import { Button, Notice, TextField } from "@kgpay/ui";
 import { StepUpPanel } from "./StepUpPanel";
 
 const initialValues = { phone: "" };

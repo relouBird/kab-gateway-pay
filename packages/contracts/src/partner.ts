@@ -601,6 +601,194 @@ export const emergencySuspensionRequestSchema = yup
   })
   .required();
 
+/** Réponses de `partner-service` consommées par les portails ; reflètent les DTO réels du contrôleur. */
+export interface CatalogLimitView {
+  currencyCode: CurrencyCode;
+  minimumAmountMinor: string;
+  maximumAmountMinor: string;
+  validFrom: string;
+  validTo: string | null;
+}
+
+export interface CatalogCapabilityView {
+  code: MethodCapabilityCode;
+  supported: boolean;
+  supportsPartial: boolean;
+  limits: CatalogLimitView[];
+}
+
+export interface CatalogMethodView {
+  code: string;
+  type: PaymentMethodType;
+  nameFr: string;
+  nameEn: string;
+  status: PaymentMethodStatus;
+  countryCodes: string[];
+  currencyCodes: CurrencyCode[];
+  channels: (typeof METHOD_CHANNELS)[number][];
+  customerProfiles: (typeof CUSTOMER_PROFILES)[number][];
+  environments: (typeof METHOD_ENVIRONMENTS)[number][];
+  imageId: string | null;
+  imageUrl: string | null;
+  capabilities: CatalogCapabilityView[];
+}
+
+export interface CatalogPartnerView {
+  code: string;
+  type: PartnerType;
+  nameFr: string;
+  nameEn: string;
+  countryCode: string;
+  status: PartnerStatus;
+  methods: CatalogMethodView[];
+}
+
+/** `GET /catalog/active` : version publiée, sans contacts ni restrictions. */
+export interface ActiveCatalogResponse {
+  status: "PUBLISHED" | "UNINITIALIZED";
+  catalogVersion: number;
+  publishedAt?: string | null;
+  countries: string[];
+  currencies: string[];
+  partners: CatalogPartnerView[];
+}
+
+/** `GET /catalog/matrix` : une ligne par méthode de la version publiée. */
+export interface CatalogMatrixResponse {
+  catalogVersion: number;
+  items: Array<{
+    partnerCode: string;
+    partnerNameFr: string;
+    partnerNameEn: string;
+    partnerStatus: PartnerStatus;
+    method: CatalogMethodView;
+  }>;
+}
+
+/** `GET /catalog/versions` : versions publiées conservées, immuables ; `before` est un numéro de version. */
+export interface PublishedCatalogVersionSummary {
+  catalogVersion: number;
+  publishedAt: string | null;
+  sourceVersion: number | null;
+  isActive: boolean;
+}
+
+export interface PublishedCatalogVersionsPage {
+  items: PublishedCatalogVersionSummary[];
+  nextBefore: number | null;
+}
+
+/** `GET /catalog/versions/:version` : lecture seule. */
+export type PublishedCatalogVersionResponse = ActiveCatalogResponse & {
+  isActive: boolean;
+};
+
+export interface CatalogDraftSummary {
+  id: string;
+  revision: number;
+  sourceVersion: number | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CatalogDraftCreated {
+  id: string;
+  revision: number;
+  sourceVersion: number | null;
+}
+
+/** `GET /catalog/drafts/:id` : brouillon complet, contacts déchiffrés ; ne jamais journaliser. */
+export interface CatalogDraftDetail {
+  id: string;
+  revision: number;
+  sourceVersion: number | null;
+  createdBy: string;
+  createdAt: string;
+  countries: { code: string; isOpen: boolean }[];
+  currencies: { code: CurrencyCode; isOpen: boolean }[];
+  partners: Array<
+    Omit<PartnerInput, "methods"> & {
+      methods: Array<
+        Omit<PaymentMethodInput, "capabilities" | "imageId"> & {
+          imageId: string | null;
+          imageUrl: string | null;
+          capabilities: MethodCapabilityInput[];
+        }
+      >;
+    }
+  >;
+}
+
+export interface CatalogDraftSaved {
+  id: string;
+  revision: number;
+  partnerCount: number;
+}
+
+export interface PublicationRequestCreated {
+  id: string;
+  status: "PENDING";
+  expiresAt: string;
+}
+
+export interface PublicationRequestSummary {
+  id: string;
+  catalogVersionId: string;
+  revision: number;
+  requestedBy: string;
+  qualificationAttestation: Record<string, string>;
+  requestedAt: string;
+  expiresAt: string;
+}
+
+export interface PublicationApproved {
+  status: "PUBLISHED";
+  catalogVersion: number;
+}
+
+export interface EmergencySuspensionResult {
+  status: "SUSPENDED";
+  catalogVersion: number;
+}
+
+export interface CatalogHistoryEntry {
+  id: string;
+  catalogVersionId: string | null;
+  actorId: string | null;
+  action: string;
+  entityType: string;
+  entityCode: string | null;
+  reason: string | null;
+  changes: unknown;
+  createdAt: string;
+}
+
+export interface CatalogHistoryPage {
+  items: CatalogHistoryEntry[];
+  nextBefore: string | null;
+}
+
+export interface PublishedCatalogVersionSummary {
+  catalogVersion: number;
+  publishedAt: string | null;
+  sourceVersion: number | null;
+  isActive: boolean;
+}
+
+export interface PublishedCatalogVersionPage {
+  items: PublishedCatalogVersionSummary[];
+  nextBefore: number | null;
+}
+
+export type PublishedCatalogVersionDetail = Omit<
+  ActiveCatalogResponse,
+  "status"
+> & {
+  status: "PUBLISHED";
+  isActive: boolean;
+};
+
 export const PARTNER_EVENT_NAMES = [
   "CatalogVersionPublished",
   "MethodActivated",

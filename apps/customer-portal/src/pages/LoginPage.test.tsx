@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import i18n from "../i18n";
-import { ApiError } from "../services/http/apiError";
+import { ApiError } from "@kgpay/common";
 import { authService } from "../services/authService";
 import { useOtpFlowStore } from "../stores/otpFlowStore";
 import { LoginPage } from "./LoginPage";

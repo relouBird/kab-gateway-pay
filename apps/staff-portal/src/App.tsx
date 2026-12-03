@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { RouterProvider } from "react-router";
 import { LoadingState } from "./components/ui/LoadingState";
-import { ConnectionRestoredPage } from "./pages/ConnectionRestoredPage";
-import { OfflinePage } from "./pages/OfflinePage";
+import { ConnectionRestoredPage, OfflinePage } from "@kgpay/ui";
 import { appRoutes } from "./routes/appRoutes";
 import { restoreSession } from "./services/sessionManager";
 
