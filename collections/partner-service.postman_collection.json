@@ -1,0 +1,404 @@
+{
+  "info": {
+    "name": "KG Pay — partner-service",
+    "description": "Exemples locaux pour le catalogue backend CDC-03. Le contrat OpenAPI sur GET {{baseUrl}}/docs-json reste la référence. Utilisez uniquement des données synthétiques, des tokens locaux et une preuve step-up valide. Aucun partenaire réel ni secret n'est inclus.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{configurationAdminAccessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3002" },
+    { "key": "configurationAdminAccessToken", "value": "" },
+    { "key": "globalSuperAdminAccessToken", "value": "" },
+    { "key": "stepUpProof", "value": "" },
+    { "key": "draftId", "value": "" },
+    { "key": "mediaId", "value": "" },
+    { "key": "publicationRequestId", "value": "" },
+    { "key": "partnerCode", "value": "TEST_PARTNER_001" },
+    { "key": "methodCode", "value": "TEST_METHOD_001" },
+    { "key": "eventHmacSecret", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "API contract and health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /docs-json",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/docs-json",
+              "host": ["{{baseUrl}}"],
+              "path": ["docs-json"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Published catalogue",
+      "item": [
+        {
+          "name": "GET /catalog/active",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/active",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "active"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/matrix",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/matrix",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "matrix"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/history?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "history"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Drafts",
+      "item": [
+        {
+          "name": "POST /catalog/drafts — empty draft",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "drafts"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /catalog/drafts — synthetic XAF demo template",
+          "description": "Creates a non-active, fictional draft. No real partner name or image is seeded.",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template\": \"DEMO_MOBILE_MONEY_XAF\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "drafts"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/drafts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "drafts"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/drafts/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts/{{draftId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "drafts", "{{draftId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /catalog/drafts/:id",
+          "description": "Remplace le contenu du brouillon à la révision indiquée. Utilisez seulement des pays, devises, contrats et partenaires synthétiques; consultez /docs-json pour le schéma complet.",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": 0,\n  \"countries\": [],\n  \"currencies\": [],\n  \"partners\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts/{{draftId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "drafts", "{{draftId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reusable public images",
+      "description": "Use only synthetic public images. Uploads are limited to 512000 bytes; the library deduplicates normalized image content.",
+      "item": [
+        {
+          "name": "GET /catalog/media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "media"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /catalog/media — upload one image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "media"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /media/:id — public immutable image",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/media/{{mediaId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["media", "{{mediaId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Publication with separate identities",
+      "item": [
+        {
+          "name": "POST /catalog/drafts/:id/publication-requests",
+          "description": "The requester confirms with their own step-up proof. Empty drafts are not publishable; qualificationAttestation must cover each method being activated.",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": 0,\n  \"stepUpProof\": \"{{stepUpProof}}\",\n  \"qualificationAttestation\": {\n    \"TEST_METHOD_001\": \"Qualification synthétique confirmée\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/drafts/{{draftId}}/publication-requests",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "catalog",
+                "drafts",
+                "{{draftId}}",
+                "publication-requests"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/publication-requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/publication-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "publication-requests"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /catalog/publication-requests/:id/approve",
+          "description": "Use a different identity from the requester and that approver's own step-up proof.",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{globalSuperAdminAccessToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stepUpProof\": \"{{stepUpProof}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/publication-requests/{{publicationRequestId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "catalog",
+                "publication-requests",
+                "{{publicationRequestId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Emergency suspension",
+      "item": [
+        {
+          "name": "POST /catalog/partners/:code/suspend",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Suspension synthetique de test\",\n  \"stepUpProof\": \"{{stepUpProof}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/partners/{{partnerCode}}/suspend",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "partners", "{{partnerCode}}", "suspend"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /catalog/methods/:code/suspend",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Suspension synthetique de test\",\n  \"stepUpProof\": \"{{stepUpProof}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalog/methods/{{methodCode}}/suspend",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "methods", "{{methodCode}}", "suspend"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Internal snapshot",
+      "description": "Server-to-server only. eventHmacSecret must be configured privately in a local Postman environment and must not be shared.",
+      "item": [
+        {
+          "name": "GET /internal/catalog/snapshot",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timestamp = Math.floor(Date.now() / 1000).toString();",
+                  "pm.variables.set('timestamp', timestamp);",
+                  "const secret = pm.variables.get('eventHmacSecret');",
+                  "if (typeof secret !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(secret)) throw new Error('Configure eventHmacSecret privately as a base64url 32-byte key.');",
+                  "let base64Key = secret.replace(/-/g, '+').replace(/_/g, '/');",
+                  "base64Key += '='.repeat((4 - (base64Key.length % 4)) % 4);",
+                  "const key = CryptoJS.enc.Base64.parse(base64Key);",
+                  "if (key.sigBytes !== 32) throw new Error('eventHmacSecret must represent exactly 32 bytes.');",
+                  "const digest = CryptoJS.HmacSHA256(timestamp + '.', key).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('signature', 'sha256=' + digest);"
+                ]
+              }
+            }
+          ],
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-KGPay-Timestamp", "value": "{{timestamp}}" },
+              { "key": "X-KGPay-Signature", "value": "{{signature}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/internal/catalog/snapshot",
+              "host": ["{{baseUrl}}"],
+              "path": ["internal", "catalog", "snapshot"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

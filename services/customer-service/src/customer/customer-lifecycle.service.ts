@@ -21,6 +21,8 @@ import { consumeCustomerStepUp } from '../security/step-up';
 import { appendCustomerEvent } from '../events/domain-outbox';
 import { createUuidV7 } from '../common/uuid-v7';
 import { parseCatalog, validateProfile } from './catalog-validation';
+import type { CustomerActivationProgress } from '@kgpay/contracts';
+import { createCustomerActivationProgress } from './customer-activation-progress';
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const MAX_DOCUMENTS_PER_FILE = 10;
@@ -65,6 +67,10 @@ export class CustomerLifecycleService {
     if (!file) {
       throw new ConflictException('Customer file is being prepared.');
     }
+    const activationProgress = await this.getActivationProgressForCustomer(
+      customer.id,
+      file.status,
+    );
     return {
       customerId: customer.id,
       contact: decryptContact(
@@ -77,7 +83,8 @@ export class CustomerLifecycleService {
         this.config.piiEncryptionKey,
       ),
       preferredLocale: customer.preferredLocale,
-      globalStatus: deriveGlobalStatus(file.status),
+      globalStatus: activationProgress.globalStatus,
+      activationProgress,
       file: publicFile(file),
     };
   }
@@ -861,8 +868,19 @@ export class CustomerLifecycleService {
     });
     const hasMore = files.length > limit;
     const page = hasMore ? files.slice(0, limit) : files;
+    const activationProgress = await this.getActivationProgressForCustomers(
+      page.map((file) => ({
+        customerId: file.customer.id,
+        fileStatus: file.status,
+      })),
+    );
     return {
-      items: page.map((file) => this.staffFileView(file)),
+      items: page.map((file) =>
+        this.staffFileView(
+          file,
+          requireProgress(activationProgress, file.customer.id),
+        ),
+      ),
       nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
     };
   }
@@ -875,6 +893,10 @@ export class CustomerLifecycleService {
     if (!file) {
       throw new NotFoundException('Customer file not found.');
     }
+    const activationProgress = await this.getActivationProgressForCustomer(
+      file.customer.id,
+      file.status,
+    );
     const [comments, complements, events] = await Promise.all([
       this.prisma.fileComment.findMany({
         where: { customerFileId: file.id },
@@ -890,7 +912,7 @@ export class CustomerLifecycleService {
       }),
     ]);
     return {
-      ...this.staffFileView(file),
+      ...this.staffFileView(file, activationProgress),
       comments,
       complementRequests: complements,
       timeline: events,
@@ -1436,6 +1458,7 @@ export class CustomerLifecycleService {
 
   private staffFileView(
     file: CustomerFileWithCustomer,
+    activationProgress: CustomerActivationProgress,
   ): Record<string, unknown> {
     return {
       ...publicFile(file),
@@ -1453,9 +1476,68 @@ export class CustomerLifecycleService {
           this.config.piiEncryptionKey,
         ),
         preferredLocale: file.customer.preferredLocale,
-        globalStatus: deriveGlobalStatus(file.status),
+        globalStatus: activationProgress.globalStatus,
+        activationProgress,
       },
     };
+  }
+
+  private async getActivationProgressForCustomer(
+    customerId: string,
+    fileStatus: string,
+  ): Promise<CustomerActivationProgress> {
+    const progress = await this.getActivationProgressForCustomers([
+      { customerId, fileStatus },
+    ]);
+    return requireProgress(progress, customerId);
+  }
+
+  private async getActivationProgressForCustomers(
+    customers: Array<{ customerId: string; fileStatus: string }>,
+  ): Promise<Map<string, CustomerActivationProgress>> {
+    const uniqueCustomers = [
+      ...new Map(customers.map((item) => [item.customerId, item])).values(),
+    ];
+    if (uniqueCustomers.length === 0) return new Map();
+    const links = await this.prisma.customerProviderLink.findMany({
+      where: {
+        customerId: { in: uniqueCustomers.map((item) => item.customerId) },
+      },
+      select: {
+        customerId: true,
+        activations: { select: { status: true } },
+      },
+    });
+    const counts = new Map(
+      uniqueCustomers.map(({ customerId }) => [
+        customerId,
+        { configured: 0, active: 0 },
+      ]),
+    );
+    for (const link of links) {
+      const current = counts.get(link.customerId);
+      if (!current) continue;
+      current.configured += link.activations.length;
+      current.active += link.activations.filter(
+        (activation) => activation.status === 'ACTIVE',
+      ).length;
+    }
+    return new Map(
+      uniqueCustomers.map(({ customerId, fileStatus }) => {
+        const count = counts.get(customerId);
+        if (!count) {
+          throw new Error('Customer activation counts were not initialized.');
+        }
+        return [
+          customerId,
+          createCustomerActivationProgress(
+            fileStatus,
+            count.configured,
+            count.active,
+          ),
+        ];
+      }),
+    );
   }
 
   private async getStaffFileForMutation(
@@ -1531,14 +1613,15 @@ function readStringArray(value: unknown): string[] {
   return value;
 }
 
-function deriveGlobalStatus(status: string): string {
-  if (status === 'VALIDE') {
-    return 'VALIDE_SANS_ACTIVATION';
+function requireProgress(
+  progress: Map<string, CustomerActivationProgress>,
+  customerId: string,
+): CustomerActivationProgress {
+  const result = progress.get(customerId);
+  if (!result) {
+    throw new Error('Customer activation progress was not calculated.');
   }
-  if (status === 'SUSPENDU' || status === 'CLOTURE' || status === 'REJETE') {
-    return status;
-  }
-  return 'EN_PREPARATION';
+  return result;
 }
 
 function detectDocumentMimeType(

@@ -17,6 +17,7 @@ Le CDC d'un cœur couvre ses exigences frontend **et** backend. Ne pas créer un
 
 - `services/auth-service` implémente les parcours backend du CDC-01 : OTP e-mail obligatoire, rôles, sessions, administration, audit, outbox et persistance PostgreSQL/Prisma. Le CDC-01 V1 et sa recette sont déclarés clôturés/testés par le porteur du projet au 29 novembre 2026 ; cette mise à jour documentaire n'a pas relancé les tests. `preferredLocale` et les changements de contact/langue sont transmis par l'outbox avec un relais HTTP signé, retries et rejeu opérateur.
 - `services/customer-service` implémente les API backend CDC-02 : base dédiée, réception HMAC/inbox idempotente, profil et cycle de vie client, catalogues versionnés, documents synthétiques, notifications durables, Swagger et outbox. Les événements sortants n'ont pas encore de relais vers des consommateurs non définis ; le catalogue initial attend la conformité et les documents réels sont désactivés tant que leurs protections de production ne sont pas validées.
+- `services/partner-service` implémente le module catalogue backend du CDC-03 : base dédiée, brouillons/versionnement, publication à deux identités avec step-up, suspensions d'urgence, historique append-only, outbox, snapshot HMAC et bibliothèque d'images réutilisables. Le cœur 4, les consommateurs de projection, le frontend, le raccordement du volume public en production et la recette sont hors de cet incrément ; G1 reste à traiter.
 - `apps/customer-portal` couvre le CDC-01 (inscription, OTP e-mail, connexion, récupération/changement de mot de passe, changement d'e-mail/téléphone avec step-up, sessions) et le parcours « Mon dossier » 2A (profil catalogue, pièces synthétiques, soumission, compléments, historique et nouvelle demande). Il consomme `auth-service` et `customer-service` via des instances Axios distinctes et les schémas Yup de `@kgpay/contracts/transport`. En développement, renseigner `VITE_CUSTOMER_API_URL__CUSTOMER_PORTAL` dans `.env` selon `.env.example`.
 - `apps/staff-portal` couvre les parcours d'identité du CDC-01 (connexion OTP, invitation, identités/rôles, récupération d'e-mail staff, audit et sessions) et le cœur 2A (liste et examen des dossiers, notes internes, compléments, décisions avec step-up, cycle de vie, versions de catalogue selon permissions). Les permissions dans l'interface ne remplacent jamais le contrôle backend. Il consomme `customer-service` via `VITE_CUSTOMER_API_URL__STAFF_PORTAL`; le lien du courriel d'invitation reste optionnel via `STAFF_PORTAL_URL__AUTH_SERVICE`.
 - `nexus-gate-web` est un exemple séparé de frontend avec des pages d'authentification, Yup, Zustand et Axios. Il sert de référence de conventions, pas de backend, de contrat API ou de modèle d'identité à recopier.
@@ -58,6 +59,11 @@ pnpm test:e2e:auth-service:isolated
 pnpm test:e2e:auth-service:maildev
 pnpm build:auth-service
 pnpm build:customer-service
+pnpm build:partner-service
+pnpm lint:partner-service
+pnpm typecheck:partner-service
+pnpm test:partner-service
+pnpm format:partner-service
 pnpm build:runtime
 pnpm lint:runtime
 pnpm typecheck:runtime
@@ -74,17 +80,24 @@ pnpm test:customer-portal
 pnpm test:staff-portal
 pnpm start:auth-service
 pnpm start:customer-service
+pnpm start:partner-service
 pnpm db:auth-service:generate
 pnpm db:auth-service:migrate:dev
 pnpm db:auth-service:migrate:deploy
 pnpm db:customer-service:generate
 pnpm db:customer-service:migrate:dev
 pnpm db:customer-service:migrate:deploy
+pnpm db:partner-service:generate
+pnpm db:partner-service:migrate:dev
+pnpm db:partner-service:migrate:deploy
+pnpm partner:catalog:bootstrap
+pnpm outbox:partner-service:dead
+pnpm outbox:partner-service:replay -- <eventId>
 ```
 
 La configuration racine déclare Node.js `>=22.20.0` et pnpm `10.28.2` ; les versions résolues sont verrouillées dans `pnpm-lock.yaml`. Les commandes locales, migrations et essais Swagger d'`auth-service` sont documentés dans [son README](./services/auth-service/README.md).
 
-En développement/test, Swagger est accessible sur `/docs` et son contrat OpenAPI JSON sur `/docs-json`. Les collections Postman sont centralisées dans [`collections/`](./collections/) à la racine, avec un fichier `<service>.postman_collection.json` par service : [auth-service](./collections/auth-service.postman_collection.json) et [customer-service](./collections/customer-service.postman_collection.json). Toute nouvelle collection de service doit suivre cette convention.
+En développement/test, Swagger est accessible sur `/docs` et son contrat OpenAPI JSON sur `/docs-json`. Les collections Postman sont centralisées dans [`collections/`](./collections/) à la racine, avec un fichier `<service>.postman_collection.json` par service : [auth-service](./collections/auth-service.postman_collection.json), [customer-service](./collections/customer-service.postman_collection.json) et [partner-service](./collections/partner-service.postman_collection.json). Toute nouvelle collection de service doit suivre cette convention.
 
 Les scripts racine sont les commandes d'entrée pour les opérations courantes ciblées par workspace (`build:auth-service`, `start:auth-service`, `db:auth-service:*`, `test:*:auth-service`). Les scripts `build`, `dev`, `lint`, `typecheck` et `test` restent déclarés dans chaque workspace pour l'orchestration Turbo.
 

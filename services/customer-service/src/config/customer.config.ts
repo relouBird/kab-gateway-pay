@@ -6,6 +6,8 @@ export interface CustomerConfig {
   databaseUrl: string;
   port: number;
   eventHmacSecret: Buffer;
+  partnerCatalogHmacSecret?: Buffer;
+  partnerCatalogSnapshotUrl?: string;
   jwtVerificationSecrets: readonly string[];
   authIssuer: string;
   authAudience: string;
@@ -44,6 +46,44 @@ function readKey(env: NodeJS.ProcessEnv, name: string): Buffer {
     throw new Error(`${name} must be a base64url-encoded 32-byte key.`);
   }
   return key;
+}
+
+function readOptionalKey(
+  env: NodeJS.ProcessEnv,
+  name: string,
+): Buffer | undefined {
+  const value = env[name]?.trim();
+  return value ? readKey(env, name) : undefined;
+}
+
+function readPartnerCatalogSnapshotUrl(
+  env: NodeJS.ProcessEnv,
+  nodeEnv: CustomerConfig['nodeEnv'],
+): string | undefined {
+  const raw = env.PARTNER_CATALOG_SNAPSHOT_URL?.trim();
+  if (!raw) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(
+      'PARTNER_CATALOG_SNAPSHOT_URL must be a valid URL ending in "/internal/catalog/snapshot".',
+    );
+  }
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    !url.pathname.endsWith('/internal/catalog/snapshot') ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (nodeEnv === 'production' && url.protocol !== 'https:')
+  ) {
+    throw new Error(
+      'PARTNER_CATALOG_SNAPSHOT_URL must be a credential-free URL ending in "/internal/catalog/snapshot" (HTTPS in production).',
+    );
+  }
+  return url.toString();
 }
 
 function readDatabaseUrl(value: string | undefined): string {
@@ -171,6 +211,18 @@ export function readCustomerConfig(env: NodeJS.ProcessEnv): CustomerConfig {
   const piiEncryptionKey = readKey(env, 'CUSTOMER_PII_ENCRYPTION_KEY');
   const piiHashKey = readKey(env, 'CUSTOMER_PII_HASH_KEY');
   const eventHmacSecret = readKey(env, 'EVENT_HMAC_SECRET');
+  const partnerCatalogHmacSecret = readOptionalKey(
+    env,
+    'PARTNER_CATALOG_HMAC_SECRET',
+  );
+  const partnerCatalogSnapshotUrl = readPartnerCatalogSnapshotUrl(env, nodeEnv);
+  if (
+    Boolean(partnerCatalogHmacSecret) !== Boolean(partnerCatalogSnapshotUrl)
+  ) {
+    throw new Error(
+      'PARTNER_CATALOG_HMAC_SECRET and PARTNER_CATALOG_SNAPSHOT_URL must be configured together.',
+    );
+  }
   const authIssuer = env.AUTH_ISSUER?.trim();
   const authAudience = env.AUTH_AUDIENCE?.trim();
   if (!authIssuer || !authAudience) {
@@ -195,12 +247,24 @@ export function readCustomerConfig(env: NodeJS.ProcessEnv): CustomerConfig {
       'Event signing, PII encryption, and PII hashing keys must be different.',
     );
   }
+  if (
+    partnerCatalogHmacSecret &&
+    (partnerCatalogHmacSecret.equals(eventHmacSecret) ||
+      partnerCatalogHmacSecret.equals(piiEncryptionKey) ||
+      partnerCatalogHmacSecret.equals(piiHashKey))
+  ) {
+    throw new Error(
+      'Partner catalog signing, event signing, PII encryption, and PII hashing keys must be different.',
+    );
+  }
   return {
     nodeEnv,
     logLevel,
     databaseUrl: readDatabaseUrl(env.DATABASE_URL),
     port,
     eventHmacSecret,
+    partnerCatalogHmacSecret,
+    partnerCatalogSnapshotUrl,
     jwtVerificationSecrets: readJwtSecrets(env),
     authIssuer,
     authAudience,

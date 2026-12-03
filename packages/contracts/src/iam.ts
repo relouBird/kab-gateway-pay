@@ -1,4 +1,4 @@
-export const PERMISSION_CATALOG_VERSION = 2;
+export const PERMISSION_CATALOG_VERSION = 4;
 
 export const BUILT_IN_ROLES = [
   "CUSTOMER",
@@ -30,12 +30,19 @@ export const PERMISSION_CATALOG = [
   "customer.file.validate",
   "customer.file.reject",
   "customer.document.read",
+  "customer.activation.manage",
   "customer.account.suspend",
   "customer.account.reactivate",
   "customer.account.close",
   "customer.catalog.read",
   "customer.catalog.manage",
   "customer.catalog.publish",
+  "partner.catalog.read",
+  "partner.partner.manage",
+  "partner.method.manage",
+  "partner.catalog.request-publication",
+  "partner.catalog.approve-publication",
+  "partner.method.suspend",
 ] as const;
 
 export type Permission = (typeof PERMISSION_CATALOG)[number];
@@ -57,14 +64,23 @@ export const ROLE_PERMISSIONS: Readonly<
     "customer.file.validate",
     "customer.file.reject",
     "customer.document.read",
+    "customer.activation.manage",
     "customer.account.suspend",
     "customer.account.reactivate",
     "customer.account.close",
+    "partner.catalog.read",
+    "partner.method.suspend",
   ],
   CONFIGURATION_ADMIN: [
     "customer.catalog.read",
     "customer.catalog.manage",
     "customer.catalog.publish",
+    "partner.catalog.read",
+    "partner.partner.manage",
+    "partner.method.manage",
+    "partner.catalog.request-publication",
+    "partner.catalog.approve-publication",
+    "partner.method.suspend",
   ],
 };
 

@@ -12,6 +12,76 @@ export const CUSTOMER_FILE_STATUSES = [
 ] as const;
 
 export type CustomerFileStatus = (typeof CUSTOMER_FILE_STATUSES)[number];
+export const CUSTOMER_ACTIVATION_STATUSES = [
+  "EN_COURS",
+  "ACTIVE",
+  "REFUSEE",
+  "SUSPENDUE",
+] as const;
+export type CustomerActivationStatus =
+  (typeof CUSTOMER_ACTIVATION_STATUSES)[number];
+
+export const CUSTOMER_ACTIVATION_EVENT_NAMES = [
+  "ActivationReviewStarted",
+  "ActivationGranted",
+  "ActivationRejected",
+  "ActivationSuspended",
+] as const;
+export type CustomerActivationEventName =
+  (typeof CUSTOMER_ACTIVATION_EVENT_NAMES)[number];
+
+export interface CustomerActivationDomainEvent {
+  eventId: string;
+  type: CustomerActivationEventName;
+  version: 1;
+  occurredAt: string;
+  producer: "customer-service";
+  aggregateType: "Customer";
+  aggregateId: string;
+  sequence: number;
+  correlationId: string;
+  payload: {
+    customerId: string;
+    activationId: string;
+    partnerCode: string;
+    methodCode: string;
+    status: CustomerActivationStatus;
+    activationVersion: number;
+  };
+}
+
+export interface CustomerActivationProgress {
+  globalStatus: string;
+  activeMethods: number;
+  configuredMethods: number;
+  progressPercent: number;
+}
+
+export interface CustomerMethodActivation {
+  id: string;
+  partnerCode: string;
+  partnerNameFr: string | null;
+  partnerNameEn: string | null;
+  partnerStatus: string | null;
+  methodCode: string;
+  methodNameFr: string | null;
+  methodNameEn: string | null;
+  methodStatus: string | null;
+  countryCodes: string[];
+  currencyCodes: string[];
+  environments: string[];
+  imageId: string | null;
+  imageUrl: string | null;
+  status: CustomerActivationStatus;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerActivationResponse {
+  progress: CustomerActivationProgress;
+  items: CustomerMethodActivation[];
+}
 export type CustomerFieldType =
   | "TEXT"
   | "DATE"
@@ -114,6 +184,7 @@ export interface CustomerSelfResponse {
   contact?: CustomerContact;
   preferredLocale?: "fr" | "en";
   globalStatus?: string;
+  activationProgress?: CustomerActivationProgress;
   file?: CustomerFileSummary;
 }
 
@@ -154,6 +225,7 @@ export interface StaffCustomerFileSummary extends CustomerFileSummary {
     contact: CustomerContact;
     preferredLocale: "fr" | "en";
     globalStatus: string;
+    activationProgress: CustomerActivationProgress;
   };
 }
 
@@ -191,6 +263,33 @@ export const customerProfileUpdateSchema = yup.object({
   expectedVersion: yup.number().integer().min(0).required(),
   values: yup.object().required(),
 });
+
+export const customerActivationCreateSchema = yup
+  .object({
+    partnerCode: yup
+      .string()
+      .trim()
+      .matches(/^[A-Z0-9][A-Z0-9_-]{1,63}$/)
+      .required(),
+    methodCode: yup
+      .string()
+      .trim()
+      .matches(/^[A-Z0-9][A-Z0-9_-]{1,63}$/)
+      .required(),
+  })
+  .noUnknown()
+  .required();
+
+export const customerActivationStatusUpdateSchema = yup
+  .object({
+    status: yup
+      .mixed<CustomerActivationStatus>()
+      .oneOf(CUSTOMER_ACTIVATION_STATUSES)
+      .required(),
+    expectedVersion: yup.number().integer().min(1).required(),
+  })
+  .noUnknown()
+  .required();
 
 export const customerCommentSchema = yup.object({
   body: yup.string().trim().min(1).max(4000).required(),
