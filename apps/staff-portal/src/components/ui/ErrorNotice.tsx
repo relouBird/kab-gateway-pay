@@ -1,4 +1,4 @@
-import { Notice } from "./Notice";
+import { Notice } from "@kgpay/ui";
 
 export function ErrorNotice({
   message,

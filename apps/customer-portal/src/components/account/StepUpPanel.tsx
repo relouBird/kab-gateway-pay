@@ -4,13 +4,10 @@ import { otpFormSchema } from "@kgpay/contracts/transport";
 import { env } from "../../config/env";
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
-import { currentLanguage } from "../../i18n";
+import { currentLanguage } from "@kgpay/common";
 import { authService } from "../../services/authService";
 import { OtpResend } from "../auth/OtpResend";
-import { Button } from "../ui/Button";
-import { Icon } from "../ui/Icon";
-import { Notice } from "../ui/Notice";
-import { OtpInput } from "../ui/OtpInput";
+import { Button, Icon, Notice, OtpInput } from "@kgpay/ui";
 
 interface StepUpPanelProps {
   action: string;

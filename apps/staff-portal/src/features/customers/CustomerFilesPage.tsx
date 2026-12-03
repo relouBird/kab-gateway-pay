@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { StaffCustomerFileSummary } from "@kgpay/contracts/transport";
+import { PageTitle } from "@kgpay/ui";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { PageTitle } from "../../components/ui/PageTitle";
 import { i18nLanguage } from "../../i18n/language";
 import { correlationId } from "../../services/correlationId";
 import {

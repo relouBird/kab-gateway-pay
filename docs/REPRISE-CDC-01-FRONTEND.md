@@ -24,7 +24,7 @@
 
 ## Configuration et commandes
 
-- La configuration locale est dans le `.env` racine, à ne pas lire ni versionner. Utiliser le modèle [.env.example](../.env.example). `VITE_AUTH_API_URL__CUSTOMER_PORTAL` et `VITE_AUTH_API_URL__STAFF_PORTAL` sont requises ; aligner les valeurs frontend de longueur du mot de passe et de délai de renvoi OTP avec celles du backend.
+- La configuration locale est dans le `.env` racine, à ne pas lire ni versionner. Utiliser le modèle [.env.example](../.env.example). `GLOBAL__VITE_AUTH_API_URL` est requise pour les deux portails ; aligner les valeurs frontend de longueur du mot de passe et de délai de renvoi OTP avec celles du backend.
 - Pour le développement, autoriser `http://localhost:5173` et `http://localhost:5174` dans `GLOBAL__CORS_ORIGINS`. Vérifier séparément cookies, CSRF, HTTPS et origines pour l'environnement réel.
 - Commandes : `pnpm dev:customer-portal`, `pnpm dev:staff-portal`, `pnpm test:customer-portal`, `pnpm test:staff-portal`, `pnpm lint:customer-portal`, `pnpm lint:staff-portal`, `pnpm typecheck:customer-portal`, `pnpm typecheck:staff-portal`, `pnpm build:customer-portal`, `pnpm build:staff-portal`. Configuration et lancement backend : [README auth-service](../services/auth-service/README.md).
 - Contrat : [collection Postman](../services/auth-service/collections/auth-service.postman_collection.json) et `/docs-json` en développement/test. Comparer les contrats au code effectif en cas d'évolution.

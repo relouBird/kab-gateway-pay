@@ -1,4 +1,4 @@
-import axios from "axios";
+import { toApiError } from "@kgpay/common";
 import type { CustomerFileStatus } from "@kgpay/contracts/transport";
 
 export const FILE_STATUSES: CustomerFileStatus[] = [
@@ -18,13 +18,11 @@ export type StepUpOperation = {
 };
 
 export function errorText(error: unknown, t: (key: string) => string): string {
-  if (axios.isAxiosError(error)) {
-    if (error.response?.status === 409)
-      return t("customerFiles.errors.conflict");
-    if (error.response?.status === 403)
-      return t("customerFiles.errors.forbidden");
-    if (error.response?.status === 400)
-      return t("customerFiles.errors.invalid");
+  const apiError = toApiError(error);
+  if (apiError.kind === "http") {
+    if (apiError.status === 409) return t("customerFiles.errors.conflict");
+    if (apiError.status === 403) return t("customerFiles.errors.forbidden");
+    if (apiError.status === 400) return t("customerFiles.errors.invalid");
   }
   return t("customerFiles.errors.generic");
 }

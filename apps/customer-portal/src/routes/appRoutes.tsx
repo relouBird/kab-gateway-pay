@@ -12,7 +12,7 @@ import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
 import { MfaPage } from "../pages/MfaPage";
-import { NotFoundPage } from "../pages/NotFoundPage";
+import { NotFoundPage } from "@kgpay/ui";
 import { RegisterPage } from "../pages/RegisterPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { SessionsPage } from "../pages/SessionsPage";

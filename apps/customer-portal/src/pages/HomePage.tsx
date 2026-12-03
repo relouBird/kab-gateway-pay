@@ -1,9 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Icon } from "../components/ui/Icon";
-import { Notice } from "../components/ui/Notice";
-import { PageTitle } from "../components/ui/PageTitle";
-import { StatusBadge } from "../components/ui/StatusBadge";
+import { Icon, Notice, PageTitle, StatusBadge } from "@kgpay/ui";
 
 export function HomePage() {
   const { t } = useTranslation();

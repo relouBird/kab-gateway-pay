@@ -5,12 +5,8 @@ import {
   createResetPasswordSchema,
   forgotPasswordSchema,
 } from "@kgpay/contracts/transport";
-import { Button } from "../../components/ui/Button";
+import { Button, Notice, OtpInput, PageTitle, TextField } from "@kgpay/ui";
 import { env } from "../../config/env";
-import { Notice } from "../../components/ui/Notice";
-import { PageTitle } from "../../components/ui/PageTitle";
-import { OtpInput } from "../../components/ui/OtpInput";
-import { TextField } from "../../components/ui/TextField";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { maskEmail } from "../../stores/otpFlowStore";

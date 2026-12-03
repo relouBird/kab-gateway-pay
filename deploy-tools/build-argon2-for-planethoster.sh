@@ -4,7 +4,8 @@ trap 'status=$?; echo "::error::PlanetHoster argon2 build failed at script line 
 
 release_dir="${1:-}"
 if [[ -z "$release_dir" || "$release_dir" != /* ||
-  ! -d "$release_dir/services/auth-service/node_modules/.pnpm" ]]; then
+  ! -d "$release_dir/services/auth-service/node_modules/.pnpm" ||
+  ! -f "$release_dir/services/partner-service/node_modules/sharp/package.json" ]]; then
   echo "::error::Pass the absolute packaged release directory."
   exit 1
 fi
@@ -105,13 +106,38 @@ const argon2 = require("argon2");
 });
 NODE
 
-printf 'node=%s;glibc=2.28;argon2-build=verified\n' "$node_version" \
+cd /release/services/partner-service
+node <<'NODE'
+const sharp = require("sharp");
+
+(async () => {
+  const image = await sharp({
+    create: {
+      width: 1,
+      height: 1,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .png()
+    .toBuffer();
+  const metadata = await sharp(image).metadata();
+  if (metadata.width !== 1 || metadata.height !== 1) {
+    throw new Error("Packaged sharp smoke test failed");
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+NODE
+
+printf 'node=%s;glibc=2.28;argon2-build=verified;sharp=verified\n' "$node_version" \
   > /release/.argon2-glibc-2.28-verified
 chown "${HOST_UID:?}:${HOST_GID:?}" /release/.argon2-glibc-2.28-verified
-echo "argon2 built from source and verified on GLIBC 2.28."
+echo "argon2 and partner-service sharp verified on GLIBC 2.28."
 CONTAINER
 
-expected_marker="node=22.23.5;glibc=2.28;argon2-build=verified"
+expected_marker="node=22.23.5;glibc=2.28;argon2-build=verified;sharp=verified"
 if [[ ! -f "$verification_marker" ||
   "$(cat "$verification_marker")" != "$expected_marker" ]]; then
   echo "::error::The GLIBC 2.28 argon2 build did not produce its verification marker."

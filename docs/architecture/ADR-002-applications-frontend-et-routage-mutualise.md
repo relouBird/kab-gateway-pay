@@ -153,6 +153,7 @@ Les chemins d'exemple ne constituent pas encore des routes HTTP contractuelles. 
 ## 11. Mise en œuvre — `customer-portal` (23 novembre 2026)
 
 > **Information de mise en œuvre, sans changement du statut global de cet ADR.** Seules D2 et D3 sont passées en [DÉCISION] ; les autres orientations restent des [PROPOSITION].
+> **Configuration actualisée le 3 décembre 2026 :** les noms suffixés par portail ci-dessous sont historiques ; les profils utilisent désormais `GLOBAL__VITE_*`, filtrés par schéma. Voir le [guide de configuration](../CONFIGURATION-ENVIRONNEMENT.md).
 
 - **Application :** `apps/customer-portal` (React 19, Vite, React Router, Zustand, react-i18next, Axios, Vitest + Testing Library). Les dépendances sont déclarées dans son manifest ; les polices Inter, Inter Tight et IBM Plex Mono sont servies localement via Fontsource.
 - **Contrats partagés :** `@kgpay/contracts/transport` expose les schémas Yup (messages = clés i18n) et les types de transport. L'application le consomme par alias vers les sources (Vite et `paths` TypeScript), car le package compile en CommonJS. Aucune entité Prisma ni règle métier n'y figure.
@@ -164,6 +165,7 @@ Les chemins d'exemple ne constituent pas encore des routes HTTP contractuelles. 
 ## 12. Mise en œuvre — `staff-portal` (23 novembre 2026)
 
 > **Information de mise en œuvre, sans changement du statut global de cet ADR.** D2 et D3 restent [DÉCISION] ; les autres orientations demeurent [PROPOSITION] ou [POINT OUVERT].
+> Les noms frontend suffixés de cette section sont historiques ; la configuration courante est documentée dans le [guide de configuration](../CONFIGURATION-ENVIRONNEMENT.md).
 
 - **Application :** `apps/staff-portal` est un workspace React 19/Vite distinct, aligné sur l'espace client pour React Router, Zustand, react-i18next, Axios, Yup, Vitest/Testing Library, polices locales et identité visuelle KG Pay.
 - **Architecture UI :** `App.tsx` reste limité au bootstrap ; les routes, layouts/gardes, pages, composants UI, composantes d'administration, composables, traductions FR/EN et feuilles `tokens/base/components` suivent désormais l'organisation de `customer-portal`. Les parcours STAFF et les contrats d'API restent propres à cette application.

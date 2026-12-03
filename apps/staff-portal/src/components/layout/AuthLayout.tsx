@@ -1,11 +1,13 @@
 import "./AuthLayout.css";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { LanguageSwitcher } from "../ui/LanguageSwitcher";
-import { ThemeSwitcher } from "../ui/ThemeSwitcher";
-import { useTheme } from "../../theme/ThemeProvider";
-import { AuthBackgroundArt } from "./AuthBackgroundArt";
-import { AuthBrandMark } from "./AuthBrandMark";
+import {
+  AuthBackgroundArt,
+  AuthBrandMark,
+  LanguageSwitcher,
+  ThemeSwitcher,
+  useTheme,
+} from "@kgpay/ui";
 
 export function SkipLink() {
   const { t } = useTranslation();

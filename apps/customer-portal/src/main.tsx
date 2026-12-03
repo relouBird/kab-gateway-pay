@@ -5,10 +5,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./i18n";
-import { ThemeProvider } from "./theme/ThemeProvider";
-import "./styles/tokens.css";
-import "./styles/base.css";
-import "./styles/components.css";
+import { ThemeProvider } from "@kgpay/ui";
+import "@kgpay/ui/styles/tokens.css";
+import "@kgpay/ui/styles/base.css";
+import "@kgpay/ui/styles/components.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Root element #root not found.");

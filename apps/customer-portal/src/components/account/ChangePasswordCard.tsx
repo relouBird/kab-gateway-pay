@@ -7,9 +7,7 @@ import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { useFlashStore } from "../../stores/flashStore";
 import { useSessionStore } from "../../stores/sessionStore";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
-import { TextField } from "../ui/TextField";
+import { Button, Notice, TextField } from "@kgpay/ui";
 
 const initialValues = { currentPassword: "", newPassword: "" };
 

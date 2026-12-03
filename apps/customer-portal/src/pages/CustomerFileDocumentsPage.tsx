@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileDocumentPreview } from "../components/customer-file/CustomerFileDocumentPreview";
 import { labelFor } from "../components/customer-file/labels";
-import { Button } from "../components/ui/Button";
+import { Button } from "@kgpay/ui";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 

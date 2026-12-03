@@ -42,7 +42,7 @@ unset KG_PAY_ENV_FILE
 
 ### Lancer le SETUP du CUSTOMER-SERVICE
 
- Le runtime privé contient déjà le `DATABASE_URL` test, il est chargé par Node sans être affiché dans le terminal.
+Le runtime privé contient déjà le `DATABASE_URL` test, il est chargé par Node sans être affiché dans le terminal.
 
 ```bash
 source /home/tfrtbadvag/nodevenv/kgpay_deploy/22/bin/activate
@@ -196,5 +196,8 @@ l'application visée dans DNS/TLS/CloudLinux ; si test et production sont
 accessibles simultanément, configurer des origines distinctes. Garder
 `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE=false` dans les
 deux profils. Le mode `initialize` diffère le démarrage comme pour
-`auth-service`; le déploiement normal redémarre les deux services. Les
-migrations restent manuelles.
+`auth-service`; le déploiement normal redémarre les trois services. Migrer
+également la base de test dédiée à `partner-service` avant son premier
+démarrage, selon la section « Migrer `partner-service` » de la
+[procédure commune](./planethoster-manual-migrations.md). Les migrations
+restent manuelles.

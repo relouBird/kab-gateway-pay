@@ -93,3 +93,14 @@ Les autres changements déjà présents dans le worktree, notamment dans `docs/d
 - **Tests passés :** root `pnpm run test` — 10 tâches Turbo réussies; auth-service 33 tests, customer-service 50 tests, partner-service 9 tests. Le test staff ciblé passe également (4 tests). Les tests de transaction/suspension et d'approbation périmée spécifiques à ces correctifs ne sont pas encore couverts.
 - **Non exécuté :** migration, seed, recette G1 et déploiement.
 - **Suite :** conserver la PR en brouillon tant que G1 n'est pas formellement levée; ajouter les tests d'intégration ciblés et effectuer la recette avant de déclarer les critères CDC-03 satisfaits.
+
+## Complément — consultation des versions publiées
+
+- **Statut :** endpoints backend implémentés et validés sur `feat/portal-ui-catalog-history`; les modifications frontend préexistantes de `dev` sont conservées sur cette branche, non commitées et non revues ici.
+- **Objectif :** permettre au portail staff de distinguer la version active, les brouillons et les anciennes versions publiées, puis de consulter ou copier une version historique sans la modifier.
+- **Changements :** ajout de `GET /catalog/versions` (pagination par `limit`/`before`, indication de la version active) et `GET /catalog/versions/{version}` (snapshot historique en lecture seule). Une ancienne version publiée peut être utilisée comme `sourceVersion` pour créer un nouveau brouillon; elle n'est jamais réactivée ni modifiée. Contacts et restrictions restent exclus du snapshot.
+- **Fichiers concernés :** `services/partner-service/src/catalog/catalog.controller.ts`, `services/partner-service/src/catalog/catalog.service.ts`, `packages/contracts/src/partner.ts`, `services/partner-service/src/catalog/catalog.service.spec.ts`, `collections/partner-service.postman_collection.json`, `services/partner-service/README.md`, `docs/cdc/CDC-03-referentiel-partenaires-methodes.md`.
+- **Exigences :** CDC-03 §2.1, §4.5, §8.2, PAR-F-17 et règles d'immuabilité des versions publiées; lecture authentifiée sous `partner.catalog.read`.
+- **Validations :** `pnpm --filter partner-service typecheck`, `pnpm --filter partner-service lint`, `pnpm --filter partner-service build`, test ciblé `catalog.service.spec.ts` (4 tests), `pnpm run typecheck` (13 tâches), parsing de la collection Postman et `git diff --check` — réussis. Aucun accès à une base ni migration n'a été exécuté.
+- **Échec corrigé :** le premier typecheck ciblé a relevé un typage trop strict du mock Jest du test de pagination; le mock a été typé avec son argument de requête, puis toutes les validations ci-dessus ont passé.
+- **Points ouverts :** la revue, les tests et la décision d'intégration des changements frontend préexistants (dont les workspaces `packages/common` et `packages/ui`) restent séparés de ce complément backend. Aucun commit ni push n'a été fait sur cette branche. G1 demeure bloquée.

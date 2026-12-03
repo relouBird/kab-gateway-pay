@@ -2,14 +2,11 @@ import { useMemo, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { createRegisterSchema } from "@kgpay/contracts/transport";
-import { Button } from "../components/ui/Button";
-import { Notice } from "../components/ui/Notice";
-import { PageTitle } from "../components/ui/PageTitle";
-import { TextField } from "../components/ui/TextField";
+import { Button, Notice, PageTitle, TextField } from "@kgpay/ui";
 import { env } from "../config/env";
 import { useSubmit } from "../composables/useSubmit";
 import { useYupForm } from "../composables/useYupForm";
-import { currentLanguage } from "../i18n";
+import { currentLanguage } from "@kgpay/common";
 import { authService } from "../services/authService";
 import { useOtpFlowStore } from "../stores/otpFlowStore";
 

@@ -2,15 +2,19 @@ import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { signOut } from "../../services/sessionManager";
 import { hasCustomerPermission } from "../../services/customerService";
+import { hasPartnerPermission } from "../../services/partnerService";
+import { NavGroup, type NavGroupProps } from "./NavGroup";
 import { useSessionStore } from "../../stores/sessionStore";
-import { Button } from "../ui/Button";
-import { ConnectedThemeSwitcher } from "../ui/ConnectedThemeSwitcher";
-import { Icon } from "../ui/Icon";
-import type { IconName } from "../ui/Icon";
-import { LanguageSwitcher } from "../ui/LanguageSwitcher";
-import { Logo } from "../ui/Logo";
+import {
+  Button,
+  ConnectedThemeSwitcher,
+  Icon,
+  LanguageSwitcher,
+  Logo,
+  type IconName,
+} from "@kgpay/ui";
 import { SkipLink } from "./AuthLayout";
-import "./ConnectedLayout.css";
+import "@kgpay/ui/styles/connected-layout.css";
 
 export function StaffLayout() {
   const { t, i18n } = useTranslation();
@@ -29,6 +33,7 @@ export function StaffLayout() {
     label: string;
     icon: IconName;
   }[] = [];
+  const catalogGroups: NavGroupProps[] = [];
   if (isGlobalAdmin) {
     navigationItems.push({ to: "/admin", label: t("admin"), icon: "shield" });
   }
@@ -40,17 +45,59 @@ export function StaffLayout() {
     });
   }
   if (hasCustomerPermission("customer.catalog.read")) {
-    navigationItems.push({
-      to: "/customers/catalogs",
-      label: t("customerFiles.catalogs"),
+    catalogGroups.push({
+      id: "customers",
+      label: t("catalog:nav.customers"),
       icon: "list",
+      prefix: "/customers/catalogs",
+      items: [
+        { to: "/customers/catalogs", label: t("customerFiles.catalogs") },
+      ],
     });
   }
-  navigationItems.push({
+  const partnerItems: NavGroupProps["items"] = [];
+  if (hasPartnerPermission("partner.catalog.read")) {
+    partnerItems.push(
+      { to: "/catalog/partners/active", label: t("catalog:nav.active") },
+      { to: "/catalog/partners/versions", label: t("catalog:nav.versions") },
+      { to: "/catalog/partners/drafts", label: t("catalog:nav.drafts") },
+    );
+  }
+  if (hasPartnerPermission("partner.catalog.approve-publication")) {
+    partnerItems.push({
+      to: "/catalog/partners/approvals",
+      label: t("catalog:nav.approvals"),
+    });
+  }
+  if (hasPartnerPermission("partner.catalog.read")) {
+    partnerItems.push(
+      { to: "/catalog/partners/history", label: t("catalog:nav.history") },
+      { to: "/catalog/partners/media", label: t("catalog:nav.media") },
+    );
+  }
+  if (partnerItems.length) {
+    catalogGroups.push({
+      id: "partners",
+      label: t("catalog:nav.partners"),
+      icon: "list",
+      prefix: "/catalog/partners",
+      items: partnerItems,
+    });
+  }
+  const sessionsItem = {
     to: "/my-sessions",
     label: t("sessions"),
-    icon: "device",
-  });
+    icon: "device" as IconName,
+  };
+  const mobileItems = [
+    ...navigationItems,
+    ...catalogGroups.map((group) => ({
+      to: group.items[0]?.to ?? group.prefix,
+      label: group.label,
+      icon: group.icon,
+    })),
+    sessionsItem,
+  ];
 
   async function handleSignOut() {
     try {
@@ -76,6 +123,20 @@ export function StaffLayout() {
               <span>{label}</span>
             </NavLink>
           ))}
+          {catalogGroups.map((group) =>
+            group.items.length === 1 && group.items[0] ? (
+              <NavLink key={group.id} to={group.items[0].to}>
+                <Icon name={group.icon} />
+                <span>{group.label}</span>
+              </NavLink>
+            ) : (
+              <NavGroup key={group.id} {...group} />
+            ),
+          )}
+          <NavLink to={sessionsItem.to}>
+            <Icon name={sessionsItem.icon} />
+            <span>{sessionsItem.label}</span>
+          </NavLink>
         </nav>
         <div className="app-shell__profile">
           <span className="app-shell__profile-mark" aria-hidden="true">
@@ -112,7 +173,7 @@ export function StaffLayout() {
           className="app-shell__mobile-nav"
           aria-label={t("common.primaryNavigation")}
         >
-          {navigationItems.map(({ to, label, icon }) => (
+          {mobileItems.map(({ to, label, icon }) => (
             <NavLink key={to} to={to}>
               <Icon name={icon} />
               <span>{label}</span>

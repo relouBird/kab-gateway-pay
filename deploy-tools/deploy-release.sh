@@ -20,10 +20,11 @@ remote="$SERVER_USER@$SERVER_HOST"
 archive_name="kgpay-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"
 service_env_name="auth-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.env"
 customer_service_env_name="customer-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.env"
+partner_service_env_name="partner-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.env"
 manager_name="release-manager-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.cjs"
 publisher_name="portal-publisher-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.cjs"
 
-printf -v deploy_command 'bash -s -- %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q' \
+printf -v deploy_command 'bash -s -- %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q' \
   "$SERVER_DEPLOY_ROOT" \
   "$SERVER_NODE_ENV_ACTIVATE" \
   "$SERVER_AUTH_SERVICE_NODE_ENV_ACTIVATE" \
@@ -39,7 +40,10 @@ printf -v deploy_command 'bash -s -- %q %q %q %q %q %q %q %q %q %q %q %q %q %q %
   "$customer_service_env_name" \
   "$REPOSITORY" \
   "$DEPLOY_MODE" \
-  "$DEPLOY_BRANCH"
+  "$DEPLOY_BRANCH" \
+  "$partner_service_env_name" \
+  "$SERVER_PARTNER_SERVICE_NODE_ENV_ACTIVATE" \
+  "$SERVER_PARTNER_SERVICE_APP_ROOT"
 
 ssh -i "$RUNNER_TEMP/deploy_key" \
   -p "$SERVER_SSH_PORT" \

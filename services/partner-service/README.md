@@ -67,6 +67,16 @@ administrative et n'est pas inclus dans le snapshot tant que son format ne
 permet pas de garantir l'absence de détails sensibles. Ne saisissez aucune
 donnée réelle de partenaire dans les jeux de développement.
 
+`GET /catalog/versions?limit=50&before=<version>` liste les versions publiées
+conservées, de la plus récente à la plus ancienne. La réponse indique la version
+active, la date de publication, la version source éventuelle et un curseur de
+pagination (`nextBefore`). `GET /catalog/versions/{version}` retourne une
+version publiée en lecture seule; contacts et restrictions ne sont pas inclus.
+Les brouillons restent séparés (`GET /catalog/drafts`). `GET /catalog/history`
+est le journal d'audit, pas le registre des versions. Pour créer un brouillon
+depuis une version publiée sélectionnée, envoyer son numéro comme
+`sourceVersion` à `POST /catalog/drafts`.
+
 Les images de méthodes sont réutilisables par `imageId` : `GET /catalog/media`
 liste la bibliothèque, `POST /catalog/media` accepte un seul champ multipart
 `file` (JPEG, PNG ou WebP, 512 000 octets maximum) et `GET /media/{uuid}` sert

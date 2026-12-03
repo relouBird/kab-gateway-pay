@@ -4,9 +4,7 @@ import { Link } from "react-router";
 import { otpFormSchema } from "@kgpay/contracts/transport";
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
-import { Button } from "../ui/Button";
-import { Notice } from "../ui/Notice";
-import { OtpInput } from "../ui/OtpInput";
+import { Button, Notice, OtpInput } from "@kgpay/ui";
 import { OtpResend } from "./OtpResend";
 
 interface OtpChallengeViewProps {

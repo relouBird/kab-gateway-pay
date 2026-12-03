@@ -107,6 +107,8 @@ kgpay/
 
 Le `.env` racine est la seule source modifiée à la main. Les noms `GLOBAL__<KEY>` alimentent les clés marquées `sharedKeys` ; les autres clés utilisent le suffixe de cible, par exemple `DATABASE_URL__AUTH_SERVICE`. Le générateur valide les clés, les types, les valeurs requises et les clés non reconnues, puis retire le suffixe de source pour produire les clés que le code cible attend (`DATABASE_URL`, `PORT`, etc.). Une valeur présente dans l'environnement du processus a priorité sur celle du fichier racine.
 
+**[DÉCISION — 3 décembre 2026]** Les variables publiques des portails utilisent une source frontend commune `GLOBAL__VITE_*`, y compris les paramètres de formulaire. Chaque portail ne reçoit que les clés déclarées dans son schéma ; `VITE_PARTNER_API_URL` est actuellement propre au schéma staff. Les valeurs sont communes aux deux portails d'un même profil et ne sont jamais des secrets. Les anciens noms suffixés par portail doivent être migrés dans chaque profil local et dans les secrets de déploiement, sans migration automatique.
+
 **Un fichier généré par workspace**
 
 1. `pnpm env:generate` produit un unique `.env` généré par workspace qui déclare un schéma; `--target` limite la génération à une cible. Les scripts du workspace le régénèrent avant les opérations concernées.

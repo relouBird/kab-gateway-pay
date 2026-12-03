@@ -8,11 +8,8 @@ import type {
   StaffCustomerFileResponse,
 } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
-import { Icon } from "../../components/ui/Icon";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { PageTitle } from "../../components/ui/PageTitle";
-import { ConfirmationDialog } from "../../components/ui/ConfirmationDialog";
-import { ToastNotice } from "../../components/ui/ToastNotice";
+import { ConfirmationDialog, Icon, PageTitle, ToastNotice } from "@kgpay/ui";
 import { StepUpDialog } from "../admin/components/StepUpDialog";
 import { authService } from "../../services/authService";
 import { correlationId } from "../../services/correlationId";

@@ -1,6 +1,6 @@
 # Migrations Prisma manuelles sur PlanetHoster
 
-Les workflows de build/déploiement ne modifient jamais les bases. L'opérateur applique les migrations d'une release précise via SSH, après avoir confirmé une sauvegarde restaurable et la compatibilité de la migration avec le code déjà déployé. Les environnements `production` et `test` utilisent chacun leurs propres `SERVER_AUTH_SERVICE_APP_ROOT`, `SERVER_CUSTOMER_SERVICE_APP_ROOT`, `SERVER_KGAPPS_ROOT` et bases de données. Le workflow ajoute `/test` à la valeur de base de `SERVER_DEPLOY_ROOT` pour le test ; utiliser ce sous-répertoire pour les opérations SSH sur les releases de test et ne jamais exécuter une procédure test avec les chemins ou l'URL de base de production.
+Les workflows de build/déploiement ne modifient jamais les bases. L'opérateur applique les migrations d'une release précise via SSH, après avoir confirmé une sauvegarde restaurable et la compatibilité de la migration avec le code déjà déployé. Les environnements `production` et `test` utilisent chacun leurs propres APP_ROOT pour `auth-service`, `customer-service` et `partner-service`, leur racine web et leurs bases de données. Le workflow ajoute `/test` à la valeur de base de `SERVER_DEPLOY_ROOT` pour le test ; utiliser ce sous-répertoire pour les opérations SSH sur les releases de test et ne jamais exécuter une procédure test avec les chemins ou l'URL de base de production.
 
 ## Vérifier le code source déployé
 
@@ -118,12 +118,59 @@ unset KG_PAY_ENV_FILE
 
 La commande doit être exécutée séparément pour `test` et `production`, avec leurs chemins et profils dédiés. Elle n'affiche pas `DATABASE_URL`. En cas de cible inattendue, arrêter avant `migrate deploy`.
 
+## Migrer `partner-service`
+
+Le service catalogue a sa propre base et son APP_ROOT CloudLinux. Sélectionner la même release que celle à déployer, vérifier une sauvegarde restaurable de la base `partner-service` de l'environnement ciblé, puis activer l'environnement Node dédié :
+
+```bash
+set -e
+source "/chemin/absolu/nodevenv/partner-service/22/bin/activate"
+
+DEPLOY_ROOT="/chemin/absolu/privé/kgpay"
+REPOSITORY="$DEPLOY_ROOT/repository"
+PARTNER_APP_ROOT="/chemin/absolu/privé/partner-service"
+RELEASE_ID="20261203T010203Z"
+RELEASE_DIR="$DEPLOY_ROOT/local-builds/$RELEASE_ID"
+PARTNER_RUNTIME="$RELEASE_DIR/services/partner-service"
+PRISMA_CONFIG="$PARTNER_RUNTIME/prisma.config.ts"
+SCHEMA="$PARTNER_RUNTIME/prisma/schema.prisma"
+SERVICE_ENV_FILE="$PARTNER_APP_ROOT/.generated/env/partner-service.env"
+
+test -f "$RELEASE_DIR/manifest.json"
+DEPLOYED_COMMIT="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).commit)' "$RELEASE_DIR/manifest.json")"
+SOURCE_COMMIT="$(git -C "$REPOSITORY" rev-parse HEAD)"
+test "$SOURCE_COMMIT" = "$DEPLOYED_COMMIT"
+test -f "$PRISMA_CONFIG"
+test -f "$SCHEMA"
+test -f "$PARTNER_RUNTIME/prisma/migrations/migration_lock.toml"
+test -f "$PARTNER_RUNTIME/node_modules/@kgpay/runtime/package.json"
+test -s "$SERVICE_ENV_FILE"
+```
+
+Vérifier que `RELEASE_ID`, le commit du clone et l'environnement ciblé correspondent. Puis lancer le statut avec le fichier privé de l'application, jamais celui d'un autre service :
+
+```bash
+cd "$PARTNER_RUNTIME"
+export KG_PAY_ENV_FILE="$SERVICE_ENV_FILE"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+```
+
+Après confirmation que Prisma vise bien la base dédiée `partner-service` de `test` ou de `production` et que la sauvegarde est disponible, appliquer uniquement les migrations versionnées :
+
+```bash
+npx --yes prisma@7.8.0 migrate deploy --config="$PRISMA_CONFIG"
+npx --yes prisma@7.8.0 migrate status --config="$PRISMA_CONFIG"
+unset KG_PAY_ENV_FILE
+```
+
+Répéter séparément pour `test` et `production`, avec l'APP_ROOT, le runtime et le fichier privé correspondants. Ne pas lancer le seed automatiquement : le bootstrap initial du catalogue est une opération distincte, sur la base validée. Le répertoire donné par `PARTNER_MEDIA_STORAGE_DIR` doit rester persistant, inscriptible par l'application et hors des releases; vérifier également le routage DNS/TLS/CloudLinux de la route publique `/media/{uuid}`. Ces contrôles d'hébergement ne sont pas remplacés par la migration.
+
 ## Sécurité et limites
 
 - Utiliser le Node environment de déploiement configuré sur PH; Prisma 7.8.0 est lancé temporairement avec npm depuis les sources clonées, sans pnpm ni installation dans le dépôt.
 - Le fichier d'environnement privé reste dans l'APP_ROOT et n'est pas copié dans le clone. Prisma Config et l'application utilisent le même loader; ne pas afficher, copier dans une commande, committer ou journaliser les valeurs de configuration.
 - Ne pas copier `.env.prod` sur `.env` et ne pas transférer un fichier `.env` dans l'archive.
-- La configuration locale utilise le fichier généré depuis le `.env` racine; sur PH, `KG_PAY_ENV_FILE` désigne le fichier privé correspondant au service (`auth-service.env` ou `customer-service.env`).
+- La configuration locale utilise le fichier généré depuis le `.env` racine; sur PH, `KG_PAY_ENV_FILE` désigne le fichier privé correspondant au service (`auth-service.env`, `customer-service.env` ou `partner-service.env`).
 - L'accès réseau de PH au registre npm et à PostgreSQL doit être vérifié avant la première opération.
 - Choisir l'ordre migration/déploiement selon la compatibilité de la migration et du code; le workflow ne le devine pas et ne coordonne pas cette décision.
 

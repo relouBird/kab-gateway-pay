@@ -75,6 +75,33 @@
           "response": []
         },
         {
+          "name": "GET /catalog/versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/versions?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "versions"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /catalog/versions/:version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalog/versions/{{catalogVersion}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "versions", "{{catalogVersion}}"]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "GET /catalog/matrix",
           "request": {
             "method": "GET",

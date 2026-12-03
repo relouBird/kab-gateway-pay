@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { OtpChallengeView } from "../components/auth/OtpChallengeView";
-import { PageTitle } from "../components/ui/PageTitle";
+import { PageTitle } from "@kgpay/ui";
 import { useOtpFlow } from "../composables/useOtpFlow";
 import { authService } from "../services/authService";
 import { useFlashStore } from "../stores/flashStore";

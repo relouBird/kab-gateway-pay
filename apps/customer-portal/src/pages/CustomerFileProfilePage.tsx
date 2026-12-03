@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CatalogFieldInput } from "../components/customer-file/CatalogFieldInput";
-import { Button } from "../components/ui/Button";
+import { Button } from "@kgpay/ui";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 import { customerService } from "../services/customerService";
 
