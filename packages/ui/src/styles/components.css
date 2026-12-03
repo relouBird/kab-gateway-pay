@@ -283,16 +283,6 @@ html[data-theme="dark"] .otp-input__cell[data-filled] {
   align-self: stretch;
 }
 
-.page-title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.page-title__subtitle {
-  color: var(--text-muted);
-}
-
 /* ---------- Notices & badges ---------- */
 .notice {
   display: flex;
@@ -344,41 +334,6 @@ html[data-theme="dark"] .otp-input__cell[data-filled] {
 .notice--warning {
   background: var(--kg-status-pending-bg);
   color: var(--kg-status-pending-fg);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 8px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.badge--confirmed {
-  background: var(--kg-status-confirmed-bg);
-  color: var(--kg-status-confirmed-fg);
-}
-
-.badge--pending {
-  background: var(--kg-status-pending-bg);
-  color: var(--kg-status-pending-fg);
-}
-
-.badge--unknown {
-  background: var(--kg-status-unknown-bg);
-  color: var(--kg-status-unknown-fg);
-}
-
-.badge--failed {
-  background: var(--kg-status-failed-bg);
-  color: var(--kg-status-failed-fg);
-}
-
-.badge--action {
-  background: var(--kg-status-action-bg);
-  color: var(--kg-status-action-fg);
 }
 
 /* ---------- Sélecteur de langue ---------- */

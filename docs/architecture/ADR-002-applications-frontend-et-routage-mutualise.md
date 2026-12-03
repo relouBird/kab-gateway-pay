@@ -39,6 +39,12 @@ La cible de déploiement envisagée est un hébergement mutualisé. Sa capacité
 | D12 | Isoler les cookies de refresh et CSRF des portails CUSTOMER et STAFF, sélectionnés côté backend par `X-KGPay-Portal`. Une connexion, une rotation ou une déconnexion dans un portail ne doit pas affecter la session de l'autre.                                                                                                                  | [DÉCISION] porteur, 24 novembre 2026                                                  |
 | D13 | Construire sur GitHub Actions avec pnpm et déposer sur PlanetHoster des releases datées, en conserver cinq et maintenir une copie courante `dist/`. Le dépôt reste privé ; les portails statiques n'ont pas besoin de Node à l'exécution. Les migrations restent manuelles et indépendantes du déploiement.                                       | [DÉCISION] stratégie confirmée par le porteur, 24 novembre 2026                       |
 
+**[DÉCISION — 3 décembre 2026]** Le porteur demande la migration des styles des
+deux portails et des composants partagés vers des classes Tailwind dans les
+composants. Les formes et fonds graphiques spécifiques à l'authentification
+restent en CSS. La migration est en cours : les feuilles CSS existantes restent
+nécessaires tant que leurs usages ne sont pas migrés et vérifiés.
+
 ## 3. Partage des contrats sans partager les responsabilités métier
 
 `@kgpay/contracts` peut exposer, pour chaque API, un schéma Yup de transport et le type TypeScript dérivé de ce schéma. L'application frontend peut ainsi valider une saisie et typer les appels, tandis que le backend valide à nouveau toutes les entrées reçues.

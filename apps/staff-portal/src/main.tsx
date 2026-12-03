@@ -7,6 +7,7 @@ import "@kgpay/ui/styles/base.css";
 import "@kgpay/ui/styles/components.css";
 import "./styles/admin.css";
 import "./features/catalog/catalog.css";
+import "./tailwind.css";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@kgpay/ui";

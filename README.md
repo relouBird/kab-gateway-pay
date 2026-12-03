@@ -103,6 +103,15 @@ Les scripts racine sont les commandes d'entrée pour les opérations courantes c
 
 La configuration locale a une seule source éditable à la racine (`.env`, ignoré par Git). `.env.example` est un modèle sans secrets. Les fichiers par workspace sont générés sous `.generated/env/`. Le détail de chaque variable, les commandes PowerShell et la configuration SMTP/CORS sont décrits dans [Configuration locale et variables d'environnement](./docs/CONFIGURATION-ENVIRONNEMENT.md) ; les gates de sécurité connues sont recensées dans [Protections à renforcer par CDC](./docs/SECURITE-RENFORCEMENTS-PAR-CDC.md).
 
+### Styles frontend
+
+La migration des deux portails et de `@kgpay/ui` vers Tailwind est en cours
+([ADR-002](./docs/architecture/ADR-002-applications-frontend-et-routage-mutualise.md)).
+Les classes sont définies dans les composants ; les couleurs et les thèmes
+réutilisent les variables CSS KG Pay. Les styles existants restent en place
+pour les parties non migrées, ainsi que pour les formes et fonds graphiques
+d'authentification. Tailwind n'active pas son reset global pendant la migration.
+
 ## Git, hooks et validation
 
 - Le dépôt Git local est initialisé à la racine. `main` est la branche principale et `dev` la branche d'intégration ; les branches de travail partent de `dev`. La branche `test` est réservée au déploiement de test et ne remplace pas `dev`.

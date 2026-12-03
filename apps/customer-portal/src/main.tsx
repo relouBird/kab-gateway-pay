@@ -9,6 +9,7 @@ import { ThemeProvider } from "@kgpay/ui";
 import "@kgpay/ui/styles/tokens.css";
 import "@kgpay/ui/styles/base.css";
 import "@kgpay/ui/styles/components.css";
+import "./tailwind.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Root element #root not found.");

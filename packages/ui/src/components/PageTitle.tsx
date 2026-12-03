@@ -15,11 +15,15 @@ export function PageTitle({ title, subtitle }: PageTitleProps) {
   }, [title]);
 
   return (
-    <header className="page-title">
+    <header className="page-title flex flex-col gap-2">
       <h1 ref={heading} tabIndex={-1}>
         {title}
       </h1>
-      {subtitle ? <p className="page-title__subtitle">{subtitle}</p> : null}
+      {subtitle ? (
+        <p className="page-title__subtitle text-[color:var(--text-muted)]">
+          {subtitle}
+        </p>
+      ) : null}
     </header>
   );
 }
