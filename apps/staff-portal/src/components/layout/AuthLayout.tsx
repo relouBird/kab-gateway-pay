@@ -40,7 +40,7 @@ export function AuthLayout() {
           <h2 className="auth-design__tagline">
             {taglineLead}. <em>{taglineRemainder.join(". ")}</em>
           </h2>
-          <div>
+          <div className="auth-design__theme_wrapper">
             <div className="auth-design__theme">
               <ThemeSwitcher />
             </div>

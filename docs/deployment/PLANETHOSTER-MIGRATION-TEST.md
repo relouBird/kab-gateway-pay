@@ -201,3 +201,20 @@ deux profils. Le mode `initialize` diffère le démarrage comme pour
 démarrage, selon la section « Migrer `partner-service` » de la
 [procédure commune](./planethoster-manual-migrations.md). Les migrations
 restent manuelles.
+
+Avant le déploiement customer, créer le répertoire documentaire privé de test
+hors de l'APP_ROOT customer et des releases. Avec le compte CloudLinux
+`tfrtbadvag`, le chemin configuré est
+`/home/tfrtbadvag/kgservices-test/customer-files` :
+
+```bash
+mkdir -p /home/tfrtbadvag/kgservices-test/customer-files
+chmod 700 /home/tfrtbadvag/kgservices-test/customer-files
+```
+
+Renseigner exactement ce chemin dans
+`CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` du `KG_PAY_APP_ENV` GitHub
+Environment `test`. Le compte de l'application doit pouvoir écrire dans ce
+dossier. Ne pas publier ce chemin dans le webroot; le service sert les fichiers
+uniquement après contrôle d'accès, sans URL directe. Ce stockage ne vaut pas
+autorisation de téléverser des documents réels.

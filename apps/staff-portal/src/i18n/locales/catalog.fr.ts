@@ -268,11 +268,12 @@ export const catalogFr = {
   },
   media: {
     title: "Images",
-    subtitle: "Images des méthodes, conservées sans modification.",
+    subtitle: "Images publiques des méthodes, réencodées sans métadonnées.",
     empty: "Aucune image.",
     file: "Fichier image",
     hint: "JPEG, PNG ou WebP, {{size}} ko maximum.",
     tooLarge: "Le fichier dépasse la taille maximale.",
+    emptyFile: "Le fichier est vide.",
     badType: "Format non accepté.",
     upload: "Téléverser",
     uploaded: "Image téléversée.",

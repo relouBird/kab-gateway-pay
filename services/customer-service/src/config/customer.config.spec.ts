@@ -1,4 +1,6 @@
 import { readCustomerConfig } from './customer.config';
+import { tmpdir } from 'node:os';
+import { join, parse } from 'node:path';
 
 const key = Buffer.alloc(32, 7).toString('base64url');
 const eventKey = Buffer.alloc(32, 6).toString('base64url');
@@ -14,7 +16,11 @@ function validEnvironment(): NodeJS.ProcessEnv {
     AUTH_ISSUER: 'https://auth.example.test',
     AUTH_AUDIENCE: 'kgpay-services',
     CUSTOMER_MAX_REAPPLICATIONS: '3',
-    CUSTOMER_DOCUMENT_STORAGE_DIR: 'C:\\kgpay-private\\customer-documents',
+    CUSTOMER_DOCUMENT_STORAGE_DIR: join(
+      tmpdir(),
+      'kgpay-private',
+      'customer-documents',
+    ),
     CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED: 'false',
     EVENT_HMAC_SECRET: eventKey,
     CUSTOMER_PII_ENCRYPTION_KEY: key,
@@ -80,10 +86,27 @@ describe('readCustomerConfig', () => {
 
   it('rejects document storage inside a webroot or build directory', () => {
     const env = validEnvironment();
-    env.CUSTOMER_DOCUMENT_STORAGE_DIR = 'C:\\app\\public\\documents';
+    env.CUSTOMER_DOCUMENT_STORAGE_DIR = join(
+      process.cwd(),
+      'public',
+      'documents',
+    );
 
     expect(() => readCustomerConfig(env)).toThrow(
       'CUSTOMER_DOCUMENT_STORAGE_DIR must not be inside a webroot or generated build directory.',
+    );
+  });
+
+  it('requires an absolute non-root document storage path', () => {
+    const env = validEnvironment();
+    env.CUSTOMER_DOCUMENT_STORAGE_DIR = 'customer-documents';
+    expect(() => readCustomerConfig(env)).toThrow(
+      'CUSTOMER_DOCUMENT_STORAGE_DIR must be an absolute path.',
+    );
+
+    env.CUSTOMER_DOCUMENT_STORAGE_DIR = parse(tmpdir()).root;
+    expect(() => readCustomerConfig(env)).toThrow(
+      'CUSTOMER_DOCUMENT_STORAGE_DIR must not point to a filesystem root.',
     );
   });
 

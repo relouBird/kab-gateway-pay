@@ -17,6 +17,7 @@ export function CustomerFileDocumentsPage() {
     showError,
     clearError,
     setNotice,
+    setFilePickerOpen,
   } = useCustomerFileContext();
   const [pending, setPending] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -28,6 +29,8 @@ export function CustomerFileDocumentsPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const deleteTimer = useRef<number | null>(null);
+
+  useEffect(() => () => setFilePickerOpen(false), [setFilePickerOpen]);
 
   useEffect(() => {
     if (!preview) return;
@@ -174,7 +177,16 @@ export function CustomerFileDocumentsPage() {
                     <input
                       accept={requirement.allowedMimeTypes.join(",")}
                       disabled={pending}
+                      onClick={() => setFilePickerOpen(true)}
+                      ref={(input) => {
+                        if (!input) return;
+                        const cancel = () => setFilePickerOpen(false);
+                        input.addEventListener("cancel", cancel);
+                        return () =>
+                          input.removeEventListener("cancel", cancel);
+                      }}
                       onChange={(event) => {
+                        setFilePickerOpen(false);
                         const selectedFile = event.currentTarget.files?.[0];
                         if (selectedFile) {
                           void upload(

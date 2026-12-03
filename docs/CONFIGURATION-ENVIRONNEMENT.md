@@ -147,8 +147,24 @@ une validation métier ou sécurité finale du CDC-01.
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour chiffrer les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC indépendante de 32 octets pour les recherches exactes. Elle doit différer de la clé de chiffrement et de celle des événements. |
 | `CUSTOMER_MAX_REAPPLICATIONS__CUSTOMER_SERVICE` | Limite de réapplications configurée par le service ; valeur du modèle à confirmer selon les règles CDC applicables. |
-| `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire local des documents synthétiques, hors webroot et répertoires générés. Les documents réels restent bloqués tant que leurs protections de production ne sont pas validées. |
+| `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Chemin absolu vers le répertoire privé persistant des documents, hors APP_ROOT/webroot. Il doit être propre à chaque environnement; les documents réels restent bloqués tant que leurs protections de production ne sont pas validées. |
 | `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Laisser `false` dans les profils PlanetHoster `test` et `production`. Les documents réels restent bloqués indépendamment de ce réglage tant que leurs protections ne sont pas validées. |
+
+`CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` est un chemin disque local,
+pas une URL. En local, `.env.example` propose
+`C:\KGPay\data\customer-documents`. Sur PlanetHoster, créer un dossier privé
+persistant distinct pour chaque environnement, hors de l'APP_ROOT et des
+releases. Pour le serveur de test documenté, le chemin recommandé est
+`/home/tfrtbadvag/kgservices-test/customer-files`; le créer et vérifier les
+permissions avec le compte CloudLinux avant de renseigner la même valeur dans
+`KG_PAY_APP_ENV` de l'environnement GitHub `test`. Utiliser un chemin analogue
+mais distinct pour la production. Le service refuse les chemins relatifs,
+racines système, chemins sous son APP_ROOT et emplacements web; il crée le
+dossier avec le mode `0700` et les nouveaux fichiers avec le mode `0600`.
+L'API sert les documents uniquement après autorisation, jamais par URL publique.
+Cette configuration de stockage ne lève pas les gates de production : les
+documents réels restent désactivés et les téléversements synthétiques doivent
+rester à `false` sur PlanetHoster.
 
 ## Variables de `partner-service`
 

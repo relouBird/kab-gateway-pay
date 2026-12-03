@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
@@ -31,6 +31,7 @@ interface CustomerFileContext {
   showError: (key: string) => void;
   clearError: () => void;
   setNotice: (notice: string | null) => void;
+  setFilePickerOpen: (open: boolean) => void;
 }
 
 export function useCustomerFileContext() {
@@ -85,6 +86,10 @@ export function CustomerFileLayout() {
   const [notice, setNotice] = useState<string | null>(null);
   const [activation, setActivation] =
     useState<CustomerActivationProgress | null>(null);
+  const filePickerOpen = useRef(false);
+  const setFilePickerOpen = useCallback((open: boolean) => {
+    filePickerOpen.current = open;
+  }, []);
 
   const reportError = useCallback((caught: unknown) => {
     const apiError = toApiError(caught);
@@ -154,7 +159,9 @@ export function CustomerFileLayout() {
 
   useEffect(() => {
     void reload();
-    const handleFocus = () => void reload();
+    const handleFocus = () => {
+      if (!filePickerOpen.current) void reload();
+    };
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
   }, [reload]);
@@ -178,6 +185,7 @@ export function CustomerFileLayout() {
       showError,
       clearError,
       setNotice,
+      setFilePickerOpen,
     };
   }, [
     allowedItems,
@@ -191,6 +199,7 @@ export function CustomerFileLayout() {
     profile,
     reload,
     setNotice,
+    setFilePickerOpen,
     setProfileValue,
     timeline,
   ]);

@@ -266,11 +266,12 @@ export const catalogEn: typeof catalogFr = {
   },
   media: {
     title: "Images",
-    subtitle: "Method images, kept unmodified.",
+    subtitle: "Public method images, re-encoded without metadata.",
     empty: "No image.",
     file: "Image file",
     hint: "JPEG, PNG or WebP, {{size}} KB maximum.",
     tooLarge: "The file exceeds the maximum size.",
+    emptyFile: "The file is empty.",
     badType: "Unsupported format.",
     upload: "Upload",
     uploaded: "Image uploaded.",

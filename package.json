@@ -47,6 +47,7 @@
     "db:partner-service:migrate:dev": "pnpm --filter partner-service db:migrate:dev",
     "db:partner-service:migrate:deploy": "pnpm --filter partner-service db:migrate:deploy",
     "db:partner-service:migrate:status": "pnpm --filter partner-service db:migrate:status",
+    "db:partner-service:migrate:reset": "pnpm --filter partner-service db:migrate:reset",
     "db:partner-service:studio": "pnpm --filter partner-service db:studio",
     "outbox:partner-service:dead": "pnpm --filter partner-service outbox:dead",
     "outbox:partner-service:replay": "pnpm --filter partner-service outbox:replay",
