@@ -17,9 +17,6 @@ const customerFileDocumentClass =
 const customerFileFilePickerClass =
   "relative cursor-pointer overflow-hidden focus-within:outline-3 focus-within:outline-focus focus-within:outline-offset-2 [&>input]:absolute [&>input]:size-px [&>input]:opacity-0";
 
-const customerFileHeadingClass =
-  "mb-3 font-display text-lg leading-[1.35] font-medium";
-
 const customerFileSubheadingClass = "mb-2 text-[17px] font-medium";
 
 export function CustomerFileDocumentsPage() {

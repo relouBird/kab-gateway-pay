@@ -21,14 +21,6 @@ import { customerFileStateClass } from "../customer-file/customerFileClasses";
 const customerFileHeadingClass =
   "mb-3 font-display text-lg leading-[1.35] font-medium";
 
-const customerFileLinkClass =
-  "inline-flex min-h-12 items-center rounded-md border border-line px-4 font-semibold text-fg no-underline aria-[current=page]:border-kg-green-900 aria-[current=page]:bg-kg-green-900 aria-[current=page]:text-kg-sand-50 forced-colors:aria-[current=page]:border-[CanvasText]";
-
-const customerFileTabClass = `${customerFileLinkClass} max-[480px]:justify-center max-[480px]:px-2`;
-
-const customerFileTabsClass =
-  "flex flex-wrap items-center gap-2 max-[480px]:grid max-[480px]:grid-cols-2";
-
 const spinnerLargeClass =
   "inline-block size-8 animate-spin rounded-full border-[2.5px] border-current border-r-transparent [animation-duration:0.8s]";
 
@@ -343,9 +335,8 @@ function CustomFileTabs({ t }: { t: (key: string) => string }) {
   const customerFileTabsClass =
     "inline-flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 py-1.5 shadow-sm backdrop-blur-sm";
 
-  const customerFileTabClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 md:rounded-full
-     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2`;
+  const customerFileTabClass =
+    "inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 md:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2";
 
   return (
     <nav className={customerFileTabsClass} aria-label={t("file.navigation")}>

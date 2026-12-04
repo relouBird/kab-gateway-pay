@@ -9,9 +9,6 @@ import {
   customerFilePanelClass,
 } from "../components/customer-file/customerFileClasses";
 
-const customerFileHeadingClass =
-  "mb-3 font-display text-lg leading-[1.35] font-medium";
-
 const customerFileSubmitClass =
   "flex flex-wrap items-center justify-between gap-x-5 gap-y-3 [&>p]:m-0 [&>p]:text-fg-muted";
 

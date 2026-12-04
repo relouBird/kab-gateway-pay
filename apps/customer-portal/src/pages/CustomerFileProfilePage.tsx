@@ -9,9 +9,6 @@ import {
   customerFilePanelClass,
 } from "../components/customer-file/customerFileClasses";
 
-const customerFileHeadingClass =
-  "mb-3 font-display text-lg leading-[1.35] font-medium";
-
 export function CustomerFileProfilePage() {
   const { t, i18n } = useTranslation();
   const {
