@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema } from "@kgpay/contracts/transport";
 import { Button, Notice, PageTitle, TextField } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
+import { formFooterClass } from "../styles/classes";
 import { env } from "../config/env";
 import { useSubmit } from "../composables/useSubmit";
 import { useYupForm } from "../composables/useYupForm";
@@ -45,13 +47,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <PageTitle title={t("login.title")} subtitle={t("login.subtitle")} />
       {flashNotice ? (
         <Notice tone="success">{t(`flash.${flashNotice}`)}</Notice>
       ) : null}
       <form
-        className="stack"
+        className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
       >
@@ -76,6 +78,7 @@ export function LoginPage() {
         />
         <Button
           type="submit"
+          className="text-base font-black font-sans"
           variant="primary"
           fullWidth
           loading={pending}
@@ -84,10 +87,10 @@ export function LoginPage() {
           {t("login.submit")}
         </Button>
       </form>
-      <p className="form-footer">
+      <p className={formFooterClass}>
         <Link to="/forgot-password">{t("login.forgot")}</Link>
       </p>
-      <p className="form-footer">
+      <p className={formFooterClass}>
         {t("login.noAccount")} <Link to="/register">{t("login.register")}</Link>
       </p>
     </div>

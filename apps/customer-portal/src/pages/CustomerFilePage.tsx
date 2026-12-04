@@ -7,6 +7,13 @@ import {
   labelFor,
 } from "../components/customer-file/labels";
 import { Button, ConfirmationDialog } from "@kgpay/ui";
+import {
+  customerFileCalloutClass,
+  customerFileHeadingClass,
+  customerFileLinkClass,
+  customerFilePanelClass,
+  customerFileSubheadingClass,
+} from "../styles/classes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
@@ -41,13 +48,18 @@ export function CustomerFilePage() {
   }
 
   return (
-    <div className="customer-file__body">
-      <section className="customer-file__panel">
-        <h2>{t("file.overviewTitle")}</h2>
+    <div className="grid gap-4">
+      <section className={customerFilePanelClass}>
+        <h2 className={customerFileHeadingClass}>{t("file.overviewTitle")}</h2>
         <p>{t("file.overviewDescription")}</p>
         {file.missingItems.length ? (
-          <div className="customer-file__missing" role="status">
-            <h3>{t("file.missingTitle")}</h3>
+          <div
+            className={`${customerFileCalloutClass} [&_li]:my-2`}
+            role="status"
+          >
+            <h3 className={customerFileSubheadingClass}>
+              {t("file.missingTitle")}
+            </h3>
             <ul>
               {file.missingItems.map((item) => (
                 <li key={item}>
@@ -63,8 +75,10 @@ export function CustomerFilePage() {
           </div>
         ) : null}
         {file.status === "REJETE" ? (
-          <section className="customer-file__reason">
-            <h3>{t("file.rejectionTitle")}</h3>
+          <section className={customerFileCalloutClass}>
+            <h3 className={customerFileSubheadingClass}>
+              {t("file.rejectionTitle")}
+            </h3>
             <p>
               {labelFor(
                 catalog.rejectionReasons.find(
@@ -87,14 +101,20 @@ export function CustomerFilePage() {
           </section>
         ) : null}
         {file.status === "SUSPENDU" || file.status === "CLOTURE" ? (
-          <p className="customer-file__readonly">
+          <p className={customerFileCalloutClass}>
             {t(`file.readOnly.${file.status}`)}
           </p>
         ) : null}
-        <div className="customer-file__links">
-          <Link to="/file/profile">{t("file.editProfile")}</Link>
-          <Link to="/file/documents">{t("file.manageDocuments")}</Link>
-          <Link to="/file/review">{t("file.history")}</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link className={customerFileLinkClass} to="/file/profile">
+            {t("file.editProfile")}
+          </Link>
+          <Link className={customerFileLinkClass} to="/file/documents">
+            {t("file.manageDocuments")}
+          </Link>
+          <Link className={customerFileLinkClass} to="/file/review">
+            {t("file.history")}
+          </Link>
         </div>
         <CustomerFileTimeline
           language={i18n.language}

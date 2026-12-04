@@ -1,3 +1,12 @@
+import { buttonClass } from "@kgpay/ui/styles/recipes";
+import {
+  opsBackdropClass,
+  opsPreviewClass,
+  opsPreviewFrameClass,
+  opsPreviewHeaderClass,
+  opsPreviewTitleClass,
+} from "../customerFileUtils";
+
 export function StaffDocumentPreview({
   filename,
   mimeType,
@@ -12,17 +21,19 @@ export function StaffDocumentPreview({
   t: (key: string) => string;
 }) {
   return (
-    <div className="customer-ops__backdrop">
+    <div className={opsBackdropClass}>
       <section
         aria-labelledby="staff-document-title"
         aria-modal="true"
-        className="customer-ops__preview"
+        className={opsPreviewClass}
         role="dialog"
       >
-        <header>
-          <h2 id="staff-document-title">{filename}</h2>
+        <header className={opsPreviewHeaderClass}>
+          <h2 className={opsPreviewTitleClass} id="staff-document-title">
+            {filename}
+          </h2>
           <button
-            className="button button--secondary"
+            className={buttonClass("secondary")}
             onClick={onClose}
             type="button"
           >
@@ -31,9 +42,14 @@ export function StaffDocumentPreview({
         </header>
         {objectUrl ? (
           mimeType.startsWith("image/") ? (
-            <img alt={filename} src={objectUrl} />
+            <img
+              alt={filename}
+              className={opsPreviewFrameClass}
+              src={objectUrl}
+            />
           ) : (
             <iframe
+              className={opsPreviewFrameClass}
               sandbox="allow-same-origin"
               src={objectUrl}
               title={filename}

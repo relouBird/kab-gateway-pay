@@ -10,6 +10,7 @@ import type {
 import { METHOD_CAPABILITIES } from "@kgpay/contracts/transport";
 import { formatMoney } from "@kgpay/common";
 import { Button, StatusBadge } from "@kgpay/ui";
+import { cardClass, fieldClass } from "@kgpay/ui/styles/recipes";
 import { partnerMediaUrl } from "../../../services/partnerService";
 import {
   CATEGORY_ORDER,
@@ -19,6 +20,8 @@ import {
   formatDate,
   pickName,
   statusTone,
+  tabClass,
+  tabsClass,
   type CatalogFilters,
   type CatalogRow,
 } from "../catalogUtils";
@@ -85,20 +88,20 @@ export function CatalogBrowser({
   const hasFilters = Object.values(filters).some(Boolean);
 
   return (
-    <div className="catalog-browser">
+    <div>
       <form
-        className="catalog-filters"
+        className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] items-end gap-4"
         role="search"
         aria-label={t("filters.label")}
         onSubmit={(event) => event.preventDefault()}
       >
-        <div className="field">
-          <label className="field__label" htmlFor={`${baseId}-search`}>
+        <div className={fieldClass.root}>
+          <label className={fieldClass.label} htmlFor={`${baseId}-search`}>
             {t("filters.search")}
           </label>
           <input
             id={`${baseId}-search`}
-            className="field__input"
+            className={`${fieldClass.input} forced-colors:border-[CanvasText]`}
             type="search"
             value={filters.search}
             onChange={(event) => update("search", event.target.value)}
@@ -152,11 +155,7 @@ export function CatalogBrowser({
         </Button>
       </form>
 
-      <div
-        role="tablist"
-        aria-label={t("browser.views")}
-        className="catalog-tabs"
-      >
+      <div role="tablist" aria-label={t("browser.views")} className={tabsClass}>
         {(["list", "matrix"] as const).map((item) => (
           <button
             key={item}
@@ -166,7 +165,7 @@ export function CatalogBrowser({
             aria-selected={view === item}
             aria-controls={`${baseId}-panel-${item}`}
             tabIndex={view === item ? 0 : -1}
-            className="catalog-tabs__tab"
+            className={tabClass}
             onClick={() => setView(item)}
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -185,7 +184,7 @@ export function CatalogBrowser({
         ))}
       </div>
 
-      <p className="catalog-count" role="status">
+      <p className="m-0 text-fg-muted" role="status">
         {t("browser.count", {
           count: view === "list" ? visible.length : visibleMatrix.length,
         })}
@@ -210,16 +209,16 @@ export function CatalogBrowser({
               return (
                 <section
                   key={category}
-                  className="catalog-category"
+                  className="grid gap-1"
                   aria-labelledby={`${baseId}-cat-${category}`}
                 >
                   <h2 id={`${baseId}-cat-${category}`}>
                     {t(`category.${category}`)} <small>({group.length})</small>
                   </h2>
                   {category === "QR_CODE" ? (
-                    <p className="catalog-note">{t("category.qrNote")}</p>
+                    <p className="m-0 text-fg-muted">{t("category.qrNote")}</p>
                   ) : null}
-                  <ul className="catalog-list">
+                  <ul className="m-0 grid list-none gap-1 p-0">
                     {group.map((row) => (
                       <MethodItem
                         key={row.method.code}
@@ -288,13 +287,13 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
+    <div className={fieldClass.root}>
+      <label className={fieldClass.label} htmlFor={id}>
         {label}
       </label>
       <select
         id={id}
-        className="field__input"
+        className={`${fieldClass.input} forced-colors:border-[CanvasText]`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -323,21 +322,21 @@ function MethodItem({
   const { t } = useTranslation("catalog");
   const image = partnerMediaUrl(row.method.imageUrl);
   return (
-    <li className="catalog-item">
+    <li className="flex flex-wrap items-center gap-4 rounded-md border border-line bg-surface p-4">
       {image ? (
         <img
-          className="catalog-item__image"
+          className="size-12 rounded-md bg-page object-contain"
           src={image}
           alt=""
           loading="lazy"
         />
       ) : (
         <span
-          className="catalog-item__image catalog-item__image--empty"
+          className="inline-block size-12 rounded-md border border-dashed border-line-strong bg-page object-contain"
           aria-hidden="true"
         />
       )}
-      <div className="catalog-item__main">
+      <div className="grid min-w-0 flex-[1_1_220px] gap-1 [overflow-wrap:anywhere]">
         <strong>{pickName(row.method, language)}</strong>
         <span>
           {pickName(
@@ -346,7 +345,7 @@ function MethodItem({
           )}{" "}
           · <code>{row.method.code}</code>
         </span>
-        <span className="catalog-item__meta">
+        <span className="flex flex-wrap items-center gap-2 text-fg-muted">
           {row.method.countryCodes.join(", ")} ·{" "}
           {row.method.currencyCodes.join(", ")}
         </span>
@@ -361,6 +360,11 @@ function MethodItem({
     </li>
   );
 }
+
+const matrixCell = "px-3 py-2 text-left whitespace-nowrap";
+const matrixHeadCell = `${matrixCell} sticky top-0 bg-surface`;
+const factLabel = "text-sm text-fg-muted";
+const factValue = "m-0 [overflow-wrap:anywhere]";
 
 function capabilityLabel(
   capability: CatalogCapabilityView | undefined,
@@ -381,7 +385,7 @@ function CapabilityMatrix({
   const { t } = useTranslation("catalog");
   return (
     <div
-      className="table-scroll catalog-matrix"
+      className="max-w-full overflow-auto rounded-lg border border-line bg-surface max-[720px]:-mx-1"
       role="region"
       aria-label={t("matrix.region")}
       tabIndex={0}
@@ -390,9 +394,11 @@ function CapabilityMatrix({
         <caption>{t("matrix.caption")}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("matrix.method")}</th>
+            <th scope="col" className={matrixHeadCell}>
+              {t("matrix.method")}
+            </th>
             {METHOD_CAPABILITIES.map((code) => (
-              <th key={code} scope="col">
+              <th key={code} scope="col" className={matrixHeadCell}>
                 {t(`capability.${code}`)}
               </th>
             ))}
@@ -401,7 +407,7 @@ function CapabilityMatrix({
         <tbody>
           {rows.map((row) => (
             <tr key={row.method.code}>
-              <th scope="row">
+              <th scope="row" className={matrixCell}>
                 {pickName(row.method, language)}
                 <small>
                   {pickName(
@@ -418,6 +424,7 @@ function CapabilityMatrix({
                 return (
                   <td
                     key={code}
+                    className={matrixCell}
                     data-state={capability?.supported ? "yes" : "no"}
                   >
                     {capabilityLabel(capability, t)}
@@ -454,42 +461,42 @@ function MethodSheet({
   );
   return (
     <section
-      className="card catalog-sheet"
+      className={`${cardClass} forced-colors:border-[CanvasText] grid gap-4`}
       aria-labelledby="catalog-sheet-title"
     >
-      <div className="catalog-sheet__header">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="catalog-sheet-title">{methodName}</h2>
         <Button onClick={onClose}>{t("browser.hideSheet")}</Button>
       </div>
-      <dl className="catalog-facts">
-        <dt>{t("sheet.code")}</dt>
-        <dd>
+      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-4 gap-y-2">
+        <dt className={factLabel}>{t("sheet.code")}</dt>
+        <dd className={factValue}>
           <code>{method.code}</code>
         </dd>
-        <dt>{t("sheet.partner")}</dt>
-        <dd>
+        <dt className={factLabel}>{t("sheet.partner")}</dt>
+        <dd className={factValue}>
           {partnerName} (<code>{row.partnerCode}</code>) ·{" "}
           {t(`partnerStatus.${row.partnerStatus}`)}
           {partner ? ` · ${partner.countryCode}` : ""}
         </dd>
-        <dt>{t("sheet.category")}</dt>
-        <dd>{t(`category.${method.type}`)}</dd>
-        <dt>{t("sheet.countries")}</dt>
-        <dd>{method.countryCodes.join(", ")}</dd>
-        <dt>{t("sheet.currencies")}</dt>
-        <dd>{method.currencyCodes.join(", ")}</dd>
-        <dt>{t("sheet.channels")}</dt>
-        <dd>{method.channels.join(", ")}</dd>
-        <dt>{t("sheet.environments")}</dt>
-        <dd>{method.environments.join(", ")}</dd>
-        <dt>{t("sheet.profiles")}</dt>
-        <dd>{method.customerProfiles.join(", ")}</dd>
+        <dt className={factLabel}>{t("sheet.category")}</dt>
+        <dd className={factValue}>{t(`category.${method.type}`)}</dd>
+        <dt className={factLabel}>{t("sheet.countries")}</dt>
+        <dd className={factValue}>{method.countryCodes.join(", ")}</dd>
+        <dt className={factLabel}>{t("sheet.currencies")}</dt>
+        <dd className={factValue}>{method.currencyCodes.join(", ")}</dd>
+        <dt className={factLabel}>{t("sheet.channels")}</dt>
+        <dd className={factValue}>{method.channels.join(", ")}</dd>
+        <dt className={factLabel}>{t("sheet.environments")}</dt>
+        <dd className={factValue}>{method.environments.join(", ")}</dd>
+        <dt className={factLabel}>{t("sheet.profiles")}</dt>
+        <dd className={factValue}>{method.customerProfiles.join(", ")}</dd>
       </dl>
       <h3>{t("sheet.capabilities")}</h3>
       {method.capabilities.length === 0 ? (
         <EmptyState message={t("sheet.noCapabilities")} />
       ) : (
-        <ul className="catalog-capabilities">
+        <ul className="m-0 grid gap-2 pl-5">
           {method.capabilities.map((capability) => (
             <li key={capability.code}>
               <strong>{t(`capability.${capability.code}`)}</strong> —{" "}
@@ -529,7 +536,7 @@ function MethodSheet({
         </ul>
       )}
       {onSuspend ? (
-        <div className="catalog-sheet__actions">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {method.status === "ACTIVE" ? (
             <Button
               variant="danger"

@@ -1,0 +1,168 @@
+/* Thème Tailwind partagé des portails. Les valeurs proviennent de tokens.css (thème clair/sombre via data-theme). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --color-kg-green-900: var(--kg-green-900);
+  --color-kg-ink: var(--kg-ink);
+  --color-kg-sand-50: var(--kg-sand-50);
+  --color-kg-sand-card: var(--kg-sand-card);
+  --color-kg-ochre: var(--kg-ochre);
+  --color-kg-sand-yellow: var(--kg-sand-yellow);
+  --color-kg-success: var(--kg-success);
+  --color-kg-error: var(--kg-error);
+  --color-kg-info: var(--kg-info);
+  --color-kg-text-muted: var(--kg-text-muted);
+
+  --color-page: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--text);
+  --color-fg-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-focus: var(--focus);
+  --color-error-text: var(--error-text);
+  --color-link: var(--link);
+  --color-line: var(--kg-border);
+  --color-line-strong: var(--kg-border-strong);
+  --color-input-line: var(--kg-input-border);
+
+  --color-status-confirmed-bg: var(--kg-status-confirmed-bg);
+  --color-status-confirmed-fg: var(--kg-status-confirmed-fg);
+  --color-status-pending-bg: var(--kg-status-pending-bg);
+  --color-status-pending-fg: var(--kg-status-pending-fg);
+  --color-status-unknown-bg: var(--kg-status-unknown-bg);
+  --color-status-unknown-fg: var(--kg-status-unknown-fg);
+  --color-status-failed-bg: var(--kg-status-failed-bg);
+  --color-status-failed-fg: var(--kg-status-failed-fg);
+  --color-status-action-bg: var(--kg-status-action-bg);
+  --color-status-action-fg: var(--kg-status-action-fg);
+
+  --font-display: "Inter Tight Variable", "Inter Tight", "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --ease-kg: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 480ms;
+
+  --animate-kg-spin: kg-spin 0.8s linear infinite;
+  --animate-confirmation-fade: confirmation-fade 180ms var(--ease-kg) both;
+  --animate-confirmation-enter: confirmation-enter 260ms var(--ease-kg) both;
+  --animate-toast-enter: toast-enter 320ms var(--ease-kg) both;
+  --animate-toast-progress: toast-progress 5000ms linear forwards;
+
+  @keyframes kg-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes confirmation-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes confirmation-enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes toast-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes toast-progress {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h1:focus {
+    outline: none;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--link);
+    text-underline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}

@@ -5,6 +5,8 @@ import { otpFormSchema } from "@kgpay/contracts/transport";
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { Button, Notice, OtpInput } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
+import { formFooterClass } from "../../styles/classes";
 import { OtpResend } from "./OtpResend";
 
 interface OtpChallengeViewProps {
@@ -42,9 +44,9 @@ export function OtpChallengeView({
   }
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <form
-        className="stack"
+        className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
       >
@@ -64,6 +66,7 @@ export function OtpChallengeView({
         />
         <Button
           type="submit"
+          className="text-base font-black font-sans"
           variant="primary"
           fullWidth
           loading={pending}
@@ -73,7 +76,7 @@ export function OtpChallengeView({
         </Button>
       </form>
       <OtpResend availableAt={resendAvailableAt} onResend={onResend} />
-      <p className="form-footer">
+      <p className={formFooterClass}>
         <Link to={backTo}>{backLabel}</Link>
       </p>
     </div>

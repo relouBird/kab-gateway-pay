@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { type SessionSummary } from "@kgpay/contracts/transport";
+import { stackClass } from "@kgpay/ui/styles/recipes";
+import { adminClasses } from "../adminClasses";
 import { formatDate } from "../formatters";
 
 export function SessionsPanel({
@@ -17,10 +19,10 @@ export function SessionsPanel({
 }) {
   const { t } = useTranslation();
   return (
-    <section className="stack">
-      <div className="actions">
+    <section className={stackClass.md}>
+      <div className={adminClasses.actions}>
         <button
-          className="button button--danger"
+          className={adminClasses.dangerButton}
           disabled={pending}
           onClick={onLogoutAll}
           type="button"
@@ -29,32 +31,54 @@ export function SessionsPanel({
         </button>
       </div>
       {sessions.length ? (
-        <div className="tiles">
+        <div className={adminClasses.tiles}>
           {sessions.map((session) => {
             const current = session.id === currentSessionId;
             return (
-              <article className="card session-card" key={session.id}>
-                <div className="modal-heading">
+              <article className={adminClasses.tileCard} key={session.id}>
+                <div className={adminClasses.modalHeading}>
                   <h2>{current ? t("currentSession") : t("sessions")}</h2>
-                  <span className="status status--active">
+                  <span
+                    className={`${adminClasses.status} bg-status-confirmed-bg text-status-confirmed-fg`}
+                  >
                     {t("activeSession")}
                   </span>
                 </div>
-                <dl className="session-meta">
-                  <dt>{t("sessionCreated")}</dt>
-                  <dd>{formatDate(session.createdAt)}</dd>
-                  <dt>{t("sessionActivity")}</dt>
-                  <dd>{formatDate(session.lastActivityAt)}</dd>
-                  <dt>{t("sessionExpiry")}</dt>
-                  <dd>{formatDate(session.absoluteExpiresAt)}</dd>
-                  <dt>{t("sessionDevice")}</dt>
-                  <dd>{session.userAgent ?? "—"}</dd>
-                  <dt>{t("sessionIp")}</dt>
-                  <dd>{session.ipAddress ?? "—"}</dd>
+                <dl className={adminClasses.sessionMeta}>
+                  <dt className={adminClasses.sessionMetaTerm}>
+                    {t("sessionCreated")}
+                  </dt>
+                  <dd className={adminClasses.sessionMetaValue}>
+                    {formatDate(session.createdAt)}
+                  </dd>
+                  <dt className={adminClasses.sessionMetaTerm}>
+                    {t("sessionActivity")}
+                  </dt>
+                  <dd className={adminClasses.sessionMetaValue}>
+                    {formatDate(session.lastActivityAt)}
+                  </dd>
+                  <dt className={adminClasses.sessionMetaTerm}>
+                    {t("sessionExpiry")}
+                  </dt>
+                  <dd className={adminClasses.sessionMetaValue}>
+                    {formatDate(session.absoluteExpiresAt)}
+                  </dd>
+                  <dt className={adminClasses.sessionMetaTerm}>
+                    {t("sessionDevice")}
+                  </dt>
+                  <dd className={adminClasses.sessionMetaValue}>
+                    {session.userAgent ?? "—"}
+                  </dd>
+                  <dt className={adminClasses.sessionMetaTerm}>
+                    {t("sessionIp")}
+                  </dt>
+                  <dd className={adminClasses.sessionMetaValue}>
+                    {session.ipAddress ?? "—"}
+                  </dd>
                 </dl>
                 {!current ? (
                   <button
-                    className="button button--secondary"
+                    className={adminClasses.secondaryButton}
                     disabled={pending}
                     onClick={() => onRevoke(session.id)}
                     type="button"
@@ -67,7 +91,7 @@ export function SessionsPanel({
           })}
         </div>
       ) : (
-        <p className="empty">{t("empty")}</p>
+        <p className={adminClasses.empty}>{t("empty")}</p>
       )}
     </section>
   );

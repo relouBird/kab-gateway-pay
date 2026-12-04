@@ -14,7 +14,10 @@ import {
   type IconName,
 } from "@kgpay/ui";
 import { SkipLink } from "./AuthLayout";
-import "@kgpay/ui/styles/connected-layout.css";
+import { mobileNavLinkClass, navLinkClass } from "./navClasses";
+
+const sidebarLinkClass = `${navLinkClass} min-h-13 text-base`;
+const profileCopyClass = "grid min-w-0 gap-1 text-[14px] text-kg-sand-50";
 
 export function StaffLayout() {
   const { t, i18n } = useTranslation();
@@ -109,23 +112,24 @@ export function StaffLayout() {
   }
 
   return (
-    <div className="app-shell app-shell--connected">
+    <div className="grid min-h-svh grid-cols-[264px_minmax(0,1fr)] bg-page max-[961px]:block">
       <SkipLink />
-      <aside className="app-shell__sidebar">
-        <Logo tone="dark" className="app-shell__logo" />
-        <nav
-          className="app-shell__nav"
-          aria-label={t("common.primaryNavigation")}
-        >
+      <aside className="sticky top-0 flex h-svh flex-col gap-9 bg-kg-green-900 px-4 pt-8 pb-5 text-kg-sand-50 dark:bg-surface max-[961px]:hidden">
+        <Logo tone="dark" />
+        <nav className="grid gap-1" aria-label={t("common.primaryNavigation")}>
           {navigationItems.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to}>
+            <NavLink key={to} to={to} className={sidebarLinkClass}>
               <Icon name={icon} />
               <span>{label}</span>
             </NavLink>
           ))}
           {catalogGroups.map((group) =>
             group.items.length === 1 && group.items[0] ? (
-              <NavLink key={group.id} to={group.items[0].to}>
+              <NavLink
+                key={group.id}
+                to={group.items[0].to}
+                className={sidebarLinkClass}
+              >
                 <Icon name={group.icon} />
                 <span>{group.label}</span>
               </NavLink>
@@ -133,32 +137,44 @@ export function StaffLayout() {
               <NavGroup key={group.id} {...group} />
             ),
           )}
-          <NavLink to={sessionsItem.to}>
+          <NavLink to={sessionsItem.to} className={sidebarLinkClass}>
             <Icon name={sessionsItem.icon} />
             <span>{sessionsItem.label}</span>
           </NavLink>
         </nav>
-        <div className="app-shell__profile">
-          <span className="app-shell__profile-mark" aria-hidden="true">
+        <div className="mt-auto flex items-center gap-3 border-t border-kg-sand-50/20 px-2 pt-4 pb-0">
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-kg-sand-50/35 font-mono text-[13px] leading-none font-medium text-kg-sand-yellow"
+            aria-hidden="true"
+          >
             KG
           </span>
-          <span className="app-shell__profile-copy">
-            <strong>{t("connected.staffLabel")}</strong>
-            <span>{t("connected.accountDescription")}</span>
+          <span className={profileCopyClass}>
+            <strong className="overflow-hidden text-[14px] font-medium text-ellipsis whitespace-nowrap">
+              {t("connected.staffLabel")}
+            </strong>
+            <span className="text-kg-sand-50/72">
+              {t("connected.accountDescription")}
+            </span>
           </span>
         </div>
       </aside>
-      <div className="app-shell__content">
-        <header className="app-shell__header">
-          <div className="app-shell__intro">
-            <p className="app-shell__date">{date}</p>
-            <p className="app-shell__greeting">{t("connected.greeting")}</p>
+      <div className="min-w-0">
+        <header className="mx-auto flex w-full max-w-[1280px] min-h-30 items-center justify-between gap-6 px-[clamp(16px,4vw,56px)] pt-6 pb-5 max-[961px]:min-h-[auto] max-[961px]:flex-col max-[961px]:items-start max-[961px]:gap-5 max-[961px]:px-4 max-[961px]:pt-6 max-[961px]:pb-4">
+          <div className="min-w-0">
+            <p className="m-0 font-mono text-[14px] leading-[1.5] font-medium tracking-[0.04em] text-fg-muted uppercase">
+              {date}
+            </p>
+            <p className="mt-2 mb-0 font-display text-[clamp(30px,3.2vw,40px)] leading-[1.1] font-light tracking-[-0.035em] max-[961px]:text-[32px]">
+              {t("connected.greeting")}
+            </p>
           </div>
-          <div className="app-shell__tools">
+          <div className="flex shrink-0 items-center justify-end gap-2 max-[961px]:w-full max-[961px]:flex-wrap max-[961px]:justify-start">
             <LanguageSwitcher />
             <ConnectedThemeSwitcher />
             <Button
               variant="ghost"
+              className="min-h-12 px-3 text-fg"
               icon={<Icon name="logout" />}
               onClick={() => void handleSignOut()}
             >
@@ -166,15 +182,18 @@ export function StaffLayout() {
             </Button>
           </div>
         </header>
-        <main id="main" className="app-shell__main">
+        <main
+          id="main"
+          className="mx-auto w-full max-w-[1280px] px-[clamp(16px,4vw,56px)] pt-2 pb-16 max-[961px]:px-4 max-[961px]:pb-28"
+        >
           <Outlet />
         </main>
         <nav
-          className="app-shell__mobile-nav"
+          className="hidden max-[961px]:fixed max-[961px]:inset-x-0 max-[961px]:bottom-0 max-[961px]:z-5 max-[961px]:flex max-[961px]:justify-around max-[961px]:gap-1 max-[961px]:border-t max-[961px]:border-line max-[961px]:bg-surface max-[961px]:px-3 max-[961px]:pt-2 max-[961px]:pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
           aria-label={t("common.primaryNavigation")}
         >
           {mobileItems.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to}>
+            <NavLink key={to} to={to} className={mobileNavLinkClass}>
               <Icon name={icon} />
               <span>{label}</span>
             </NavLink>

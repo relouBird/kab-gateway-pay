@@ -26,6 +26,8 @@ import { InviteDialog } from "./components/InviteDialog";
 import { RoleDialog } from "./components/RoleDialog";
 import { StepUpDialog } from "./components/StepUpDialog";
 import { RecoveryDialog } from "./components/RecoveryDialog";
+import { adminClasses } from "./adminClasses";
+import { noticeClass } from "@kgpay/ui/styles/recipes";
 
 export function AdminPage() {
   const { t } = useTranslation();
@@ -215,19 +217,20 @@ export function AdminPage() {
 
   if (!globalAdmin) {
     return (
-      <section className="page">
+      <section className={adminClasses.page}>
         <ErrorNotice message={t("forbidden")} />
       </section>
     );
   }
 
   return (
-    <div className="admin-page">
-      <nav className="admin-tabs" aria-label={t("dashboard")}>
+    <div>
+      <nav className={adminClasses.tabs} aria-label={t("dashboard")}>
         {(["identities", "roles", "events", "review", "sessions"] as const).map(
           (item) => (
             <button
               aria-current={tab === item ? "page" : undefined}
+              className={adminClasses.tab}
               key={item}
               onClick={() => setTab(item)}
               type="button"
@@ -237,12 +240,12 @@ export function AdminPage() {
           ),
         )}
       </nav>
-      <section className="page">
-        <div className="page-heading">
+      <section className={adminClasses.page}>
+        <div className={adminClasses.pageHeading}>
           <PageTitle title={t(tab)} subtitle={t("brand")} />
           {tab === "identities" ? (
             <button
-              className="button button--primary"
+              className={adminClasses.primaryButton}
               onClick={() => setDialog("invite")}
               type="button"
             >
@@ -251,7 +254,7 @@ export function AdminPage() {
           ) : null}
           {tab === "roles" ? (
             <button
-              className="button button--primary"
+              className={adminClasses.primaryButton}
               onClick={() => setDialog("role")}
               type="button"
             >
@@ -259,10 +262,12 @@ export function AdminPage() {
             </button>
           ) : null}
         </div>
-        <p className="muted">{t("permissionNotice")}</p>
+        <p className={adminClasses.mutedBelowHeading}>
+          {t("permissionNotice")}
+        </p>
         {error ? <ErrorNotice message={error} reference={reference} /> : null}
         {notice ? (
-          <p className="notice notice--success" role="status">
+          <p className={noticeClass("success")} role="status">
             {notice}
           </p>
         ) : null}

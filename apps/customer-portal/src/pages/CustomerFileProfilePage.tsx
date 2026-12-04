@@ -2,6 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CatalogFieldInput } from "../components/customer-file/CatalogFieldInput";
 import { Button } from "@kgpay/ui";
+import {
+  customerFileGridClass,
+  customerFileHeadingClass,
+  customerFilePanelClass,
+} from "../styles/classes";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 import { customerService } from "../services/customerService";
 
@@ -37,10 +42,10 @@ export function CustomerFileProfilePage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.profileTitle")}</h2>
+    <section className={customerFilePanelClass}>
+      <h2 className={customerFileHeadingClass}>{t("file.profileTitle")}</h2>
       <p>{t("file.profileDescription")}</p>
-      <div className="customer-file__form">
+      <div className={customerFileGridClass}>
         {catalog.formFields
           .filter((field) => !field.archived && field.type !== "FILE")
           .map((field) => (

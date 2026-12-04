@@ -1,4 +1,8 @@
 import { Button } from "@kgpay/ui";
+import {
+  customerFileBackdropClass,
+  customerFilePreviewClass,
+} from "../../styles/classes";
 
 export function CustomerFileDocumentPreview({
   fileName,
@@ -18,24 +22,38 @@ export function CustomerFileDocumentPreview({
   closeLabel: string;
 }) {
   return (
-    <div className="customer-file__backdrop">
+    <div className={customerFileBackdropClass}>
       <section
         aria-labelledby="customer-document-title"
         aria-modal="true"
-        className="customer-file__preview"
+        className={customerFilePreviewClass}
         role="dialog"
       >
-        <header>
-          <h2 id="customer-document-title">{fileName}</h2>
+        <header className="flex min-w-0 items-center justify-between gap-3">
+          <h2
+            className="m-0 overflow-hidden text-ellipsis"
+            id="customer-document-title"
+          >
+            {fileName}
+          </h2>
           <Button onClick={onClose} variant="secondary">
             {closeLabel}
           </Button>
         </header>
         {objectUrl ? (
           mimeType.startsWith("image/") ? (
-            <img alt={title} src={objectUrl} />
+            <img
+              alt={title}
+              className="h-full w-full min-h-0 border-0 object-contain"
+              src={objectUrl}
+            />
           ) : (
-            <iframe sandbox="allow-same-origin" src={objectUrl} title={title} />
+            <iframe
+              className="h-full w-full min-h-0 border-0"
+              sandbox="allow-same-origin"
+              src={objectUrl}
+              title={title}
+            />
           )
         ) : (
           <p role="status">{loading}</p>

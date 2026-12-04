@@ -12,7 +12,10 @@ import {
 export function SkipLink() {
   const { t } = useTranslation();
   return (
-    <a className="skip-link" href="#main">
+    <a
+      className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-10 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-fg focus:outline-3 focus:outline-offset-2 focus:outline-focus"
+      href="#main"
+    >
       {t("common.skipToContent")}
     </a>
   );
@@ -53,7 +56,7 @@ export function AuthLayout() {
           <div className="auth-design__language">
             <LanguageSwitcher />
           </div>
-          <div className="auth-design__card card">
+          <div className="auth-design__card">
             <Outlet />
           </div>
         </div>

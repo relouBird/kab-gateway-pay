@@ -25,7 +25,7 @@ export function QueryBoundary({
   if (query.isPending) return <LoadingState />;
   if (query.isError) {
     return (
-      <div className="catalog-state">
+      <div className="grid justify-items-center gap-2 rounded-md border border-dashed border-line-strong p-6 text-center text-fg-muted">
         <ErrorNotice
           message={t(catalogErrorKey(query.error))}
           reference={correlationId(query.error)}
@@ -41,7 +41,10 @@ export function QueryBoundary({
 
 export function EmptyState({ message }: { message: string }) {
   return (
-    <p className="catalog-empty" role="status">
+    <p
+      className="grid justify-items-center gap-2 rounded-md border border-dashed border-line-strong p-6 text-center text-fg-muted"
+      role="status"
+    >
       {message}
     </p>
   );

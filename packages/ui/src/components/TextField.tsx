@@ -1,6 +1,7 @@
 import { useState, type InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
+import { fieldClass } from "../styles/recipes";
 
 interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -33,18 +34,19 @@ export function TextField({
   const effectiveType = revealable && revealed ? "text" : type;
 
   return (
-    <div
-      className={["field", error ? "field--invalid" : "", className]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <label className="field__label" htmlFor={id}>
+    <div className={[fieldClass.root, className].filter(Boolean).join(" ")}>
+      <label className={fieldClass.label} htmlFor={id}>
         {label}
       </label>
-      <div className="field__control">
+      <div className={fieldClass.control}>
         <input
           id={id}
-          className="field__input"
+          className={[
+            fieldClass.input,
+            revealable ? fieldClass.inputWithReveal : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           type={effectiveType}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
@@ -53,7 +55,7 @@ export function TextField({
         {revealable ? (
           <button
             type="button"
-            className="field__reveal"
+            className={fieldClass.reveal}
             onClick={() => setRevealed((value) => !value)}
             aria-pressed={revealed}
             aria-label={
@@ -65,12 +67,12 @@ export function TextField({
         ) : null}
       </div>
       {hint ? (
-        <p id={hintId} className="field__hint">
+        <p id={hintId} className={fieldClass.hint}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="field__error">
+        <p id={errorId} className={fieldClass.error}>
           <Icon name="alert" size={16} />
           <span>{error}</span>
         </p>

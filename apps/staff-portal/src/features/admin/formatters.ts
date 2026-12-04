@@ -21,9 +21,10 @@ export function statusLabel(status: string): string {
 }
 
 export function statusClass(status: string): string {
-  if (status === "ACTIVE") return "active";
-  if (status === "DISABLED") return "disabled";
-  return "pending";
+  if (status === "ACTIVE")
+    return "bg-status-confirmed-bg text-status-confirmed-fg";
+  if (status === "DISABLED") return "bg-status-failed-bg text-status-failed-fg";
+  return "bg-status-pending-bg text-status-pending-fg";
 }
 
 export function formatDate(value: string | null): string {

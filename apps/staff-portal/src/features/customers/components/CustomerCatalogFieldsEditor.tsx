@@ -4,6 +4,24 @@ import type {
   CustomerFormField,
 } from "@kgpay/contracts/transport";
 import { CustomerCatalogTranslations } from "./CustomerCatalogTranslations";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
+import {
+  catalogCheckClass,
+  catalogFieldClass,
+  catalogHeadingClass,
+  catalogHeadingTextClass,
+  catalogHeadingTitleClass,
+  catalogHelpClass,
+  catalogOptionClass,
+  catalogRowClass,
+  catalogRowGridClass,
+  catalogRowLegendClass,
+  catalogRowsClass,
+  catalogSectionClass,
+  catalogSubsectionClass,
+  catalogSubsectionLegendClass,
+  checkboxClass,
+} from "../customerFileUtils";
 
 const FIELD_TYPES: CustomerFieldType[] = [
   "TEXT",
@@ -52,17 +70,22 @@ export function CustomerCatalogFieldsEditor({
   return (
     <section
       aria-labelledby="customer-catalog-fields-title"
-      className="customer-catalog__section"
+      className={catalogSectionClass}
     >
-      <header className="customer-catalog__section-heading">
+      <header className={catalogHeadingClass}>
         <div>
-          <h2 id="customer-catalog-fields-title">
+          <h2
+            className={catalogHeadingTitleClass}
+            id="customer-catalog-fields-title"
+          >
             {t("customerFiles.fields")}
           </h2>
-          <p>{t("customerFiles.catalogFieldsHelp")}</p>
+          <p className={catalogHeadingTextClass}>
+            {t("customerFiles.catalogFieldsHelp")}
+          </p>
         </div>
         <button
-          className="btn btn--secondary"
+          className={buttonClass("secondary")}
           disabled={disabled || fields.length >= 200}
           onClick={() =>
             onChange([
@@ -81,27 +104,25 @@ export function CustomerCatalogFieldsEditor({
         </button>
       </header>
       {fields.length === 0 ? (
-        <p className="customer-catalog__empty">
-          {t("customerFiles.noCatalogFields")}
-        </p>
+        <p className={catalogHelpClass}>{t("customerFiles.noCatalogFields")}</p>
       ) : null}
-      <div className="customer-catalog__rows">
+      <div className={catalogRowsClass}>
         {fields.map((field, index) => (
           <fieldset
-            className="customer-catalog__row"
+            className={catalogRowClass}
             disabled={disabled}
             key={`field-${index}`}
           >
-            <legend>
+            <legend className={catalogRowLegendClass}>
               {field.label.fr || field.code || t("customerFiles.newField")}
             </legend>
-            <div className="customer-catalog__row-grid">
-              <label className="field">
-                <span className="field__label">
+            <div className={catalogRowGridClass}>
+              <label className={catalogFieldClass.root}>
+                <span className={catalogFieldClass.label}>
                   {t("customerFiles.fieldCode")}
                 </span>
                 <input
-                  className="field__input"
+                  className={catalogFieldClass.input}
                   maxLength={64}
                   pattern="[A-Z][A-Z0-9_]{0,63}"
                   placeholder="FULL_NAME"
@@ -112,16 +133,16 @@ export function CustomerCatalogFieldsEditor({
                     updateField(index, { code: event.currentTarget.value })
                   }
                 />
-                <span className="customer-catalog__help">
+                <span className={catalogHelpClass}>
                   {t("customerFiles.catalogCodeHelp")}
                 </span>
               </label>
-              <label className="field">
-                <span className="field__label">
+              <label className={catalogFieldClass.root}>
+                <span className={catalogFieldClass.label}>
                   {t("customerFiles.fieldType")}
                 </span>
                 <select
-                  className="field__input"
+                  className={catalogFieldClass.input}
                   value={field.type}
                   onChange={(event) => {
                     const type = FIELD_TYPES.find(
@@ -158,9 +179,10 @@ export function CustomerCatalogFieldsEditor({
                   ))}
                 </select>
               </label>
-              <label className="customer-catalog__check">
+              <label className={catalogCheckClass}>
                 <input
                   checked={field.required}
+                  className={checkboxClass}
                   onChange={(event) =>
                     updateField(index, {
                       required: event.currentTarget.checked,
@@ -170,9 +192,10 @@ export function CustomerCatalogFieldsEditor({
                 />
                 <span>{t("customerFiles.required")}</span>
               </label>
-              <label className="customer-catalog__check">
+              <label className={catalogCheckClass}>
                 <input
                   checked={field.archived}
+                  className={checkboxClass}
                   onChange={(event) =>
                     updateField(index, {
                       archived: event.currentTarget.checked,
@@ -189,13 +212,13 @@ export function CustomerCatalogFieldsEditor({
               onChange={(label) => updateField(index, { label })}
             />
             {field.type === "TEXT" ? (
-              <div className="customer-catalog__row-grid">
-                <label className="field">
-                  <span className="field__label">
+              <div className={catalogRowGridClass}>
+                <label className={catalogFieldClass.root}>
+                  <span className={catalogFieldClass.label}>
                     {t("customerFiles.minLength")}
                   </span>
                   <input
-                    className="field__input"
+                    className={catalogFieldClass.input}
                     max={2000}
                     min={0}
                     type="number"
@@ -212,12 +235,12 @@ export function CustomerCatalogFieldsEditor({
                     }
                   />
                 </label>
-                <label className="field">
-                  <span className="field__label">
+                <label className={catalogFieldClass.root}>
+                  <span className={catalogFieldClass.label}>
                     {t("customerFiles.maxLength")}
                   </span>
                   <input
-                    className="field__input"
+                    className={catalogFieldClass.input}
                     max={2000}
                     min={1}
                     type="number"
@@ -243,7 +266,7 @@ export function CustomerCatalogFieldsEditor({
               />
             ) : null}
             {field.type === "FILE" ? (
-              <p className="customer-catalog__help">
+              <p className={catalogHelpClass}>
                 {t("customerFiles.fileFieldHelp")}
               </p>
             ) : null}
@@ -265,16 +288,18 @@ function CatalogFieldOptions({
   const options = field.options ?? [];
 
   return (
-    <fieldset className="customer-catalog__subsection">
-      <legend>{t("customerFiles.fieldOptions")}</legend>
+    <fieldset className={catalogSubsectionClass}>
+      <legend className={catalogSubsectionLegendClass}>
+        {t("customerFiles.fieldOptions")}
+      </legend>
       {options.map((option, index) => (
-        <div className="customer-catalog__option" key={`option-${index}`}>
-          <label className="field">
-            <span className="field__label">
+        <div className={catalogOptionClass} key={`option-${index}`}>
+          <label className={catalogFieldClass.root}>
+            <span className={catalogFieldClass.label}>
               {t("customerFiles.optionCode")}
             </span>
             <input
-              className="field__input"
+              className={catalogFieldClass.input}
               maxLength={64}
               pattern="[A-Z][A-Z0-9_]{0,63}"
               placeholder="OPTION_1"
@@ -305,7 +330,7 @@ function CatalogFieldOptions({
           />
           <button
             aria-label={t("customerFiles.removeOption")}
-            className="btn btn--secondary"
+            className={buttonClass("secondary")}
             disabled={options.length <= 1}
             onClick={() =>
               onChange(options.filter((_, itemIndex) => itemIndex !== index))
@@ -317,7 +342,7 @@ function CatalogFieldOptions({
         </div>
       ))}
       <button
-        className="btn btn--secondary"
+        className={buttonClass("secondary")}
         disabled={options.length >= 100}
         onClick={() =>
           onChange([

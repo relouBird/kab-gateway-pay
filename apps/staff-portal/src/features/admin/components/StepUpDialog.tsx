@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
 import { OtpInput } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
+import { adminClasses } from "../adminClasses";
 
 export function StepUpDialog({
   pending,
@@ -19,18 +21,18 @@ export function StepUpDialog({
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   return (
-    <div className="modal-backdrop">
+    <div className={adminClasses.modalBackdrop}>
       <section
         aria-labelledby="stepup-title"
         aria-modal="true"
-        className="modal card"
+        className={adminClasses.modal}
         role="dialog"
       >
-        <div className="modal-heading">
+        <div className={adminClasses.modalHeading}>
           <h2 id="stepup-title">{t("stepUpTitle")}</h2>
           <button
             aria-label={t("close")}
-            className="icon-button"
+            className={adminClasses.iconButton}
             onClick={onCancel}
             type="button"
           >
@@ -40,7 +42,7 @@ export function StepUpDialog({
         <p>{t("stepUpDescription")}</p>
         {error ? <ErrorNotice message={error} reference={reference} /> : null}
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => {
             event.preventDefault();
             if (code.length !== 6) return;
@@ -55,16 +57,16 @@ export function StepUpDialog({
             hint={t("otpHint")}
             disabled={pending}
           />
-          <div className="actions">
+          <div className={adminClasses.actions}>
             <button
-              className="button button--primary"
+              className={adminClasses.primaryButton}
               disabled={pending || code.length !== 6}
               type="submit"
             >
               {pending ? t("loading") : t("confirm")}
             </button>
             <button
-              className="button button--secondary"
+              className={adminClasses.secondaryButton}
               onClick={onCancel}
               type="button"
             >

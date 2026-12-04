@@ -8,6 +8,8 @@ import { currentLanguage } from "@kgpay/common";
 import { authService } from "../../services/authService";
 import { OtpResend } from "../auth/OtpResend";
 import { Button, Icon, Notice, OtpInput } from "@kgpay/ui";
+import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
+import { stepUpClass, stepUpTitleClass } from "../../styles/classes";
 
 interface StepUpPanelProps {
   action: string;
@@ -59,8 +61,12 @@ export function StepUpPanel({
   }
 
   return (
-    <div className="stepup stack" role="group" aria-label={t("stepUp.title")}>
-      <p className="stepup__title">
+    <div
+      className={`${stackClass.md} ${stepUpClass}`}
+      role="group"
+      aria-label={t("stepUp.title")}
+    >
+      <p className={stepUpTitleClass}>
         <Icon name="shield" /> {t("stepUp.title")}
       </p>
       {challengeId === null ? (
@@ -71,7 +77,7 @@ export function StepUpPanel({
               {t(request.error.key)}
             </Notice>
           ) : null}
-          <div className="actions">
+          <div className={actionsClass}>
             <Button
               variant="primary"
               loading={request.pending}
@@ -88,7 +94,7 @@ export function StepUpPanel({
       ) : (
         <>
           <form
-            className="stack"
+            className={stackClass.md}
             onSubmit={(event) => void handleConfirm(event)}
             noValidate
           >
@@ -106,7 +112,7 @@ export function StepUpPanel({
               error={codeField.error}
               disabled={confirm.pending}
             />
-            <div className="actions">
+            <div className={actionsClass}>
               <Button
                 type="submit"
                 variant="primary"

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { maskEmail } from "../../../stores/otpFlowStore";
 import { OtpInput } from "@kgpay/ui";
+import { fieldClass, stackClass } from "@kgpay/ui/styles/recipes";
+import { adminClasses } from "../adminClasses";
 
 export function RecoveryDialog({
   challengeId,
@@ -20,18 +22,18 @@ export function RecoveryDialog({
   const [newEmail, setNewEmail] = useState(email ?? "");
   const [code, setCode] = useState("");
   return (
-    <div className="modal-backdrop">
+    <div className={adminClasses.modalBackdrop}>
       <section
         aria-labelledby="recovery-title"
         aria-modal="true"
-        className="modal card"
+        className={adminClasses.modal}
         role="dialog"
       >
-        <div className="modal-heading">
+        <div className={adminClasses.modalHeading}>
           <h2 id="recovery-title">{t("recoverEmail")}</h2>
           <button
             aria-label={t("close")}
-            className="icon-button"
+            className={adminClasses.iconButton}
             onClick={onClose}
             type="button"
           >
@@ -40,15 +42,16 @@ export function RecoveryDialog({
         </div>
         {!challengeId ? (
           <form
-            className="stack"
+            className={stackClass.md}
             onSubmit={(event) => {
               event.preventDefault();
               onRequest(newEmail);
             }}
           >
-            <label className="field">
+            <label className={fieldClass.root}>
               <span>{t("newEmail")}</span>
               <input
+                className={adminClasses.fieldInput}
                 autoComplete="email"
                 onChange={(e) => setNewEmail(e.target.value)}
                 required
@@ -56,12 +59,12 @@ export function RecoveryDialog({
                 value={newEmail}
               />
             </label>
-            <div className="actions">
-              <button className="button button--primary" type="submit">
+            <div className={adminClasses.actions}>
+              <button className={adminClasses.primaryButton} type="submit">
                 {t("sendCode")}
               </button>
               <button
-                className="button button--secondary"
+                className={adminClasses.secondaryButton}
                 onClick={onClose}
                 type="button"
               >
@@ -71,7 +74,7 @@ export function RecoveryDialog({
           </form>
         ) : (
           <form
-            className="stack"
+            className={stackClass.md}
             onSubmit={(event) => {
               event.preventDefault();
               if (code.length !== 6) return;
@@ -86,16 +89,16 @@ export function RecoveryDialog({
               onChange={setCode}
               hint={t("otpHint")}
             />
-            <div className="actions">
+            <div className={adminClasses.actions}>
               <button
-                className="button button--primary"
+                className={adminClasses.primaryButton}
                 disabled={code.length !== 6}
                 type="submit"
               >
                 {t("verify")}
               </button>
               <button
-                className="button button--secondary"
+                className={adminClasses.secondaryButton}
                 onClick={onClose}
                 type="button"
               >

@@ -8,6 +8,7 @@ import {
 } from "@kgpay/contracts/transport";
 import type { PartnerMediaAsset } from "@kgpay/contracts/transport";
 import { Button } from "@kgpay/ui";
+import { noticeClass, stackClass } from "@kgpay/ui/styles/recipes";
 import {
   emptyLimit,
   toggle,
@@ -20,6 +21,9 @@ import {
   SelectInput,
   TextArea,
   TextInput,
+  fieldsetClass,
+  formGridClass,
+  inlineClass,
 } from "./EditorFields";
 
 interface Props {
@@ -49,8 +53,8 @@ export function MethodEditor({
     });
 
   return (
-    <div className="catalog-method">
-      <div className="catalog-grid catalog-grid--form">
+    <div className={stackClass.md}>
+      <div className={formGridClass}>
         <TextInput
           label={t("editor.code")}
           value={method.code}
@@ -117,7 +121,7 @@ export function MethodEditor({
         />
       </div>
       {method.type === "QR_CODE" ? (
-        <p className="notice notice--info">{t("category.qrNote")}</p>
+        <p className={noticeClass("info")}>{t("category.qrNote")}</p>
       ) : null}
       <CheckGroup
         legend={t("editor.channels")}
@@ -153,9 +157,9 @@ export function MethodEditor({
 
       <h4>{t("editor.capabilities")}</h4>
       {method.capabilities.map((capability, index) => (
-        <fieldset className="catalog-fieldset" key={capability.code}>
+        <fieldset className={fieldsetClass} key={capability.code}>
           <legend>{t(`capability.${capability.code}`)}</legend>
-          <div className="catalog-inline">
+          <div className={inlineClass}>
             <CheckboxInput
               label={t("editor.supported")}
               checked={capability.supported}
@@ -177,7 +181,7 @@ export function MethodEditor({
                 ),
               });
             return (
-              <div className="catalog-grid catalog-grid--form" key={limitIndex}>
+              <div className={formGridClass} key={limitIndex}>
                 <TextInput
                   label={t("editor.limitCurrency")}
                   value={limit.currencyCode}

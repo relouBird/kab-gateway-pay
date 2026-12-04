@@ -3,8 +3,17 @@ import { useTranslation } from "react-i18next";
 import { CustomerFileDocumentPreview } from "../components/customer-file/CustomerFileDocumentPreview";
 import { labelFor } from "../components/customer-file/labels";
 import { Button } from "@kgpay/ui";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileDocumentClass,
+  customerFileFilePickerClass,
+  customerFileGridClass,
+  customerFileHeadingClass,
+  customerFilePanelClass,
+  customerFileSubheadingClass,
+} from "../styles/classes";
 
 export function CustomerFileDocumentsPage() {
   const { t, i18n } = useTranslation();
@@ -127,10 +136,10 @@ export function CustomerFileDocumentsPage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.documentsTitle")}</h2>
+    <section className={customerFilePanelClass}>
+      <h2 className={customerFileHeadingClass}>{t("file.documentsTitle")}</h2>
       <p>{t("file.syntheticOnly")}</p>
-      <div className="customer-file__documents">
+      <div className={customerFileGridClass}>
         {catalog.documentRequirements.map((requirement) => {
           const document = file.documents.find(
             (item) =>
@@ -142,9 +151,14 @@ export function CustomerFileDocumentsPage() {
           const editable = allowedItems.has(`DOC:${requirement.code}`);
 
           return (
-            <article className="customer-file__document" key={requirement.code}>
+            <article
+              className={customerFileDocumentClass}
+              key={requirement.code}
+            >
               <div>
-                <h3>{labelFor(requirement.label, i18n.language)}</h3>
+                <h3 className={customerFileSubheadingClass}>
+                  {labelFor(requirement.label, i18n.language)}
+                </h3>
                 <p>
                   {requirement.required
                     ? t("file.required")
@@ -156,7 +170,7 @@ export function CustomerFileDocumentsPage() {
                   <p>{t("file.noDocument")}</p>
                 )}
               </div>
-              <div className="customer-file__document-actions">
+              <div className="flex flex-wrap items-center gap-2">
                 {version && document ? (
                   <Button
                     onClick={() =>
@@ -172,7 +186,9 @@ export function CustomerFileDocumentsPage() {
                   </Button>
                 ) : null}
                 {editable ? (
-                  <label className="btn btn--secondary customer-file__file-picker">
+                  <label
+                    className={`${buttonClass("secondary")} ${customerFileFilePickerClass}`}
+                  >
                     {t("file.chooseFile")}
                     <input
                       accept={requirement.allowedMimeTypes.join(",")}

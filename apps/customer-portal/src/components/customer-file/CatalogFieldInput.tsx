@@ -1,4 +1,10 @@
 import type { CustomerFormField } from "@kgpay/contracts/transport";
+import {
+  customerFileCheckClass,
+  customerFileFieldClass,
+  customerFileFieldInputClass,
+  customerFileFieldLabelClass,
+} from "../../styles/classes";
 
 function labelFor(
   labels: { fr: string; en: string },
@@ -29,7 +35,7 @@ export function CatalogFieldInput({
   const label = labelFor(field.label, language);
   if (field.type === "BOOLEAN") {
     return (
-      <label className="customer-file__check">
+      <label className={customerFileCheckClass}>
         <input
           checked={value === true}
           disabled={disabled}
@@ -47,13 +53,13 @@ export function CatalogFieldInput({
   if (field.type === "SINGLE_SELECT" || field.type === "MULTI_SELECT") {
     const selected = Array.isArray(value) ? value : [];
     return (
-      <label className="field">
-        <span className="field__label">
+      <label className={customerFileFieldClass}>
+        <span className={customerFileFieldLabelClass}>
           {label}
           {field.required ? ` ${required}` : ""}
         </span>
         <select
-          className="field__input"
+          className={customerFileFieldInputClass}
           disabled={disabled}
           multiple={field.type === "MULTI_SELECT"}
           onChange={(event) => {
@@ -91,13 +97,13 @@ export function CatalogFieldInput({
 
   const inputType = field.type === "DATE" ? "date" : "text";
   return (
-    <label className="field">
-      <span className="field__label">
+    <label className={customerFileFieldClass}>
+      <span className={customerFileFieldLabelClass}>
         {label}
         {field.required ? ` ${required}` : ""}
       </span>
       <input
-        className="field__input"
+        className={customerFileFieldInputClass}
         disabled={disabled}
         maxLength={field.validation?.maxLength ?? 2000}
         minLength={field.validation?.minLength}

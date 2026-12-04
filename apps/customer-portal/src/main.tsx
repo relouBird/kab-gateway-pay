@@ -7,7 +7,6 @@ import { App } from "./App";
 import "./i18n";
 import { ThemeProvider } from "@kgpay/ui";
 import "@kgpay/ui/styles/tokens.css";
-import "@kgpay/ui/styles/base.css";
 import "@kgpay/ui/styles/components.css";
 import "./tailwind.css";
 

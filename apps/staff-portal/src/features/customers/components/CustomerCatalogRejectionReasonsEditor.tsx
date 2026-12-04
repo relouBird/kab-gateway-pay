@@ -1,6 +1,22 @@
 import { useTranslation } from "react-i18next";
 import type { CustomerRejectionReason } from "@kgpay/contracts/transport";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { CustomerCatalogTranslations } from "./CustomerCatalogTranslations";
+import {
+  catalogCheckClass,
+  catalogFieldClass,
+  catalogHeadingClass,
+  catalogHeadingTextClass,
+  catalogHeadingTitleClass,
+  catalogHelpClass,
+  catalogRowClass,
+  catalogRowLegendClass,
+  catalogRowsClass,
+  catalogSectionClass,
+  catalogTranslationStackClass,
+  catalogTranslationTitleClass,
+  checkboxClass,
+} from "../customerFileUtils";
 
 function newReason(code: string): CustomerRejectionReason {
   return {
@@ -41,17 +57,22 @@ export function CustomerCatalogRejectionReasonsEditor({
   return (
     <section
       aria-labelledby="customer-catalog-reasons-title"
-      className="customer-catalog__section"
+      className={catalogSectionClass}
     >
-      <header className="customer-catalog__section-heading">
+      <header className={catalogHeadingClass}>
         <div>
-          <h2 id="customer-catalog-reasons-title">
+          <h2
+            className={catalogHeadingTitleClass}
+            id="customer-catalog-reasons-title"
+          >
             {t("customerFiles.rejectionReasons")}
           </h2>
-          <p>{t("customerFiles.catalogReasonsHelp")}</p>
+          <p className={catalogHeadingTextClass}>
+            {t("customerFiles.catalogReasonsHelp")}
+          </p>
         </div>
         <button
-          className="btn btn--secondary"
+          className={buttonClass("secondary")}
           disabled={disabled || reasons.length >= 50}
           onClick={() =>
             onChange([
@@ -70,26 +91,26 @@ export function CustomerCatalogRejectionReasonsEditor({
         </button>
       </header>
       {reasons.length === 0 ? (
-        <p className="customer-catalog__empty">
+        <p className={catalogHelpClass}>
           {t("customerFiles.noCatalogReasons")}
         </p>
       ) : null}
-      <div className="customer-catalog__rows">
+      <div className={catalogRowsClass}>
         {reasons.map((reason, index) => (
           <fieldset
-            className="customer-catalog__row"
+            className={catalogRowClass}
             disabled={disabled}
             key={`reason-${index}`}
           >
-            <legend>
+            <legend className={catalogRowLegendClass}>
               {reason.label.fr || reason.code || t("customerFiles.newReason")}
             </legend>
-            <label className="field">
-              <span className="field__label">
+            <label className={catalogFieldClass.root}>
+              <span className={catalogFieldClass.label}>
                 {t("customerFiles.reasonCode")}
               </span>
               <input
-                className="field__input"
+                className={catalogFieldClass.input}
                 maxLength={64}
                 pattern="[A-Z][A-Z0-9_]{0,63}"
                 placeholder="DOCUMENT_MISSING"
@@ -102,12 +123,14 @@ export function CustomerCatalogRejectionReasonsEditor({
                 }
               />
             </label>
-            <p className="customer-catalog__help">
+            <p className={catalogHelpClass}>
               {t("customerFiles.catalogCodeHelp")}
             </p>
-            <div className="customer-catalog__translation-stack">
+            <div className={catalogTranslationStackClass}>
               <div>
-                <h3>{t("customerFiles.reasonLabel")}</h3>
+                <h3 className={catalogTranslationTitleClass}>
+                  {t("customerFiles.reasonLabel")}
+                </h3>
                 <CustomerCatalogTranslations
                   value={reason.label}
                   disabled={disabled}
@@ -115,7 +138,9 @@ export function CustomerCatalogRejectionReasonsEditor({
                 />
               </div>
               <div>
-                <h3>{t("customerFiles.reasonHelp")}</h3>
+                <h3 className={catalogTranslationTitleClass}>
+                  {t("customerFiles.reasonHelp")}
+                </h3>
                 <CustomerCatalogTranslations
                   value={reason.help}
                   disabled={disabled}
@@ -123,9 +148,10 @@ export function CustomerCatalogRejectionReasonsEditor({
                 />
               </div>
             </div>
-            <label className="customer-catalog__check">
+            <label className={catalogCheckClass}>
               <input
                 checked={reason.detailRequired}
+                className={checkboxClass}
                 onChange={(event) =>
                   updateReason(index, {
                     detailRequired: event.currentTarget.checked,
@@ -137,7 +163,7 @@ export function CustomerCatalogRejectionReasonsEditor({
             </label>
             {reason.code !== "OTHER" ? (
               <button
-                className="btn btn--secondary"
+                className={buttonClass("secondary")}
                 onClick={() =>
                   onChange(
                     reasons.filter((_, reasonIndex) => reasonIndex !== index),
@@ -148,7 +174,7 @@ export function CustomerCatalogRejectionReasonsEditor({
                 {t("customerFiles.removeReason")}
               </button>
             ) : (
-              <p className="customer-catalog__help">
+              <p className={catalogHelpClass}>
                 {t("customerFiles.otherReasonRequired")}
               </p>
             )}

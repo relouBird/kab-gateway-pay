@@ -1,4 +1,8 @@
 import { StatusBadge, type BadgeTone } from "@kgpay/ui";
+import {
+  customerFileHeadingClass,
+  customerFileStateClass,
+} from "../../styles/classes";
 
 export function CustomerFileStateCard({
   title,
@@ -10,8 +14,8 @@ export function CustomerFileStateCard({
   tone: BadgeTone;
 }) {
   return (
-    <article className="customer-file__state">
-      <h2>{title}</h2>
+    <article className={customerFileStateClass}>
+      <h2 className={customerFileHeadingClass}>{title}</h2>
       <StatusBadge tone={tone} label={status} />
     </article>
   );

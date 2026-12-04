@@ -9,6 +9,7 @@ import { ErrorNotice } from "../components/ui/ErrorNotice";
 import { LoadingState } from "../components/ui/LoadingState";
 import { correlationId } from "../services/correlationId";
 import { SessionsPanel } from "../features/admin/components/SessionsPanel";
+import { adminClasses } from "../features/admin/adminClasses";
 
 export function StaffSessionsPage() {
   const { t } = useTranslation();
@@ -67,8 +68,8 @@ export function StaffSessionsPage() {
   }
 
   return (
-    <section className="page">
-      <div className="page-heading">
+    <section className={adminClasses.page}>
+      <div className={adminClasses.pageHeading}>
         <PageTitle title={t("sessions")} subtitle={t("brand")} />
       </div>
       {error ? <ErrorNotice message={error} reference={reference} /> : null}

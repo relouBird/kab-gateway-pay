@@ -12,16 +12,11 @@ const icons: Record<BadgeTone, IconName> = {
 };
 
 const colors: Record<BadgeTone, string> = {
-  confirmed:
-    "bg-[var(--kg-status-confirmed-bg)] text-[color:var(--kg-status-confirmed-fg)]",
-  pending:
-    "bg-[var(--kg-status-pending-bg)] text-[color:var(--kg-status-pending-fg)]",
-  unknown:
-    "bg-[var(--kg-status-unknown-bg)] text-[color:var(--kg-status-unknown-fg)]",
-  failed:
-    "bg-[var(--kg-status-failed-bg)] text-[color:var(--kg-status-failed-fg)]",
-  action:
-    "bg-[var(--kg-status-action-bg)] text-[color:var(--kg-status-action-fg)]",
+  confirmed: "bg-status-confirmed-bg text-status-confirmed-fg",
+  pending: "bg-status-pending-bg text-status-pending-fg",
+  unknown: "bg-status-unknown-bg text-status-unknown-fg",
+  failed: "bg-status-failed-bg text-status-failed-fg",
+  action: "bg-status-action-bg text-status-action-fg",
 };
 
 export function StatusBadge({
@@ -33,7 +28,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`badge inline-flex items-center gap-[6px] rounded-full py-1 pr-3 pl-2 text-sm font-semibold ${colors[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-3 pl-2 text-sm font-semibold ${colors[tone]}`}
     >
       <Icon name={icons[tone]} size={16} />
       {label}

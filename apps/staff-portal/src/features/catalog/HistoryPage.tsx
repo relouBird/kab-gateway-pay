@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button, PageTitle } from "@kgpay/ui";
-import { formatDate } from "./catalogUtils";
+import { formatDate, pageClass } from "./catalogUtils";
 import { EmptyState, QueryBoundary } from "./components/QueryBoundary";
 import { useHistory } from "./queries";
 
@@ -10,14 +10,14 @@ export function HistoryPage() {
   const history = useHistory();
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle title={t("history.title")} subtitle={t("history.subtitle")} />
       <QueryBoundary query={history}>
         {items.length === 0 ? (
           <EmptyState message={t("history.empty")} />
         ) : (
           <div
-            className="table-scroll"
+            className="max-w-full overflow-auto rounded-lg border border-line bg-surface max-[720px]:-mx-1"
             role="region"
             aria-label={t("history.region")}
             tabIndex={0}

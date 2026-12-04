@@ -3,6 +3,23 @@ import type {
   CustomerDocumentRequirement,
   CustomerFormField,
 } from "@kgpay/contracts/transport";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
+import {
+  catalogChecksClass,
+  catalogCheckClass,
+  catalogFieldClass,
+  catalogHeadingClass,
+  catalogHeadingTextClass,
+  catalogHelpClass,
+  catalogRowClass,
+  catalogRowGridClass,
+  catalogRowLegendClass,
+  catalogRowsClass,
+  catalogSectionClass,
+  catalogSubsectionClass,
+  catalogSubsectionLegendClass,
+  checkboxClass,
+} from "../customerFileUtils";
 import { CustomerCatalogTranslations } from "./CustomerCatalogTranslations";
 
 const MIME_TYPES = [
@@ -52,17 +69,19 @@ export function CustomerCatalogDocumentsEditor({
   return (
     <section
       aria-labelledby="customer-catalog-documents-title"
-      className="customer-catalog__section"
+      className={catalogSectionClass}
     >
-      <header className="customer-catalog__section-heading">
+      <header className={catalogHeadingClass}>
         <div>
           <h2 id="customer-catalog-documents-title">
             {t("customerFiles.documentRequirements")}
           </h2>
-          <p>{t("customerFiles.catalogDocumentsHelp")}</p>
+          <p className={catalogHeadingTextClass}>
+            {t("customerFiles.catalogDocumentsHelp")}
+          </p>
         </div>
         <button
-          className="btn btn--secondary"
+          className={buttonClass("secondary")}
           disabled={disabled || requirements.length >= 50}
           onClick={() =>
             onChange([
@@ -81,33 +100,33 @@ export function CustomerCatalogDocumentsEditor({
         </button>
       </header>
       {requirements.length === 0 ? (
-        <p className="customer-catalog__empty">
+        <p className={catalogHelpClass}>
           {t("customerFiles.noCatalogDocuments")}
         </p>
       ) : null}
-      <div className="customer-catalog__rows">
+      <div className={catalogRowsClass}>
         {requirements.map((requirement, index) => {
           const referenced = fields.some(
             (field) => field.type === "FILE" && field.code === requirement.code,
           );
           return (
             <fieldset
-              className="customer-catalog__row"
+              className={catalogRowClass}
               disabled={disabled}
               key={`document-${index}`}
             >
-              <legend>
+              <legend className={catalogRowLegendClass}>
                 {requirement.label.fr ||
                   requirement.code ||
                   t("customerFiles.newDocument")}
               </legend>
-              <div className="customer-catalog__row-grid">
-                <label className="field">
-                  <span className="field__label">
+              <div className={catalogRowGridClass}>
+                <label className={catalogFieldClass.root}>
+                  <span className={catalogFieldClass.label}>
                     {t("customerFiles.documentCode")}
                   </span>
                   <input
-                    className="field__input"
+                    className={catalogFieldClass.input}
                     maxLength={64}
                     pattern="[A-Z][A-Z0-9_]{0,63}"
                     placeholder="IDENTITY_DOCUMENT"
@@ -120,13 +139,14 @@ export function CustomerCatalogDocumentsEditor({
                       })
                     }
                   />
-                  <span className="customer-catalog__help">
+                  <span className={catalogHelpClass}>
                     {t("customerFiles.catalogCodeHelp")}
                   </span>
                 </label>
-                <label className="customer-catalog__check">
+                <label className={catalogCheckClass}>
                   <input
                     checked={requirement.required}
+                    className={checkboxClass}
                     onChange={(event) =>
                       updateRequirement(index, {
                         required: event.currentTarget.checked,
@@ -142,19 +162,22 @@ export function CustomerCatalogDocumentsEditor({
                 disabled={disabled}
                 onChange={(label) => updateRequirement(index, { label })}
               />
-              <fieldset className="customer-catalog__subsection">
-                <legend>{t("customerFiles.allowedFileTypes")}</legend>
-                <p className="customer-catalog__help">
+              <fieldset className={catalogSubsectionClass}>
+                <legend className={catalogSubsectionLegendClass}>
+                  {t("customerFiles.allowedFileTypes")}
+                </legend>
+                <p className={catalogHelpClass}>
                   {t("customerFiles.atLeastOneFileType")}
                 </p>
-                <div className="customer-catalog__checks">
+                <div className={catalogChecksClass}>
                   {MIME_TYPES.map((mimeType) => {
                     const checked =
                       requirement.allowedMimeTypes.includes(mimeType);
                     return (
-                      <label className="customer-catalog__check" key={mimeType}>
+                      <label className={catalogCheckClass} key={mimeType}>
                         <input
                           checked={checked}
+                          className={checkboxClass}
                           disabled={
                             checked && requirement.allowedMimeTypes.length === 1
                           }
@@ -177,7 +200,7 @@ export function CustomerCatalogDocumentsEditor({
                 </div>
               </fieldset>
               <button
-                className="btn btn--secondary"
+                className={buttonClass("secondary")}
                 disabled={referenced}
                 onClick={() =>
                   onChange(
@@ -191,7 +214,7 @@ export function CustomerCatalogDocumentsEditor({
                 {t("customerFiles.removeDocument")}
               </button>
               {referenced ? (
-                <p className="customer-catalog__help">
+                <p className={catalogHelpClass}>
                   {t("customerFiles.documentInUse")}
                 </p>
               ) : null}

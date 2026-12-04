@@ -2,6 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import { Button, ConfirmationDialog } from "@kgpay/ui";
+import {
+  customerFileCalloutClass,
+  customerFileHeadingClass,
+  customerFilePanelClass,
+  customerFileSubmitClass,
+} from "../styles/classes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 
@@ -39,11 +45,13 @@ export function CustomerFileReviewPage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.reviewTitle")}</h2>
+    <section className={customerFilePanelClass}>
+      <h2 className={customerFileHeadingClass}>{t("file.reviewTitle")}</h2>
       <p>{t("file.reviewDescription")}</p>
       {canSubmit ? (
-        <div className="customer-file__submit">
+        <div
+          className={`${customerFileCalloutClass} ${customerFileSubmitClass}`}
+        >
           {Object.keys(dirtyValues).length ? (
             <p>{t("file.unsavedChanges")}</p>
           ) : null}

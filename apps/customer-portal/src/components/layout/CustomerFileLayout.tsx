@@ -8,11 +8,18 @@ import type {
 } from "@kgpay/contracts/transport";
 import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
 import { Button, Notice, PageTitle, ToastNotice } from "@kgpay/ui";
+import { splashClass } from "@kgpay/ui/styles/recipes";
 import { toApiError } from "@kgpay/common";
 import { customerFileErrorKey } from "../../services/customerFileErrors";
 import { customerService } from "../../services/customerService";
 import { useSessionStore } from "../../stores/sessionStore";
-import "./CustomerFilePage.css";
+import {
+  customerFileHeadingClass,
+  customerFileStateClass,
+  customerFileTabClass,
+  customerFileTabsClass,
+  spinnerLargeClass,
+} from "../../styles/classes";
 
 type LoadState = "loading" | "ready" | "preparing" | "repair" | "error";
 type FileStateTone = "confirmed" | "pending" | "unknown" | "failed" | "action";
@@ -232,9 +239,12 @@ export function CustomerFileLayout() {
             : "unknown";
 
   return (
-    <section className="page customer-file">
+    <section className="grid gap-5">
       <PageTitle title={t("file.title")} subtitle={t("file.subtitle")} />
-      <div className="customer-file__states" aria-label={t("file.statesLabel")}>
+      <div
+        className="grid grid-cols-3 gap-3 max-[840px]:grid-cols-1"
+        aria-label={t("file.statesLabel")}
+      >
         <CustomerFileStateCard
           title={t("file.identity")}
           status={
@@ -255,13 +265,19 @@ export function CustomerFileLayout() {
           tone={activationTone}
         />
       </div>
-      <nav className="customer-file__tabs" aria-label={t("file.navigation")}>
-        <NavLink end to="/file">
+      <nav className={customerFileTabsClass} aria-label={t("file.navigation")}>
+        <NavLink end to="/file" className={customerFileTabClass}>
           {t("file.views.overview")}
         </NavLink>
-        <NavLink to="/file/profile">{t("file.views.profile")}</NavLink>
-        <NavLink to="/file/documents">{t("file.views.documents")}</NavLink>
-        <NavLink to="/file/review">{t("file.views.review")}</NavLink>
+        <NavLink to="/file/profile" className={customerFileTabClass}>
+          {t("file.views.profile")}
+        </NavLink>
+        <NavLink to="/file/documents" className={customerFileTabClass}>
+          {t("file.views.documents")}
+        </NavLink>
+        <NavLink to="/file/review" className={customerFileTabClass}>
+          {t("file.views.review")}
+        </NavLink>
       </nav>
 
       {error ? (
@@ -271,13 +287,13 @@ export function CustomerFileLayout() {
       ) : null}
       <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       {loadState === "loading" ? (
-        <div className="splash" role="status">
-          <span className="spinner spinner--lg" aria-hidden="true" />
+        <div className={splashClass} role="status">
+          <span className={spinnerLargeClass} aria-hidden="true" />
           <p>{t("common.loading")}</p>
         </div>
       ) : null}
       {loadState === "error" ? (
-        <div className="customer-file__empty">
+        <div className={customerFileStateClass}>
           <p>{t("file.loadFailed")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -285,8 +301,10 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "preparing" ? (
-        <div className="customer-file__empty" role="status">
-          <h2>{t("file.preparingTitle")}</h2>
+        <div className={customerFileStateClass} role="status">
+          <h2 className={customerFileHeadingClass}>
+            {t("file.preparingTitle")}
+          </h2>
           <p>{t("file.preparingDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -294,8 +312,8 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "repair" ? (
-        <div className="customer-file__empty" role="status">
-          <h2>{t("file.repairTitle")}</h2>
+        <div className={customerFileStateClass} role="status">
+          <h2 className={customerFileHeadingClass}>{t("file.repairTitle")}</h2>
           <p>{t("file.repairDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -303,8 +321,10 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "ready" && file && (!file.catalog || !catalog) ? (
-        <div className="customer-file__empty">
-          <h2>{t("file.noCatalogTitle")}</h2>
+        <div className={customerFileStateClass}>
+          <h2 className={customerFileHeadingClass}>
+            {t("file.noCatalogTitle")}
+          </h2>
           <p>{t("file.noCatalogDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}

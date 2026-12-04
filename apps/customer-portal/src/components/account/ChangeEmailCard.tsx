@@ -9,6 +9,12 @@ import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { Button, Notice, OtpInput, TextField } from "@kgpay/ui";
+import {
+  actionsClass,
+  cardClass,
+  cardSectionClass,
+  stackClass,
+} from "@kgpay/ui/styles/recipes";
 import { StepUpPanel } from "./StepUpPanel";
 
 type Step = "form" | "stepUp" | "verify";
@@ -85,11 +91,11 @@ export function ChangeEmailCard() {
 
   return (
     <section
-      className="card card--section"
+      className={`${cardClass} ${cardSectionClass}`}
       aria-labelledby="change-email-title"
     >
       <h2 id="change-email-title">{t("account.email.title")}</h2>
-      <p className="muted">{t("account.email.description")}</p>
+      <p className="text-fg-muted">{t("account.email.description")}</p>
       {done ? <Notice tone="success">{t("account.email.done")}</Notice> : null}
       {request.error ? (
         <Notice tone="error" correlationId={request.error.correlationId}>
@@ -99,7 +105,7 @@ export function ChangeEmailCard() {
 
       {step === "form" ? (
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => void handleEmail(event)}
           noValidate
         >
@@ -110,7 +116,7 @@ export function ChangeEmailCard() {
             autoComplete="email"
             inputMode="email"
           />
-          <div className="actions">
+          <div className={actionsClass}>
             <Button type="submit" variant="secondary">
               {t("account.email.submit")}
             </Button>
@@ -129,7 +135,7 @@ export function ChangeEmailCard() {
 
       {step === "verify" ? (
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => void handleVerify(event)}
           noValidate
         >
@@ -150,7 +156,7 @@ export function ChangeEmailCard() {
             error={codeField.error}
             disabled={verify.pending}
           />
-          <div className="actions">
+          <div className={actionsClass}>
             <Button
               type="submit"
               variant="secondary"

@@ -5,6 +5,12 @@ import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { Button, Notice, TextField } from "@kgpay/ui";
+import {
+  actionsClass,
+  cardClass,
+  cardSectionClass,
+  stackClass,
+} from "@kgpay/ui/styles/recipes";
 import { StepUpPanel } from "./StepUpPanel";
 
 const initialValues = { phone: "" };
@@ -45,11 +51,11 @@ export function ChangePhoneCard() {
 
   return (
     <section
-      className="card card--section"
+      className={`${cardClass} ${cardSectionClass}`}
       aria-labelledby="change-phone-title"
     >
       <h2 id="change-phone-title">{t("account.phone.title")}</h2>
-      <p className="muted">{t("account.phone.description")}</p>
+      <p className="text-fg-muted">{t("account.phone.description")}</p>
       {done ? <Notice tone="success">{t("account.phone.done")}</Notice> : null}
       {error ? (
         <Notice tone="error" correlationId={error.correlationId}>
@@ -59,7 +65,7 @@ export function ChangePhoneCard() {
 
       {step === "form" ? (
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => void handleSubmit(event)}
           noValidate
         >
@@ -71,7 +77,7 @@ export function ChangePhoneCard() {
             autoComplete="tel"
             inputMode="tel"
           />
-          <div className="actions">
+          <div className={actionsClass}>
             <Button
               type="submit"
               variant="secondary"

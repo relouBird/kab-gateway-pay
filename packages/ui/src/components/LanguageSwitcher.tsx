@@ -12,12 +12,16 @@ export function LanguageSwitcher() {
   ) ?? "fr") as SupportedLanguage;
 
   return (
-    <div className="lang" role="group" aria-label={t("common.language")}>
+    <div
+      className="inline-flex overflow-hidden rounded-md border-[1.5px] border-input-line"
+      role="group"
+      aria-label={t("common.language")}
+    >
       {SUPPORTED_LANGUAGES.map((language) => (
         <button
           key={language}
           type="button"
-          className="lang__option"
+          className="min-h-12 min-w-12 cursor-pointer border-0 bg-transparent font-semibold text-fg [font-family:inherit] aria-pressed:bg-fg aria-pressed:text-page"
           lang={language}
           aria-pressed={language === current}
           onClick={() => setLanguage(language)}

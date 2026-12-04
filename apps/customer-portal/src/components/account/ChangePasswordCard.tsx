@@ -8,6 +8,12 @@ import { authService } from "../../services/authService";
 import { useFlashStore } from "../../stores/flashStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { Button, Notice, TextField } from "@kgpay/ui";
+import {
+  actionsClass,
+  cardClass,
+  cardSectionClass,
+  stackClass,
+} from "@kgpay/ui/styles/recipes";
 
 const initialValues = { currentPassword: "", newPassword: "" };
 
@@ -38,13 +44,13 @@ export function ChangePasswordCard() {
 
   return (
     <section
-      className="card card--section"
+      className={`${cardClass} ${cardSectionClass}`}
       aria-labelledby="change-password-title"
     >
       <h2 id="change-password-title">{t("account.password.title")}</h2>
-      <p className="muted">{t("account.password.description")}</p>
+      <p className="text-fg-muted">{t("account.password.description")}</p>
       <form
-        className="stack"
+        className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
       >
@@ -69,7 +75,7 @@ export function ChangePasswordCard() {
           revealable
         />
         <Notice tone="info">{t("account.password.warning")}</Notice>
-        <div className="actions">
+        <div className={actionsClass}>
           <Button
             type="submit"
             variant="secondary"

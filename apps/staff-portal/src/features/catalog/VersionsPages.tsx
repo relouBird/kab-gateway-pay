@@ -3,13 +3,23 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, PageTitle, StatusBadge } from "@kgpay/ui";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { correlationId } from "../../services/correlationId";
 import {
   hasPartnerPermission,
   partnerService,
 } from "../../services/partnerService";
-import { catalogErrorKey, formatDate, rowsFromPartners } from "./catalogUtils";
+import {
+  catalogErrorKey,
+  formatDate,
+  itemClass,
+  itemMainClass,
+  listClass,
+  pageClass,
+  rowsFromPartners,
+  summaryClass,
+} from "./catalogUtils";
 import { CatalogBrowser } from "./components/CatalogBrowser";
 import { EmptyState, QueryBoundary } from "./components/QueryBoundary";
 import { catalogKeys, useVersion, useVersions } from "./queries";
@@ -19,7 +29,7 @@ export function VersionsPage() {
   const versions = useVersions();
   const items = versions.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle
         title={t("versions.title")}
         subtitle={t("versions.subtitle")}
@@ -28,10 +38,10 @@ export function VersionsPage() {
         {items.length === 0 ? (
           <EmptyState message={t("versions.empty")} />
         ) : (
-          <ul className="catalog-list">
+          <ul className={listClass}>
             {items.map((item) => (
-              <li className="catalog-item" key={item.catalogVersion}>
-                <div className="catalog-item__main">
+              <li className={itemClass} key={item.catalogVersion}>
+                <div className={itemMainClass}>
                   <strong>
                     {t("versions.label", { version: item.catalogVersion })}
                   </strong>
@@ -50,7 +60,7 @@ export function VersionsPage() {
                   <StatusBadge tone="unknown" label={t("versions.archived")} />
                 )}
                 <Link
-                  className="btn btn--secondary"
+                  className={buttonClass("secondary")}
                   to={`/catalog/partners/versions/${item.catalogVersion}`}
                 >
                   {t("versions.open")}
@@ -101,14 +111,14 @@ export function VersionDetailPage() {
   const data = version.data;
   if (!valid) {
     return (
-      <section className="page catalog-page">
+      <section className={pageClass}>
         <ErrorNotice message={t("errors.notFound")} />
         <Link to="/catalog/partners/versions">{t("versions.back")}</Link>
       </section>
     );
   }
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle
         title={t("versions.detailTitle", { version: number })}
         subtitle={t("versions.readOnly")}
@@ -122,7 +132,7 @@ export function VersionDetailPage() {
       <QueryBoundary query={version}>
         {data ? (
           <>
-            <p className="catalog-summary">
+            <p className={summaryClass}>
               {t("versions.publishedAt", {
                 date: formatDate(data.publishedAt ?? null, i18n.language),
               })}{" "}

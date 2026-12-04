@@ -7,6 +7,8 @@ import {
 } from "@kgpay/contracts/transport";
 import { adminService } from "../../../services/adminService";
 import { statusLabel, statusClass } from "../formatters";
+import { adminClasses } from "../adminClasses";
+import { fieldClass, stackClass } from "@kgpay/ui/styles/recipes";
 
 export function IdentityPanel(props: {
   identities: AdminIdentity[];
@@ -33,18 +35,20 @@ export function IdentityPanel(props: {
     (role) => role.code !== "CUSTOMER",
   );
   return (
-    <section className="stack">
-      <form className="filters" onSubmit={props.onSearch}>
-        <label className="field">
+    <section className={stackClass.md}>
+      <form className={adminClasses.filters} onSubmit={props.onSearch}>
+        <label className={fieldClass.root}>
           <span>{t("search")}</span>
           <input
+            className={adminClasses.fieldInput}
             onChange={(e) => props.onSearchChange(e.target.value)}
             value={props.search}
           />
         </label>
-        <label className="field">
+        <label className={fieldClass.root}>
           <span>{t("status")}</span>
           <select
+            className={adminClasses.fieldInput}
             onChange={(e) =>
               props.onStatusChange(e.target.value as IdentityStatus | "")
             }
@@ -64,48 +68,53 @@ export function IdentityPanel(props: {
             ))}
           </select>
         </label>
-        <button className="button button--secondary" type="submit">
+        <button className={adminClasses.secondaryButton} type="submit">
           {t("search")}
         </button>
       </form>
-      <p className="muted">{t("total", { count: props.total })}</p>
+      <p className={adminClasses.muted}>{t("total", { count: props.total })}</p>
       {props.identities.length ? (
         <div
-          className="table-scroll"
+          className={adminClasses.tableScroll}
           role="region"
           aria-label={t("identities")}
           tabIndex={0}
         >
-          <table>
+          <table className={adminClasses.table}>
             <thead>
               <tr>
-                <th>{t("email")}</th>
-                <th>{t("status")}</th>
-                <th>{t("rolesAssigned")}</th>
-                <th>{t("actions")}</th>
+                <th className={adminClasses.th}>{t("email")}</th>
+                <th className={adminClasses.th}>{t("status")}</th>
+                <th className={adminClasses.th}>{t("rolesAssigned")}</th>
+                <th className={adminClasses.th}>{t("actions")}</th>
               </tr>
             </thead>
             <tbody>
               {props.identities.map((identity) => (
                 <tr key={identity.id}>
-                  <td>
+                  <td className={adminClasses.td}>
                     <strong>{identity.email}</strong>
-                    <small className="mono">{identity.id}</small>
+                    <small
+                      className={`${adminClasses.mono} ${adminClasses.tdSmall}`}
+                    >
+                      {identity.id}
+                    </small>
                   </td>
-                  <td>
+                  <td className={adminClasses.td}>
                     <span
-                      className={`status status--${statusClass(identity.status)}`}
+                      className={`${adminClasses.status} ${statusClass(identity.status)}`}
                     >
                       {statusLabel(identity.status)}
                     </span>
                   </td>
-                  <td>
-                    <div className="role-tags">
+                  <td className={adminClasses.td}>
+                    <div className={adminClasses.roleTags}>
                       {identity.roles.map((role) => (
-                        <span className="role-tag" key={role}>
+                        <span className={adminClasses.roleTag} key={role}>
                           {role}
                           <button
                             aria-label={`${t("revokeRole")} ${role}`}
+                            className={adminClasses.iconButton}
                             disabled={props.pending}
                             onClick={() =>
                               props.onSensitive(
@@ -127,9 +136,10 @@ export function IdentityPanel(props: {
                         </span>
                       ))}
                     </div>
-                    <div className="inline-form">
+                    <div className={adminClasses.inlineForm}>
                       <select
                         aria-label={`${t("assignRole")} ${identity.email}`}
+                        className={adminClasses.inlineSelect}
                         onChange={(e) =>
                           setRoleDrafts((value) => ({
                             ...value,
@@ -146,7 +156,7 @@ export function IdentityPanel(props: {
                         ))}
                       </select>
                       <button
-                        className="button button--small"
+                        className={adminClasses.smallButton}
                         disabled={!roleDrafts[identity.id] || props.pending}
                         onClick={() => {
                           const roleCode = roleDrafts[identity.id];
@@ -173,11 +183,11 @@ export function IdentityPanel(props: {
                       </button>
                     </div>
                   </td>
-                  <td>
-                    <div className="actions">
+                  <td className={adminClasses.td}>
+                    <div className={adminClasses.actions}>
                       {identity.status === "PENDING_INVITATION" ? (
                         <button
-                          className="button button--small"
+                          className={adminClasses.smallButton}
                           disabled={props.pending}
                           onClick={() =>
                             props.onSensitive("iam.identity.create", (proof) =>
@@ -194,7 +204,7 @@ export function IdentityPanel(props: {
                       {identity.status === "ACTIVE" ||
                       identity.status === "SUSPENDED" ? (
                         <button
-                          className="button button--small"
+                          className={adminClasses.smallButton}
                           disabled={props.pending}
                           onClick={() =>
                             props.onSensitive("iam.identity.unlock", (proof) =>
@@ -210,7 +220,7 @@ export function IdentityPanel(props: {
                       ) : null}
                       {identity.status !== "DISABLED" ? (
                         <button
-                          className="button button--small"
+                          className={adminClasses.smallButton}
                           disabled={props.pending}
                           onClick={() => props.onRecover(identity.id)}
                           type="button"
@@ -220,7 +230,7 @@ export function IdentityPanel(props: {
                       ) : null}
                       {identity.status === "ACTIVE" ? (
                         <button
-                          className="button button--small"
+                          className={adminClasses.smallButton}
                           disabled={props.pending}
                           onClick={() =>
                             props.onSensitive("iam.identity.suspend", (proof) =>
@@ -236,7 +246,7 @@ export function IdentityPanel(props: {
                       ) : null}
                       {identity.status === "SUSPENDED" ? (
                         <button
-                          className="button button--small"
+                          className={adminClasses.smallButton}
                           disabled={props.pending}
                           onClick={() =>
                             props.onSensitive(
@@ -258,7 +268,7 @@ export function IdentityPanel(props: {
                       ) : null}
                       {identity.status !== "DISABLED" ? (
                         <button
-                          className="button button--small button--danger"
+                          className={adminClasses.dangerSmallButton}
                           disabled={props.pending}
                           onClick={() =>
                             props.onSensitive("iam.identity.disable", (proof) =>
@@ -280,11 +290,11 @@ export function IdentityPanel(props: {
           </table>
         </div>
       ) : (
-        <p className="empty">{t("empty")}</p>
+        <p className={adminClasses.empty}>{t("empty")}</p>
       )}
-      <div className="pagination">
+      <div className={adminClasses.pagination}>
         <button
-          className="button button--secondary"
+          className={adminClasses.secondaryButton}
           disabled={props.page <= 1}
           onClick={() => props.onPage(props.page - 1)}
           type="button"
@@ -293,7 +303,7 @@ export function IdentityPanel(props: {
         </button>
         <span>{props.page}</span>
         <button
-          className="button button--secondary"
+          className={adminClasses.secondaryButton}
           disabled={props.page * 50 >= props.total}
           onClick={() => props.onPage(props.page + 1)}
           type="button"

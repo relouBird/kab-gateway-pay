@@ -1,6 +1,19 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CustomerCatalogVersion } from "@kgpay/contracts/transport";
+import { buttonClass, fieldClass } from "@kgpay/ui/styles/recipes";
+import {
+  catalogFilePlaceholderClass,
+  catalogHeadingClass,
+  catalogHeadingTextClass,
+  catalogHeadingTitleClass,
+  catalogHelpClass,
+  catalogPreviewDocumentsClass,
+  catalogPreviewDocumentsTitleClass,
+  catalogPreviewFieldsClass,
+  catalogSectionClass,
+  opsTabsClass,
+} from "../customerFileUtils";
 
 type PreviewLocale = "fr" | "en";
 
@@ -16,24 +29,29 @@ export function CustomerCatalogPreview({
   return (
     <section
       aria-labelledby="customer-catalog-preview-title"
-      className="customer-catalog__preview"
+      className={catalogSectionClass}
     >
-      <header className="customer-catalog__section-heading">
+      <header className={catalogHeadingClass}>
         <div>
-          <h2 id="customer-catalog-preview-title">
+          <h2
+            className={catalogHeadingTitleClass}
+            id="customer-catalog-preview-title"
+          >
             {t("customerFiles.catalogPreview")}
           </h2>
-          <p>{t("customerFiles.catalogPreviewHelp")}</p>
+          <p className={catalogHeadingTextClass}>
+            {t("customerFiles.catalogPreviewHelp")}
+          </p>
         </div>
         <div
           aria-label={t("customerFiles.previewLanguage")}
-          className="customer-ops__tabs"
+          className={opsTabsClass}
           role="group"
         >
           {(["fr", "en"] as const).map((language) => (
             <button
               aria-pressed={locale === language}
-              className="btn btn--secondary"
+              className={buttonClass("secondary")}
               key={language}
               onClick={() => setLocale(language)}
               type="button"
@@ -44,14 +62,12 @@ export function CustomerCatalogPreview({
         </div>
       </header>
       {fields.length === 0 ? (
-        <p className="customer-catalog__empty">
-          {t("customerFiles.noPreviewFields")}
-        </p>
+        <p className={catalogHelpClass}>{t("customerFiles.noPreviewFields")}</p>
       ) : (
-        <div className="customer-catalog__preview-fields">
+        <div className={catalogPreviewFieldsClass}>
           {fields.map((field) => (
-            <div className="field" key={field.code}>
-              <span className="field__label">
+            <div className={fieldClass.root} key={field.code}>
+              <span className={fieldClass.label}>
                 {field.label[locale]}
                 {field.required ? " *" : ""}
               </span>
@@ -61,8 +77,10 @@ export function CustomerCatalogPreview({
         </div>
       )}
       {catalog.documentRequirements.length > 0 ? (
-        <div className="customer-catalog__preview-documents">
-          <h3>{t("customerFiles.documents")}</h3>
+        <div className={catalogPreviewDocumentsClass}>
+          <h3 className={catalogPreviewDocumentsTitleClass}>
+            {t("customerFiles.documents")}
+          </h3>
           <ul>
             {catalog.documentRequirements.map((requirement) => (
               <li key={requirement.code}>
@@ -90,7 +108,7 @@ function PreviewInput({
       return (
         <input
           aria-label={label}
-          className="field__input"
+          className={fieldClass.input}
           disabled
           type="date"
         />
@@ -99,7 +117,7 @@ function PreviewInput({
       return (
         <input
           aria-label={label}
-          className="field__input"
+          className={fieldClass.input}
           disabled
           placeholder="XX"
           readOnly
@@ -110,7 +128,7 @@ function PreviewInput({
       return (
         <select
           aria-label={label}
-          className="field__input"
+          className={fieldClass.input}
           disabled
           multiple={field.type === "MULTI_SELECT"}
         >
@@ -126,19 +144,19 @@ function PreviewInput({
       return (
         <input
           aria-label={label}
-          className="field__input"
+          className={fieldClass.input}
           disabled
           type="checkbox"
         />
       );
     case "FILE":
-      return <p className="customer-catalog__file-placeholder">{label}</p>;
+      return <p className={catalogFilePlaceholderClass}>{label}</p>;
     case "TEXT":
     default:
       return (
         <input
           aria-label={label}
-          className="field__input"
+          className={fieldClass.input}
           maxLength={field.validation?.maxLength}
           minLength={field.validation?.minLength}
           readOnly
