@@ -9,7 +9,7 @@ export function ThemeSwitcher() {
 
   return (
     <div
-      className="theme-switcher"
+      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface p-1"
       role="group"
       aria-label={t("common.theme.label")}
     >
@@ -17,6 +17,7 @@ export function ThemeSwitcher() {
         <button
           key={value}
           type="button"
+          className="min-h-10 min-w-10 cursor-pointer rounded-full border-0 bg-transparent font-mono text-sm leading-none font-medium text-fg aria-pressed:bg-fg aria-pressed:text-page"
           aria-label={t(`common.theme.${value}`)}
           aria-pressed={theme === value}
           title={t(`common.theme.${value}`)}

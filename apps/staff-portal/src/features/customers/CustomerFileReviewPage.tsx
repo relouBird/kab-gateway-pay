@@ -19,14 +19,42 @@ import {
   hasCustomerPermission,
 } from "../../services/customerService";
 import { i18nLanguage } from "../../i18n/language";
+import { StaffDocumentPreview } from "./components/StaffDocumentPreview";
+import { buttonClass, fieldClass } from "@kgpay/ui/styles/recipes";
 import {
+  checkboxClass,
   errorText,
   labelFor,
+  monoCodeClass,
+  opsAssignmentClass,
+  opsAssignmentIconClass,
+  opsAssignmentLabelClass,
+  opsChoiceLabelClass,
+  opsChoiceLegendClass,
+  opsChoicesClass,
+  opsDocumentClass,
+  opsFactClass,
+  opsFactLabelClass,
+  opsFactValueClass,
+  opsFactsClass,
+  opsNoteClass,
+  opsNoteTextClass,
+  opsPageClass,
+  opsPanelClass,
+  opsProfileClass,
+  opsRejectClass,
+  opsTabLinkClass,
+  opsTabsClass,
+  opsTextareaClass,
+  opsTimeClass,
+  opsTimelineClass,
+  opsTimelineItemClass,
+  opsTimelineTextClass,
+  opsVersionClass,
+  statusBadgeClass,
   statusTone,
   type StepUpOperation,
 } from "./customerFileUtils";
-import { StaffDocumentPreview } from "./components/StaffDocumentPreview";
-import "./customerFiles.css";
 
 interface ActionConfirmation {
   title: string;
@@ -293,7 +321,7 @@ export function CustomerFileReviewPage() {
 
   if (!canRead) {
     return (
-      <section className="page customer-ops">
+      <section className={opsPageClass}>
         <PageTitle title={t("customerFiles.detailTitle")} />
         <ErrorNotice message={t("customerFiles.errors.forbidden")} />
       </section>
@@ -302,11 +330,11 @@ export function CustomerFileReviewPage() {
   if (loading && !file) return <LoadingState />;
   if (!file) {
     return (
-      <section className="page customer-ops">
+      <section className={opsPageClass}>
         <PageTitle title={t("customerFiles.detailTitle")} />
         {error ? <ErrorNotice message={error} reference={reference} /> : null}
         <button
-          className="btn btn--secondary"
+          className={buttonClass("secondary")}
           onClick={() => void load()}
           type="button"
         >
@@ -344,44 +372,42 @@ export function CustomerFileReviewPage() {
       (field) => !field.archived && field.type !== "FILE",
     ) ?? [];
   const requestableDocuments = catalog?.documentRequirements ?? [];
+  const assignedToMe =
+    file.assignedTo === staffIdentityId && Boolean(staffIdentityId);
 
   return (
-    <section className="page customer-ops">
+    <section className={opsPageClass}>
       <PageTitle
         title={t("customerFiles.detailTitle")}
         subtitle={`${file.customer.contact.email} · ${file.id}`}
       />
-      <div className="customer-ops__tabs">
-        <Link to="/customers/files">{t("customerFiles.backToQueue")}</Link>
+      <div className={opsTabsClass}>
+        <Link className={opsTabLinkClass} to="/customers/files">
+          {t("customerFiles.backToQueue")}
+        </Link>
         {hasCustomerPermission("customer.catalog.read") ? (
-          <Link to="/customers/catalogs">{t("customerFiles.catalogs")}</Link>
+          <Link className={opsTabLinkClass} to="/customers/catalogs">
+            {t("customerFiles.catalogs")}
+          </Link>
         ) : null}
       </div>
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
       <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
-      <section className="customer-ops__panel">
-        <div className="customer-ops__file-heading">
+      <section className={opsPanelClass}>
+        <div className="flex items-center justify-between gap-3">
           <h2>{t(`customerFiles.status.${file.status}`)}</h2>
-          <span
-            className={`customer-ops__badge customer-ops__badge--${statusTone(file.status)}`}
-          >
+          <span className={statusBadgeClass(statusTone(file.status))}>
             {t(`customerFiles.status.${file.status}`)}
           </span>
         </div>
-        <div
-          className={`customer-file-assignment${file.assignedTo === staffIdentityId && staffIdentityId ? " customer-file-assignment--mine" : ""}`}
-        >
-          <div className="customer-file-assignment__message">
+        <div className={opsAssignmentClass(Boolean(assignedToMe))}>
+          <div className="flex items-start gap-3">
             <Icon
-              className="customer-file-assignment__icon"
-              name={
-                file.assignedTo === staffIdentityId && staffIdentityId
-                  ? "check"
-                  : "info"
-              }
+              className={opsAssignmentIconClass(Boolean(assignedToMe))}
+              name={assignedToMe ? "check" : "info"}
             />
-            <div className="customer-file-assignment__copy">
-              <span className="customer-file-assignment__label">
+            <div className="grid gap-1">
+              <span className={opsAssignmentLabelClass}>
                 {t("customerFiles.assignmentLabel")}
               </span>
               <strong>
@@ -391,7 +417,7 @@ export function CustomerFileReviewPage() {
                     ? t("customerFiles.assignedToYou")
                     : t("customerFiles.assignedToAnother")}
               </strong>
-              <p>
+              <p className="m-0 text-fg-muted">
                 {file.assignedTo === null
                   ? t("customerFiles.assignmentFreeDescription")
                   : file.assignedTo === staffIdentityId
@@ -404,7 +430,7 @@ export function CustomerFileReviewPage() {
           staffIdentityId !== null &&
           file.assignedTo !== staffIdentityId ? (
             <button
-              className="btn btn--secondary"
+              className={buttonClass("secondary")}
               disabled={pending}
               onClick={requestAssignment}
               type="button"
@@ -415,36 +441,46 @@ export function CustomerFileReviewPage() {
             </button>
           ) : null}
         </div>
-        <dl className="customer-ops__facts">
-          <div>
-            <dt>{t("customerFiles.email")}</dt>
-            <dd>{file.customer.contact.email}</dd>
+        <dl className={opsFactsClass}>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>{t("customerFiles.email")}</dt>
+            <dd className={opsFactValueClass}>{file.customer.contact.email}</dd>
           </div>
-          <div>
-            <dt>{t("customerFiles.phone")}</dt>
-            <dd>{file.customer.contact.phone ?? "—"}</dd>
-          </div>
-          <div>
-            <dt>{t("customerFiles.customerId")}</dt>
-            <dd>
-              <code>{file.customer.customerId}</code>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>{t("customerFiles.phone")}</dt>
+            <dd className={opsFactValueClass}>
+              {file.customer.contact.phone ?? "—"}
             </dd>
           </div>
-          <div>
-            <dt>{t("customerFiles.identityId")}</dt>
-            <dd>
-              <code>{file.customer.identityId}</code>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>
+              {t("customerFiles.customerId")}
+            </dt>
+            <dd className={opsFactValueClass}>
+              <code className={monoCodeClass}>{file.customer.customerId}</code>
             </dd>
           </div>
-          <div>
-            <dt>{t("customerFiles.catalogVersion")}</dt>
-            <dd>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>
+              {t("customerFiles.identityId")}
+            </dt>
+            <dd className={opsFactValueClass}>
+              <code className={monoCodeClass}>{file.customer.identityId}</code>
+            </dd>
+          </div>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>
+              {t("customerFiles.catalogVersion")}
+            </dt>
+            <dd className={opsFactValueClass}>
               {catalog ? `v${catalog.version}` : t("customerFiles.noCatalog")}
             </dd>
           </div>
-          <div>
-            <dt>{t("customerFiles.assignedTo")}</dt>
-            <dd>
+          <div className={opsFactClass}>
+            <dt className={opsFactLabelClass}>
+              {t("customerFiles.assignedTo")}
+            </dt>
+            <dd className={opsFactValueClass}>
               {file.assignedTo === null
                 ? t("customerFiles.unassigned")
                 : file.assignedTo === staffIdentityId
@@ -453,30 +489,30 @@ export function CustomerFileReviewPage() {
             </dd>
           </div>
         </dl>
-        <div className="customer-ops__profile">
+        <div className={opsProfileClass}>
           <h3>{t("customerFiles.profile")}</h3>
           {Object.entries(file.profile).length ? (
-            <dl className="customer-ops__facts">
+            <dl className={opsFactsClass}>
               {Object.entries(file.profile).map(([key, value]) => (
-                <div key={key}>
-                  <dt>
+                <div className={opsFactClass} key={key}>
+                  <dt className={opsFactLabelClass}>
                     {catalog?.formFields.find((field) => field.code === key)
                       ?.label[i18n.language.startsWith("fr") ? "fr" : "en"] ??
                       key}
                   </dt>
-                  <dd>
+                  <dd className={opsFactValueClass}>
                     {Array.isArray(value) ? value.join(", ") : String(value)}
                   </dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p>{t("customerFiles.profileEmpty")}</p>
+            <p className="m-0">{t("customerFiles.profileEmpty")}</p>
           )}
         </div>
       </section>
 
-      <section className="customer-ops__panel">
+      <section className={opsPanelClass}>
         <h2>{t("customerFiles.documents")}</h2>
         {!canReadDocuments ? (
           <p>{t("customerFiles.noDocumentPermission")}</p>
@@ -486,23 +522,23 @@ export function CustomerFileReviewPage() {
             (item) => item.code === document.requirementCode,
           );
           return (
-            <article className="customer-ops__document" key={document.id}>
-              <h3>
+            <article className={opsDocumentClass} key={document.id}>
+              <h3 className="mb-2.5">
                 {requirement
                   ? labelFor(requirement.label, i18n.language)
                   : document.requirementCode}
               </h3>
               {document.versions.map((version) => (
                 <div
-                  className="customer-ops__version"
+                  className={opsVersionClass}
                   key={`${document.id}-${version.version}`}
                 >
-                  <span>
+                  <span className="wrap-anywhere">
                     {version.originalName} · v{version.version}
                   </span>
                   {canReadDocuments ? (
                     <button
-                      className="btn btn--secondary"
+                      className={buttonClass("secondary")}
                       onClick={() =>
                         setPreview({
                           documentId: document.id,
@@ -523,12 +559,12 @@ export function CustomerFileReviewPage() {
         })}
       </section>
 
-      <section className="customer-ops__panel">
+      <section className={opsPanelClass}>
         <h2>{t("customerFiles.internalNotes")}</h2>
         {file.comments.map((comment) => (
-          <article className="customer-ops__note" key={comment.id}>
-            <p>{comment.body}</p>
-            <small>
+          <article className={opsNoteClass} key={comment.id}>
+            <p className={opsNoteTextClass}>{comment.body}</p>
+            <small className="text-fg-muted">
               {new Intl.DateTimeFormat(i18n.language, {
                 dateStyle: "medium",
                 timeStyle: "short",
@@ -551,19 +587,19 @@ export function CustomerFileReviewPage() {
               );
             }}
           >
-            <label className="field">
-              <span className="field__label">
+            <label className={fieldClass.root}>
+              <span className={fieldClass.label}>
                 {t("customerFiles.noteLabel")}
               </span>
               <textarea
-                className="field__input customer-ops__textarea"
+                className={opsTextareaClass}
                 maxLength={4000}
                 value={note}
                 onChange={(event) => setNote(event.currentTarget.value)}
               />
             </label>
             <button
-              className="btn btn--secondary"
+              className={buttonClass("secondary")}
               disabled={pending || !note.trim()}
               type="submit"
             >
@@ -574,14 +610,17 @@ export function CustomerFileReviewPage() {
       </section>
 
       {canComplement ? (
-        <section className="customer-ops__panel">
+        <section className={opsPanelClass}>
           <h2>{t("customerFiles.requestComplement")}</h2>
-          <fieldset className="customer-ops__choices">
-            <legend>{t("customerFiles.itemsToRequest")}</legend>
+          <fieldset className={opsChoicesClass}>
+            <legend className={opsChoiceLegendClass}>
+              {t("customerFiles.itemsToRequest")}
+            </legend>
             {requestableFields.map((field: CustomerFormField) => (
-              <label key={field.code}>
+              <label className={opsChoiceLabelClass} key={field.code}>
                 <input
                   checked={selectedItems.includes(field.code)}
+                  className={checkboxClass}
                   onChange={() => toggleComplement(field.code)}
                   type="checkbox"
                 />
@@ -589,9 +628,10 @@ export function CustomerFileReviewPage() {
               </label>
             ))}
             {requestableDocuments.map((document) => (
-              <label key={document.code}>
+              <label className={opsChoiceLabelClass} key={document.code}>
                 <input
                   checked={selectedItems.includes(`DOC:${document.code}`)}
+                  className={checkboxClass}
                   onChange={() => toggleComplement(`DOC:${document.code}`)}
                   type="checkbox"
                 />
@@ -599,12 +639,12 @@ export function CustomerFileReviewPage() {
               </label>
             ))}
           </fieldset>
-          <label className="field">
-            <span className="field__label">
+          <label className={fieldClass.root}>
+            <span className={fieldClass.label}>
               {t("customerFiles.messageToCustomer")}
             </span>
             <textarea
-              className="field__input customer-ops__textarea"
+              className={opsTextareaClass}
               maxLength={4000}
               value={complementMessage}
               onChange={(event) =>
@@ -613,7 +653,7 @@ export function CustomerFileReviewPage() {
             />
           </label>
           <button
-            className="btn btn--secondary"
+            className={buttonClass("secondary")}
             disabled={
               pending || !selectedItems.length || !complementMessage.trim()
             }
@@ -645,11 +685,11 @@ export function CustomerFileReviewPage() {
       ) : null}
 
       {canValidate || canReject ? (
-        <section className="customer-ops__panel">
+        <section className={opsPanelClass}>
           <h2>{t("customerFiles.decision")}</h2>
           {canValidate ? (
             <button
-              className="btn btn--primary"
+              className={buttonClass("primary")}
               disabled={pending}
               onClick={() =>
                 runWithAssignment(
@@ -671,13 +711,13 @@ export function CustomerFileReviewPage() {
             </button>
           ) : null}
           {canReject ? (
-            <div className="customer-ops__reject">
-              <label className="field">
-                <span className="field__label">
+            <div className={opsRejectClass}>
+              <label className={fieldClass.root}>
+                <span className={fieldClass.label}>
                   {t("customerFiles.rejectionReason")}
                 </span>
                 <select
-                  className="field__input"
+                  className={fieldClass.input}
                   value={reasonCode}
                   onChange={(event) => setReasonCode(event.currentTarget.value)}
                 >
@@ -691,12 +731,12 @@ export function CustomerFileReviewPage() {
                   )}
                 </select>
               </label>
-              <label className="field">
-                <span className="field__label">
+              <label className={fieldClass.root}>
+                <span className={fieldClass.label}>
                   {t("customerFiles.rejectionDetail")}
                 </span>
                 <textarea
-                  className="field__input customer-ops__textarea"
+                  className={opsTextareaClass}
                   maxLength={2000}
                   value={rejectionDetail}
                   onChange={(event) =>
@@ -705,7 +745,7 @@ export function CustomerFileReviewPage() {
                 />
               </label>
               <button
-                className="btn btn--danger"
+                className={buttonClass("danger")}
                 disabled={
                   pending ||
                   !reasonCode ||
@@ -744,14 +784,14 @@ export function CustomerFileReviewPage() {
       ) : null}
 
       {canSuspend || canReactivate || canClose ? (
-        <section className="customer-ops__panel">
+        <section className={opsPanelClass}>
           <h2>{t("customerFiles.lifecycle")}</h2>
-          <label className="field">
-            <span className="field__label">
+          <label className={fieldClass.root}>
+            <span className={fieldClass.label}>
               {t("customerFiles.lifecycleReason")}
             </span>
             <textarea
-              className="field__input customer-ops__textarea"
+              className={opsTextareaClass}
               maxLength={1000}
               value={lifecycleReason}
               onChange={(event) =>
@@ -768,9 +808,9 @@ export function CustomerFileReviewPage() {
           ).map(([action, allowed]) =>
             allowed ? (
               <button
-                className={
-                  action === "close" ? "btn btn--danger" : "btn btn--secondary"
-                }
+                className={buttonClass(
+                  action === "close" ? "danger" : "secondary",
+                )}
                 disabled={pending}
                 key={action}
                 onClick={() =>
@@ -804,23 +844,28 @@ export function CustomerFileReviewPage() {
         </section>
       ) : null}
 
-      <section className="customer-ops__panel">
+      <section className={opsPanelClass}>
         <h2>{t("customerFiles.history")}</h2>
-        <ol className="customer-ops__timeline">
+        <ol className={opsTimelineClass}>
           {file.timeline.map((event, index) => (
-            <li key={`${event.eventType}-${event.createdAt}-${index}`}>
+            <li
+              className={opsTimelineItemClass}
+              key={`${event.eventType}-${event.createdAt}-${index}`}
+            >
               <strong>
                 {t(`customerFiles.events.${event.eventType}`, {
                   defaultValue: event.eventType,
                 })}
               </strong>
-              <time dateTime={event.createdAt}>
+              <time className={opsTimeClass} dateTime={event.createdAt}>
                 {new Intl.DateTimeFormat(i18n.language, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }).format(new Date(event.createdAt))}
               </time>
-              {event.message ? <p>{event.message}</p> : null}
+              {event.message ? (
+                <p className={opsTimelineTextClass}>{event.message}</p>
+              ) : null}
             </li>
           ))}
         </ol>

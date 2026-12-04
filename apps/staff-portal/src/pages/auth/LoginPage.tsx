@@ -47,12 +47,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4">
       <PageTitle title={t("loginTitle")} subtitle={t("loginSubtitle")} />
       {passwordReset ? <Notice tone="success">{t("success")}</Notice> : null}
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
       <form
-        className="stack"
+        className="flex flex-col gap-4 self-stretch"
         onSubmit={(event) => void submit(event)}
         noValidate
       >
@@ -81,7 +81,7 @@ export function LoginPage() {
         </Button>
       </form>
       <Link to="/forgot-password">{t("forgotPassword")}</Link>
-      <p className="form-footer">
+      <p className="text-[var(--auth-muted)]">
         <Link to="/accept-invitation">{t("acceptInvitation")}</Link>
       </p>
     </div>

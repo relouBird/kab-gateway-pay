@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { OtpChallengeView } from "../components/auth/OtpChallengeView";
 import { PageTitle } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
 import { useOtpFlow } from "../composables/useOtpFlow";
 import { authService } from "../services/authService";
 import { useFlashStore } from "../stores/flashStore";
@@ -24,7 +25,7 @@ export function VerifyContactPage() {
   }
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <PageTitle
         title={t("verifyContact.title")}
         subtitle={t("verifyContact.subtitle", { email: maskEmail(flow.email) })}

@@ -5,8 +5,14 @@ import { useSessionStore } from "../../stores/sessionStore";
 function SessionSplash() {
   const { t } = useTranslation();
   return (
-    <div className="splash" role="status">
-      <span className="spinner spinner--lg" aria-hidden="true" />
+    <div
+      className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-fg-muted"
+      role="status"
+    >
+      <span
+        className="size-9 animate-kg-spin rounded-full border-[3px] border-current border-r-transparent"
+        aria-hidden="true"
+      />
       <p>{t("common.loading")}</p>
     </div>
   );

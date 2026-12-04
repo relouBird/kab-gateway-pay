@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { StaffCustomerFileSummary } from "@kgpay/contracts/transport";
 import { PageTitle } from "@kgpay/ui";
+import { buttonClass, fieldClass } from "@kgpay/ui/styles/recipes";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { i18nLanguage } from "../../i18n/language";
@@ -11,8 +12,25 @@ import {
   customerService,
   hasCustomerPermission,
 } from "../../services/customerService";
-import { FILE_STATUSES, errorText, statusTone } from "./customerFileUtils";
-import "./customerFiles.css";
+import {
+  FILE_STATUSES,
+  errorText,
+  opsCardClass,
+  opsFiltersClass,
+  opsPageClass,
+  opsSecondaryClass,
+  opsTableClass,
+  opsTableCellClass,
+  opsTableFirstCellClass,
+  opsTableFirstCellContentClass,
+  opsTableHeadClass,
+  opsTableWrapClass,
+  opsTabLinkClass,
+  opsTabsClass,
+  monoCodeClass,
+  statusBadgeClass,
+  statusTone,
+} from "./customerFileUtils";
 
 export function CustomerFilesPage() {
   const { t } = useTranslation();
@@ -68,7 +86,7 @@ export function CustomerFilesPage() {
 
   if (!canRead) {
     return (
-      <section className="page customer-ops">
+      <section className={opsPageClass}>
         <PageTitle title={t("customerFiles.title")} />
         <ErrorNotice message={t("customerFiles.errors.forbidden")} />
       </section>
@@ -76,24 +94,32 @@ export function CustomerFilesPage() {
   }
 
   return (
-    <section className="page customer-ops">
+    <section className={opsPageClass}>
       <PageTitle
         title={t("customerFiles.title")}
         subtitle={t("customerFiles.subtitle")}
       />
-      <div className="customer-ops__tabs">
-        <Link aria-current="page" to="/customers/files">
+      <div className={opsTabsClass}>
+        <Link
+          aria-current="page"
+          className={opsTabLinkClass}
+          to="/customers/files"
+        >
           {t("customerFiles.queue")}
         </Link>
         {hasCustomerPermission("customer.catalog.read") ? (
-          <Link to="/customers/catalogs">{t("customerFiles.catalogs")}</Link>
+          <Link className={opsTabLinkClass} to="/customers/catalogs">
+            {t("customerFiles.catalogs")}
+          </Link>
         ) : null}
       </div>
-      <form className="customer-ops__filters" onSubmit={submitFilters}>
-        <label className="field">
-          <span className="field__label">{t("customerFiles.statusLabel")}</span>
+      <form className={opsFiltersClass} onSubmit={submitFilters}>
+        <label className={fieldClass.root}>
+          <span className={fieldClass.label}>
+            {t("customerFiles.statusLabel")}
+          </span>
           <select
-            className="field__input"
+            className={fieldClass.input}
             value={filters.status}
             onChange={(event) => {
               const status = event.currentTarget.value;
@@ -108,10 +134,10 @@ export function CustomerFilesPage() {
             ))}
           </select>
         </label>
-        <label className="field">
-          <span className="field__label">{t("customerFiles.search")}</span>
+        <label className={fieldClass.root}>
+          <span className={fieldClass.label}>{t("customerFiles.search")}</span>
           <input
-            className="field__input"
+            className={fieldClass.input}
             maxLength={254}
             value={filters.search}
             onChange={(event) => {
@@ -120,10 +146,12 @@ export function CustomerFilesPage() {
             }}
           />
         </label>
-        <label className="field">
-          <span className="field__label">{t("customerFiles.assignedTo")}</span>
+        <label className={fieldClass.root}>
+          <span className={fieldClass.label}>
+            {t("customerFiles.assignedTo")}
+          </span>
           <input
-            className="field__input"
+            className={fieldClass.input}
             value={filters.assignedTo}
             onChange={(event) => {
               const assignedTo = event.currentTarget.value;
@@ -131,27 +159,39 @@ export function CustomerFilesPage() {
             }}
           />
         </label>
-        <button className="btn btn--primary" disabled={loading} type="submit">
+        <button
+          className={buttonClass("primary")}
+          disabled={loading}
+          type="submit"
+        >
           {t("customerFiles.filter")}
         </button>
       </form>
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
       {loading && !items.length ? <LoadingState /> : null}
       {!loading && !error && !items.length ? (
-        <div className="customer-ops__empty">
+        <div className={opsCardClass}>
           <p>{t("customerFiles.empty")}</p>
         </div>
       ) : null}
       {items.length ? (
-        <div className="customer-ops__table-wrap">
-          <table className="customer-ops__table">
+        <div className={opsTableWrapClass}>
+          <table className={opsTableClass}>
             <thead>
               <tr>
-                <th scope="col">{t("customerFiles.customer")}</th>
-                <th scope="col">{t("customerFiles.statusLabel")}</th>
-                <th scope="col">{t("customerFiles.assignedTo")}</th>
-                <th scope="col">{t("customerFiles.createdAt")}</th>
-                <th scope="col">
+                <th className={opsTableHeadClass} scope="col">
+                  {t("customerFiles.customer")}
+                </th>
+                <th className={opsTableHeadClass} scope="col">
+                  {t("customerFiles.statusLabel")}
+                </th>
+                <th className={opsTableHeadClass} scope="col">
+                  {t("customerFiles.assignedTo")}
+                </th>
+                <th className={opsTableHeadClass} scope="col">
+                  {t("customerFiles.createdAt")}
+                </th>
+                <th className={opsTableHeadClass} scope="col">
                   <span className="sr-only">{t("customerFiles.actions")}</span>
                 </th>
               </tr>
@@ -159,33 +199,41 @@ export function CustomerFilesPage() {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td>
-                    <strong>{item.customer.contact.email}</strong>
-                    <span className="customer-ops__secondary">
+                  <td
+                    className={`${opsTableCellClass} ${opsTableFirstCellClass}`}
+                  >
+                    <strong className={opsTableFirstCellContentClass}>
+                      {item.customer.contact.email}
+                    </strong>
+                    <span
+                      className={`${opsTableFirstCellContentClass} ${opsSecondaryClass}`}
+                    >
                       {item.customer.contact.phone ?? "—"}
                     </span>
-                    <code>{item.customer.customerId}</code>
-                  </td>
-                  <td>
-                    <span
-                      className={`customer-ops__badge customer-ops__badge--${statusTone(item.status)}`}
+                    <code
+                      className={`${opsTableFirstCellContentClass} ${monoCodeClass}`}
                     >
+                      {item.customer.customerId}
+                    </code>
+                  </td>
+                  <td className={opsTableCellClass}>
+                    <span className={statusBadgeClass(statusTone(item.status))}>
                       {t(`customerFiles.status.${item.status}`)}
                     </span>
                   </td>
-                  <td>
+                  <td className={opsTableCellClass}>
                     {item.assignedTo
                       ? t("customerFiles.assigned")
                       : t("customerFiles.unassigned")}
                   </td>
-                  <td>
+                  <td className={opsTableCellClass}>
                     {new Intl.DateTimeFormat(i18nLanguage(), {
                       dateStyle: "medium",
                     }).format(new Date(item.createdAt))}
                   </td>
-                  <td>
+                  <td className={opsTableCellClass}>
                     <Link
-                      className="btn btn--secondary"
+                      className={`${buttonClass("secondary")} no-underline`}
                       to={`/customers/files/${encodeURIComponent(item.id)}`}
                     >
                       {t("customerFiles.open")}
@@ -197,7 +245,7 @@ export function CustomerFilesPage() {
           </table>
           {nextCursor ? (
             <button
-              className="btn btn--secondary"
+              className={buttonClass("secondary")}
               disabled={loading}
               onClick={() => void load(nextCursor)}
               type="button"

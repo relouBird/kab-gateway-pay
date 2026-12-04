@@ -142,6 +142,29 @@ jobs:
             echo "::error::customer-service document uploads must remain disabled."
             exit 1
           fi
+          if ! node - "$generated_customer_env" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const envFile = process.argv[2];
+          const line = fs.readFileSync(envFile, 'utf8')
+            .split(/\r?\n/)
+            .find((entry) => entry.startsWith('CUSTOMER_DOCUMENT_STORAGE_DIR='));
+          if (!line) process.exit(1);
+          const rawValue = line.slice('CUSTOMER_DOCUMENT_STORAGE_DIR='.length);
+          let value;
+          try {
+            value = rawValue.startsWith('"') ? JSON.parse(rawValue) : rawValue;
+          } catch {
+            process.exit(1);
+          }
+          if (typeof value !== 'string' || !path.isAbsolute(value)) process.exit(1);
+          const resolved = path.resolve(value);
+          if (resolved === path.parse(resolved).root) process.exit(1);
+          NODE
+          then
+            echo "::error::customer-service document storage must use an absolute non-root Linux path."
+            exit 1
+          fi
           install -m 600 "$generated_customer_env" "$customer_service_env"
 
           generated_partner_env=".generated/env/partner-service.env"

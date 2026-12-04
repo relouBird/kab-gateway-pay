@@ -1,6 +1,7 @@
 import { NestFactory } from "@nestjs/core";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import type { NextFunction, Request, Response } from "express";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { createCorsOptions } from "@kgpay/runtime";
 import { AppModule } from "./app.module";
 import { loadEnvironment } from "./config/environment";
@@ -9,7 +10,10 @@ import { readPartnerConfig } from "./config/partner.config";
 async function bootstrap(): Promise<void> {
   loadEnvironment();
   const config = readPartnerConfig(process.env);
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+  app.useBodyParser("json", { limit: "1mb" });
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");

@@ -1,11 +1,12 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
+import "../styles/status-page.css";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Logo } from "../components/Logo";
 import { StatusRosette } from "../components/StatusRosette";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 
-export type StatusPageState = "not-found" | "offline" | "restored";
+export type StatusPageState = "not-found" | "offline" | "restored" | "error";
 
 interface StatusPageLayoutProps {
   state: StatusPageState;

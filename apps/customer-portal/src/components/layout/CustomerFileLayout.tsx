@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
@@ -8,11 +8,21 @@ import type {
 } from "@kgpay/contracts/transport";
 import { CustomerFileStateCard } from "../customer-file/CustomerFileStateCard";
 import { Button, Notice, PageTitle, ToastNotice } from "@kgpay/ui";
+import { splashClass } from "@kgpay/ui/styles/recipes";
 import { toApiError } from "@kgpay/common";
 import { customerFileErrorKey } from "../../services/customerFileErrors";
 import { customerService } from "../../services/customerService";
 import { useSessionStore } from "../../stores/sessionStore";
-import "./CustomerFilePage.css";
+
+// Icones
+import { FileText, User, FolderOpen, ClipboardCheck } from "lucide-react";
+import { customerFileStateClass } from "../customer-file/customerFileClasses";
+
+const customerFileHeadingClass =
+  "mb-3 font-display text-lg leading-[1.35] font-medium";
+
+const spinnerLargeClass =
+  "inline-block size-8 animate-spin rounded-full border-[2.5px] border-current border-r-transparent [animation-duration:0.8s]";
 
 type LoadState = "loading" | "ready" | "preparing" | "repair" | "error";
 type FileStateTone = "confirmed" | "pending" | "unknown" | "failed" | "action";
@@ -31,6 +41,7 @@ interface CustomerFileContext {
   showError: (key: string) => void;
   clearError: () => void;
   setNotice: (notice: string | null) => void;
+  setFilePickerOpen: (open: boolean) => void;
 }
 
 export function useCustomerFileContext() {
@@ -85,6 +96,10 @@ export function CustomerFileLayout() {
   const [notice, setNotice] = useState<string | null>(null);
   const [activation, setActivation] =
     useState<CustomerActivationProgress | null>(null);
+  const filePickerOpen = useRef(false);
+  const setFilePickerOpen = useCallback((open: boolean) => {
+    filePickerOpen.current = open;
+  }, []);
 
   const reportError = useCallback((caught: unknown) => {
     const apiError = toApiError(caught);
@@ -154,7 +169,9 @@ export function CustomerFileLayout() {
 
   useEffect(() => {
     void reload();
-    const handleFocus = () => void reload();
+    const handleFocus = () => {
+      if (!filePickerOpen.current) void reload();
+    };
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
   }, [reload]);
@@ -178,6 +195,7 @@ export function CustomerFileLayout() {
       showError,
       clearError,
       setNotice,
+      setFilePickerOpen,
     };
   }, [
     allowedItems,
@@ -191,6 +209,7 @@ export function CustomerFileLayout() {
     profile,
     reload,
     setNotice,
+    setFilePickerOpen,
     setProfileValue,
     timeline,
   ]);
@@ -223,9 +242,12 @@ export function CustomerFileLayout() {
             : "unknown";
 
   return (
-    <section className="page customer-file">
+    <section className="grid gap-5">
       <PageTitle title={t("file.title")} subtitle={t("file.subtitle")} />
-      <div className="customer-file__states" aria-label={t("file.statesLabel")}>
+      <div
+        className="grid grid-cols-3 gap-3 max-[840px]:grid-cols-1"
+        aria-label={t("file.statesLabel")}
+      >
         <CustomerFileStateCard
           title={t("file.identity")}
           status={
@@ -246,15 +268,9 @@ export function CustomerFileLayout() {
           tone={activationTone}
         />
       </div>
-      <nav className="customer-file__tabs" aria-label={t("file.navigation")}>
-        <NavLink end to="/file">
-          {t("file.views.overview")}
-        </NavLink>
-        <NavLink to="/file/profile">{t("file.views.profile")}</NavLink>
-        <NavLink to="/file/documents">{t("file.views.documents")}</NavLink>
-        <NavLink to="/file/review">{t("file.views.review")}</NavLink>
-      </nav>
 
+      {/* Custom file navigation tabs */}
+      <CustomFileTabs t={t} />
       {error ? (
         <Notice tone="error" correlationId={reference}>
           {t(error)}
@@ -262,13 +278,13 @@ export function CustomerFileLayout() {
       ) : null}
       <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       {loadState === "loading" ? (
-        <div className="splash" role="status">
-          <span className="spinner spinner--lg" aria-hidden="true" />
+        <div className={splashClass} role="status">
+          <span className={spinnerLargeClass} aria-hidden="true" />
           <p>{t("common.loading")}</p>
         </div>
       ) : null}
       {loadState === "error" ? (
-        <div className="customer-file__empty">
+        <div className={customerFileStateClass}>
           <p>{t("file.loadFailed")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -276,8 +292,10 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "preparing" ? (
-        <div className="customer-file__empty" role="status">
-          <h2>{t("file.preparingTitle")}</h2>
+        <div className={customerFileStateClass} role="status">
+          <h2 className={customerFileHeadingClass}>
+            {t("file.preparingTitle")}
+          </h2>
           <p>{t("file.preparingDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -285,8 +303,8 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "repair" ? (
-        <div className="customer-file__empty" role="status">
-          <h2>{t("file.repairTitle")}</h2>
+        <div className={customerFileStateClass} role="status">
+          <h2 className={customerFileHeadingClass}>{t("file.repairTitle")}</h2>
           <p>{t("file.repairDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -294,8 +312,10 @@ export function CustomerFileLayout() {
         </div>
       ) : null}
       {loadState === "ready" && file && (!file.catalog || !catalog) ? (
-        <div className="customer-file__empty">
-          <h2>{t("file.noCatalogTitle")}</h2>
+        <div className={customerFileStateClass}>
+          <h2 className={customerFileHeadingClass}>
+            {t("file.noCatalogTitle")}
+          </h2>
           <p>{t("file.noCatalogDescription")}</p>
           <Button onClick={() => void reload()} variant="secondary">
             {t("common.retry")}
@@ -304,5 +324,41 @@ export function CustomerFileLayout() {
       ) : null}
       {context ? <Outlet context={context} /> : null}
     </section>
+  );
+}
+
+/***
+ * CustomFileTabs component renders the navigation tabs for the customer file section.
+ * @param t - Translation function for localizing tab labels.
+ */
+function CustomFileTabs({ t }: { t: (key: string) => string }) {
+  const customerFileTabsClass =
+    "inline-flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 py-1.5 shadow-sm backdrop-blur-sm";
+
+  const customerFileTabClass =
+    "inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 md:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2";
+
+  return (
+    <nav className={customerFileTabsClass} aria-label={t("file.navigation")}>
+      <NavLink end to="/file" className={customerFileTabClass}>
+        <FileText className="h-4 w-4" />
+        {t("file.views.overview")}
+      </NavLink>
+
+      <NavLink to="/file/profile" className={customerFileTabClass}>
+        <User className="h-4 w-4" />
+        {t("file.views.profile")}
+      </NavLink>
+
+      <NavLink to="/file/documents" className={customerFileTabClass}>
+        <FolderOpen className="h-4 w-4" />
+        {t("file.views.documents")}
+      </NavLink>
+
+      <NavLink to="/file/review" className={customerFileTabClass}>
+        <ClipboardCheck className="h-4 w-4" />
+        {t("file.views.review")}
+      </NavLink>
+    </nav>
   );
 }

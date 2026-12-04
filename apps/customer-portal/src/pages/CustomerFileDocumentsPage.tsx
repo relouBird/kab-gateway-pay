@@ -3,8 +3,21 @@ import { useTranslation } from "react-i18next";
 import { CustomerFileDocumentPreview } from "../components/customer-file/CustomerFileDocumentPreview";
 import { labelFor } from "../components/customer-file/labels";
 import { Button } from "@kgpay/ui";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileGridClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileDocumentClass =
+  "flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-4 [&_p]:my-1 [&_p]:text-fg-muted [&_p]:[overflow-wrap:anywhere]";
+
+const customerFileFilePickerClass =
+  "relative cursor-pointer overflow-hidden focus-within:outline-3 focus-within:outline-focus focus-within:outline-offset-2 [&>input]:absolute [&>input]:size-px [&>input]:opacity-0";
+
+const customerFileSubheadingClass = "mb-2 text-[17px] font-medium";
 
 export function CustomerFileDocumentsPage() {
   const { t, i18n } = useTranslation();
@@ -17,6 +30,7 @@ export function CustomerFileDocumentsPage() {
     showError,
     clearError,
     setNotice,
+    setFilePickerOpen,
   } = useCustomerFileContext();
   const [pending, setPending] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -28,6 +42,8 @@ export function CustomerFileDocumentsPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const deleteTimer = useRef<number | null>(null);
+
+  useEffect(() => () => setFilePickerOpen(false), [setFilePickerOpen]);
 
   useEffect(() => {
     if (!preview) return;
@@ -124,10 +140,14 @@ export function CustomerFileDocumentsPage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.documentsTitle")}</h2>
-      <p>{t("file.syntheticOnly")}</p>
-      <div className="customer-file__documents">
+    <section className={customerFilePanelClass}>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg leading-snug font-medium">
+          {t("file.documentsTitle")}
+        </h2>
+        <p className="text-sm text-fg-muted">{t("file.syntheticOnly")}</p>
+      </div>
+      <div className={`${customerFileGridClass} border-t border-line pt-4`}>
         {catalog.documentRequirements.map((requirement) => {
           const document = file.documents.find(
             (item) =>
@@ -139,9 +159,14 @@ export function CustomerFileDocumentsPage() {
           const editable = allowedItems.has(`DOC:${requirement.code}`);
 
           return (
-            <article className="customer-file__document" key={requirement.code}>
+            <article
+              className={customerFileDocumentClass}
+              key={requirement.code}
+            >
               <div>
-                <h3>{labelFor(requirement.label, i18n.language)}</h3>
+                <h3 className={customerFileSubheadingClass}>
+                  {labelFor(requirement.label, i18n.language)}
+                </h3>
                 <p>
                   {requirement.required
                     ? t("file.required")
@@ -153,7 +178,7 @@ export function CustomerFileDocumentsPage() {
                   <p>{t("file.noDocument")}</p>
                 )}
               </div>
-              <div className="customer-file__document-actions">
+              <div className="flex flex-wrap items-center gap-2">
                 {version && document ? (
                   <Button
                     onClick={() =>
@@ -169,12 +194,23 @@ export function CustomerFileDocumentsPage() {
                   </Button>
                 ) : null}
                 {editable ? (
-                  <label className="btn btn--secondary customer-file__file-picker">
+                  <label
+                    className={`${buttonClass("secondary")} ${customerFileFilePickerClass}`}
+                  >
                     {t("file.chooseFile")}
                     <input
                       accept={requirement.allowedMimeTypes.join(",")}
                       disabled={pending}
+                      onClick={() => setFilePickerOpen(true)}
+                      ref={(input) => {
+                        if (!input) return;
+                        const cancel = () => setFilePickerOpen(false);
+                        input.addEventListener("cancel", cancel);
+                        return () =>
+                          input.removeEventListener("cancel", cancel);
+                      }}
                       onChange={(event) => {
+                        setFilePickerOpen(false);
                         const selectedFile = event.currentTarget.files?.[0];
                         if (selectedFile) {
                           void upload(

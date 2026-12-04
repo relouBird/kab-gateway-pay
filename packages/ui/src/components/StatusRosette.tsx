@@ -9,7 +9,8 @@ export function StatusRosette({ mode }: { mode: StatusPageState }) {
   const petals = useMemo(() => {
     const height = RADIUS * 0.3;
     return Array.from({ length: PETALS }, (_, index) => {
-      const missing = mode === "not-found" && index === PETALS - 1;
+      const missing =
+        (mode === "not-found" || mode === "error") && index === PETALS - 1;
       const strands = [];
       for (let strand = -STRANDS; strand <= STRANDS; strand += 1) {
         const offset = (strand / STRANDS) * height;

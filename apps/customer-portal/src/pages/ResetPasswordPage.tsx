@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { createResetPasswordSchema } from "@kgpay/contracts/transport";
 import { OtpResend } from "../components/auth/OtpResend";
 import { Button, Notice, OtpInput, PageTitle, TextField } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
 import { env } from "../config/env";
 import { useOtpFlow } from "../composables/useOtpFlow";
 import { useSubmit } from "../composables/useSubmit";
@@ -11,6 +12,8 @@ import { useYupForm } from "../composables/useYupForm";
 import { authService } from "../services/authService";
 import { useFlashStore } from "../stores/flashStore";
 import { maskEmail } from "../stores/otpFlowStore";
+
+const formFooterClass = "text-center text-fg-muted";
 
 const initialValues = { code: "", newPassword: "" };
 
@@ -48,13 +51,13 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <PageTitle
         title={t("reset.title")}
         subtitle={t("reset.subtitle", { email: maskEmail(flow.email) })}
       />
       <form
-        className="stack"
+        className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
       >
@@ -82,6 +85,7 @@ export function ResetPasswordPage() {
         />
         <Button
           type="submit"
+          className="text-base font-black font-sans"
           variant="primary"
           fullWidth
           loading={pending}
@@ -91,7 +95,7 @@ export function ResetPasswordPage() {
         </Button>
       </form>
       <OtpResend availableAt={flow.resendAvailableAt} onResend={resend} />
-      <p className="form-footer">
+      <p className={formFooterClass}>
         <Link to="/forgot-password">{t("reset.back")}</Link>
       </p>
     </div>

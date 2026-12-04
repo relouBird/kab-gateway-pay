@@ -1,4 +1,4 @@
-import { relative, resolve } from 'node:path';
+import { isAbsolute, parse, relative, resolve } from 'node:path';
 
 export interface CustomerConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -110,9 +110,15 @@ function readDatabaseUrl(value: string | undefined): string {
 
 function readDocumentStorageDirectory(env: NodeJS.ProcessEnv): string {
   const configured = env.CUSTOMER_DOCUMENT_STORAGE_DIR?.trim();
-  const directory = resolve(
-    configured || resolve(process.cwd(), '.private', 'customer-documents'),
-  );
+  if (!configured || !isAbsolute(configured)) {
+    throw new Error('CUSTOMER_DOCUMENT_STORAGE_DIR must be an absolute path.');
+  }
+  const directory = resolve(configured);
+  if (directory === parse(directory).root) {
+    throw new Error(
+      'CUSTOMER_DOCUMENT_STORAGE_DIR must not point to a filesystem root.',
+    );
+  }
   const relativePath = relative(process.cwd(), directory);
   const pathSegments = relativePath
     .split(/[\\/]+/)

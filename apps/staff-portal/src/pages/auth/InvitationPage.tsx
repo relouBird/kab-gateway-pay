@@ -57,12 +57,12 @@ export function InvitationPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4">
       <PageTitle title={t("invitationTitle")} />
       {message ? <Notice tone="success">{message}</Notice> : null}
       {error ? <ErrorNotice message={error} /> : null}
       <form
-        className="stack"
+        className="flex flex-col gap-4 self-stretch"
         onSubmit={(event) => void submit(event)}
         noValidate
       >

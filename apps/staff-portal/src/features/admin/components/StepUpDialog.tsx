@@ -2,6 +2,16 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
 import { OtpInput } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
+import {
+  actionsClass,
+  iconButtonClass,
+  modalBackdropClass,
+  modalClass,
+  modalHeadingClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./adminClasses";
 
 export function StepUpDialog({
   pending,
@@ -19,28 +29,28 @@ export function StepUpDialog({
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   return (
-    <div className="modal-backdrop">
+    <div className={modalBackdropClass}>
       <section
         aria-labelledby="stepup-title"
         aria-modal="true"
-        className="modal card"
+        className={modalClass}
         role="dialog"
       >
-        <div className="modal-heading">
+        <div className={modalHeadingClass}>
           <h2 id="stepup-title">{t("stepUpTitle")}</h2>
           <button
             aria-label={t("close")}
-            className="icon-button"
+            className={iconButtonClass}
             onClick={onCancel}
             type="button"
           >
-            ×
+            Ã—
           </button>
         </div>
         <p>{t("stepUpDescription")}</p>
         {error ? <ErrorNotice message={error} reference={reference} /> : null}
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => {
             event.preventDefault();
             if (code.length !== 6) return;
@@ -55,16 +65,16 @@ export function StepUpDialog({
             hint={t("otpHint")}
             disabled={pending}
           />
-          <div className="actions">
+          <div className={actionsClass}>
             <button
-              className="button button--primary"
+              className={primaryButtonClass}
               disabled={pending || code.length !== 6}
               type="submit"
             >
               {pending ? t("loading") : t("confirm")}
             </button>
             <button
-              className="button button--secondary"
+              className={secondaryButtonClass}
               onClick={onCancel}
               type="button"
             >

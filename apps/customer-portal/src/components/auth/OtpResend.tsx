@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useCountdown } from "../../composables/useCountdown";
 import { useSubmit } from "../../composables/useSubmit";
 import { Button, Notice } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
 
 interface OtpResendProps {
   /** Instant (ms epoch) à partir duquel un renvoi est possible. */
@@ -27,9 +28,10 @@ export function OtpResend({ availableAt, onResend }: OtpResendProps) {
   }
 
   return (
-    <div className="stack stack--sm">
+    <div className={stackClass.sm}>
       <Button
         variant="ghost"
+        className="text-base font-black font-sans"
         onClick={() => void handleClick()}
         disabled={remaining > 0}
         loading={pending}

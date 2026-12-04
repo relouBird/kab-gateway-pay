@@ -103,14 +103,14 @@ export function MfaPage() {
   if (!flow) return <Navigate to="/login" replace />;
 
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4">
       <PageTitle title={t("otpTitle")} />
-      <p className="muted">
+      <p className="text-fg-muted">
         {t("otpDescription", { email: maskEmail(flow.email) })}
       </p>
       {error ? <ErrorNotice message={error} reference={reference} /> : null}
       <form
-        className="stack"
+        className="flex flex-col gap-4 self-stretch"
         onSubmit={(event) => void submit(event)}
         noValidate
       >

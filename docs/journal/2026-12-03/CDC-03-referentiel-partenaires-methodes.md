@@ -1,5 +1,16 @@
 # Journal — CDC-03 Référentiel partenaires et méthodes
 
+## Sélecteur d'images du catalogue
+
+- **Date :** 2026-12-03.
+- **Statut :** correction locale ; téléversement HTTP authentifié non exécuté.
+- **Objectif :** rendre lisible et réutilisable le sélecteur de fichiers du catalogue (PAR-F-23).
+- **Changements :** style du bouton natif de sélection ; réinitialisation du champ après succès pour pouvoir reprendre la même image ; blocage pendant l'envoi et validation des fichiers vides ; précision FR/EN sur les images publiques réencodées sans métadonnées. Les contrôles et limites backend ne sont pas modifiés.
+- **Fichiers modifiés :** `apps/staff-portal/src/features/catalog/MediaPage.tsx`, `MediaPage.test.tsx`, `catalog.css`, `apps/staff-portal/src/i18n/locales/catalog.fr.ts`, `catalog.en.ts` et ce journal.
+- **Validation :** `pnpm --filter staff-portal exec vitest run src/features/catalog/MediaPage.test.tsx` — 2 tests réussis ; `pnpm --filter staff-portal typecheck` et `pnpm --filter staff-portal lint` — réussis. Vérification visuelle sur une reproduction isolée utilisant les styles réels, aux largeurs 320, 360, 600, 840, 1120 et 1366 px, sans débordement horizontal. Code multipart et protections backend examinés ; aucun upload HTTP authentifié exécuté.
+- **Points ouverts :** le stockage et le routage public des médias restent à valider sur l'hébergeur ; G1 et RECETTE-03 ne sont pas levées.
+- **Suite attendue :** vérifier l'envoi réel d'une image synthétique avec une session personnel autorisée.
+
 - **Date :** 2026-12-03
 - **Statut :** en cours — implémentation backend initiale; G1 reste non franchie et RECETTE-03 n'est pas exécutée.
 - **Objectif :** créer le module catalogue backend de `partner-service` selon les exigences PAR-F du CDC-03.

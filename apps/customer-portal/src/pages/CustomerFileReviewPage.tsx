@@ -4,6 +4,13 @@ import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTi
 import { Button, ConfirmationDialog } from "@kgpay/ui";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileCalloutClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileSubmitClass =
+  "flex flex-wrap items-center justify-between gap-x-5 gap-y-3 [&>p]:m-0 [&>p]:text-fg-muted";
 
 export function CustomerFileReviewPage() {
   const { t, i18n } = useTranslation();
@@ -39,11 +46,17 @@ export function CustomerFileReviewPage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.reviewTitle")}</h2>
-      <p>{t("file.reviewDescription")}</p>
+    <section className={customerFilePanelClass}>
+      <div className="flex flex-col gap-1 pb-4">
+        <h2 className="font-display text-lg leading-snug font-medium">
+          {t("file.reviewTitle")}
+        </h2>
+        <p className="text-sm text-fg-muted">{t("file.reviewDescription")}</p>
+      </div>
       {canSubmit ? (
-        <div className="customer-file__submit">
+        <div
+          className={`${customerFileCalloutClass} ${customerFileSubmitClass}`}
+        >
           {Object.keys(dirtyValues).length ? (
             <p>{t("file.unsavedChanges")}</p>
           ) : null}
@@ -56,6 +69,9 @@ export function CustomerFileReviewPage() {
           </Button>
         </div>
       ) : null}
+
+      <div className={`border-t border-line pt-0`}></div>
+
       <CustomerFileTimeline
         language={i18n.language}
         t={t}

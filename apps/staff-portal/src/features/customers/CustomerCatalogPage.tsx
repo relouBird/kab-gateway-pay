@@ -9,6 +9,7 @@ import { customerCatalogDraftSchema } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { Icon, PageTitle, ToastNotice } from "@kgpay/ui";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { StepUpDialog } from "../admin/components/StepUpDialog";
 import { authService } from "../../services/authService";
 import { correlationId } from "../../services/correlationId";
@@ -17,12 +18,32 @@ import {
   hasCustomerPermission,
 } from "../../services/customerService";
 import { i18nLanguage } from "../../i18n/language";
-import { errorText, type StepUpOperation } from "./customerFileUtils";
+import {
+  catalogActionsClass,
+  catalogBuilderClass,
+  catalogToolbarClass,
+  catalogUnsavedClass,
+  catalogVersionCardClass,
+  catalogVersionHeadingClass,
+  catalogVersionListClass,
+  catalogVersionListItemsClass,
+  catalogVersionMainClass,
+  catalogVersionMetaClass,
+  catalogVersionOpenClass,
+  catalogVersionStateClass,
+  catalogVersionTitleClass,
+  catalogSurfaceClass,
+  errorText,
+  opsPageClass,
+  opsTabLinkClass,
+  opsTabsClass,
+  statusBadgeClass,
+  type StepUpOperation,
+} from "./customerFileUtils";
 import { CustomerCatalogDocumentsEditor } from "./components/CustomerCatalogDocumentsEditor";
 import { CustomerCatalogFieldsEditor } from "./components/CustomerCatalogFieldsEditor";
 import { CustomerCatalogPreview } from "./components/CustomerCatalogPreview";
 import { CustomerCatalogRejectionReasonsEditor } from "./components/CustomerCatalogRejectionReasonsEditor";
-import "./customerFiles.css";
 
 export function CustomerCatalogPage() {
   const { t } = useTranslation();
@@ -176,7 +197,7 @@ export function CustomerCatalogPage() {
 
   if (!canRead) {
     return (
-      <section className="page customer-ops">
+      <section className={opsPageClass}>
         <PageTitle title={t("customerFiles.catalogs")} />
         <ErrorNotice message={t("customerFiles.errors.forbidden")} />
       </section>
@@ -184,19 +205,25 @@ export function CustomerCatalogPage() {
   }
 
   return (
-    <section className="page customer-ops">
+    <section className={opsPageClass}>
       <PageTitle
         title={t("customerFiles.catalogs")}
         subtitle={t("customerFiles.catalogSubtitle")}
       />
-      <div className="customer-ops__tabs">
-        <Link to="/customers/files">{t("customerFiles.queue")}</Link>
-        <Link aria-current="page" to="/customers/catalogs">
+      <div className={opsTabsClass}>
+        <Link className={opsTabLinkClass} to="/customers/files">
+          {t("customerFiles.queue")}
+        </Link>
+        <Link
+          aria-current="page"
+          className={opsTabLinkClass}
+          to="/customers/catalogs"
+        >
           {t("customerFiles.catalogs")}
         </Link>
       </div>
       {hasUnsavedChanges ? (
-        <p className="customer-catalog__unsaved" role="status">
+        <p className={catalogUnsavedClass} role="status">
           {t("customerFiles.unsavedCatalogChanges")}
         </p>
       ) : null}
@@ -206,13 +233,15 @@ export function CustomerCatalogPage() {
       {!catalog ? (
         <section
           aria-label={t("customerFiles.catalogVersionList")}
-          className="customer-catalog__version-list"
+          className={catalogVersionListClass}
         >
-          <div className="customer-catalog__version-list-heading">
-            <h2>{t("customerFiles.catalogVersionList")}</h2>
+          <div className={catalogVersionHeadingClass}>
+            <h2 className={catalogVersionTitleClass}>
+              {t("customerFiles.catalogVersionList")}
+            </h2>
             {canManage ? (
               <button
-                className="btn btn--primary"
+                className={buttonClass("primary")}
                 disabled={pending || loading || hasUnsavedChanges}
                 onClick={() => void createDraft()}
                 type="button"
@@ -222,16 +251,16 @@ export function CustomerCatalogPage() {
             ) : null}
           </div>
           {versions.length ? (
-            <ul>
+            <ul className={catalogVersionListItemsClass}>
               {versions.map((version) => (
                 <li key={version.id}>
                   <button
-                    className="customer-catalog__version-card"
+                    className={catalogVersionCardClass}
                     disabled={loading || pending}
                     onClick={() => void selectCatalog(version.id)}
                     type="button"
                   >
-                    <span className="customer-catalog__version-main">
+                    <span className={catalogVersionMainClass}>
                       <strong>
                         {t("customerFiles.catalogVersionOption", {
                           version: version.version,
@@ -240,14 +269,14 @@ export function CustomerCatalogPage() {
                           ),
                         })}
                       </strong>
-                      <small>
+                      <small className={catalogVersionMetaClass}>
                         {new Intl.DateTimeFormat(i18nLanguage(), {
                           dateStyle: "medium",
                         }).format(new Date(version.createdAt))}
                       </small>
                     </span>
                     <span
-                      className={`customer-ops__badge customer-ops__badge--${version.status === "PUBLISHED" ? "confirmed" : "pending"}`}
+                      className={`${statusBadgeClass(version.status === "PUBLISHED" ? "confirmed" : "pending")} [&>svg]:me-1.5`}
                     >
                       <Icon
                         name={
@@ -256,7 +285,7 @@ export function CustomerCatalogPage() {
                       />
                       {t(`customerFiles.catalogStatus.${version.status}`)}
                     </span>
-                    <span className="customer-catalog__version-open">
+                    <span className={catalogVersionOpenClass}>
                       {t("customerFiles.openCatalog")}
                     </span>
                   </button>
@@ -268,16 +297,16 @@ export function CustomerCatalogPage() {
           ) : null}
         </section>
       ) : (
-        <div className="customer-catalog__toolbar">
+        <div className={catalogToolbarClass}>
           <button
-            className="btn btn--secondary"
+            className={buttonClass("secondary")}
             disabled={pending || loading || hasUnsavedChanges}
             onClick={() => setCatalog(null)}
             type="button"
           >
             {t("customerFiles.backToCatalogVersions")}
           </button>
-          <p className="customer-catalog__version-state" role="status">
+          <p className={catalogVersionStateClass} role="status">
             {t("customerFiles.catalogVersionOption", {
               version: catalog.version,
               status: t(`customerFiles.catalogStatus.${catalog.status}`),
@@ -287,17 +316,17 @@ export function CustomerCatalogPage() {
       )}
       {catalog ? (
         <>
-          <p className="customer-catalog__immutability">
+          <p className={catalogSurfaceClass}>
             {t("customerFiles.catalogImmutability")}
           </p>
           <form
-            className="customer-catalog__form"
+            className={catalogBuilderClass}
             onSubmit={(event) => {
               event.preventDefault();
               void saveDraft();
             }}
           >
-            <div className="customer-catalog__builder">
+            <div className={catalogBuilderClass}>
               <CustomerCatalogFieldsEditor
                 fields={catalog.formFields}
                 disabled={
@@ -337,10 +366,10 @@ export function CustomerCatalogPage() {
               />
             </div>
             <CustomerCatalogPreview catalog={catalog} />
-            <div className="customer-catalog__actions">
+            <div className={catalogActionsClass}>
               {canManage && catalog.status === "DRAFT" ? (
                 <button
-                  className="btn btn--secondary"
+                  className={buttonClass("secondary")}
                   disabled={pending}
                   type="submit"
                 >
@@ -349,7 +378,7 @@ export function CustomerCatalogPage() {
               ) : null}
               {canPublish && catalog.status === "DRAFT" ? (
                 <button
-                  className="btn btn--primary"
+                  className={buttonClass("primary")}
                   disabled={pending || hasUnsavedChanges}
                   onClick={() => void beginPublish()}
                   type="button"

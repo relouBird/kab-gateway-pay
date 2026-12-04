@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { buttonClass, type ButtonVariant } from "../styles/recipes";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = ButtonVariant;
+
+const spinnerClass =
+  "size-[18px] animate-kg-spin rounded-full border-[2.5px] border-current border-r-transparent";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -11,7 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** `primary` = CTA jaune sable : un seul par écran. */
-export function Button({
+export function ClassicButton({
   variant = "secondary",
   loading = false,
   loadingLabel,
@@ -23,12 +27,7 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
-  const classes = [
-    "btn",
-    `btn--${variant}`,
-    fullWidth ? "btn--block" : "",
-    className,
-  ]
+  const classes = [buttonClass(variant, { fullWidth }), className]
     .filter(Boolean)
     .join(" ");
   return (
@@ -39,8 +38,12 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <span className="spinner" aria-hidden="true" /> : icon}
+      {loading ? <span className={spinnerClass} aria-hidden="true" /> : icon}
       <span>{loading && loadingLabel ? loadingLabel : children}</span>
     </button>
   );
+}
+
+export function Button(props: ButtonProps) {
+  return <ClassicButton className="text-base font-sans" {...props} />;
 }

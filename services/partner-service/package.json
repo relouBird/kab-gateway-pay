@@ -18,6 +18,8 @@
     "db:migrate:deploy": "pnpm --filter @kgpay/runtime build && prisma migrate deploy --config=prisma.config.ts",
     "predb:migrate:status": "node ../../scripts/generate-env.cjs --target partner-service",
     "db:migrate:status": "pnpm --filter @kgpay/runtime build && prisma migrate status --config=prisma.config.ts",
+    "predb:migrate:reset": "node ../../scripts/generate-env.cjs --target partner-service",
+    "db:migrate:reset": "pnpm --filter @kgpay/runtime build && prisma migrate reset --config=prisma.config.ts",
     "predb:studio": "node ../../scripts/generate-env.cjs --target partner-service",
     "db:studio": "pnpm --filter @kgpay/runtime build && prisma studio --config=prisma.config.ts",
     "format": "prettier --write \"src/**/*.ts\"",

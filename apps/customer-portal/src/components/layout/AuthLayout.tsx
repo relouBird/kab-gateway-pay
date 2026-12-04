@@ -3,11 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { LanguageSwitcher, ThemeSwitcher, useTheme } from "@kgpay/ui";
 import { AuthBackgroundArt, AuthBrandMark } from "@kgpay/ui";
+import { cardClass } from "@kgpay/ui/styles/recipes";
 
 export function SkipLink() {
   const { t } = useTranslation();
   return (
-    <a className="skip-link" href="#main">
+    <a
+      className="absolute -top-25 left-4 z-10 rounded-md bg-kg-sand-yellow px-4 py-2 text-kg-ink focus:top-4"
+      href="#main"
+    >
       {t("common.skipToContent")}
     </a>
   );
@@ -49,7 +53,7 @@ export function AuthLayout() {
           <div className="auth-design__language">
             <LanguageSwitcher />
           </div>
-          <div className="auth-design__card card">
+          <div className={`auth-design__card ${cardClass}`}>
             <Outlet />
           </div>
         </div>

@@ -3,12 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { createRegisterSchema } from "@kgpay/contracts/transport";
 import { Button, Notice, PageTitle, TextField } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
 import { env } from "../config/env";
 import { useSubmit } from "../composables/useSubmit";
 import { useYupForm } from "../composables/useYupForm";
 import { currentLanguage } from "@kgpay/common";
 import { authService } from "../services/authService";
 import { useOtpFlowStore } from "../stores/otpFlowStore";
+
+const formFooterClass = "text-center text-fg-muted";
 
 const initialValues = { email: "", phone: "", password: "" };
 
@@ -40,13 +43,13 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <PageTitle
         title={t("register.title")}
         subtitle={t("register.subtitle")}
       />
       <form
-        className="stack"
+        className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
       >
@@ -80,6 +83,7 @@ export function RegisterPage() {
         />
         <Button
           type="submit"
+          className="text-base font-black font-sans"
           variant="primary"
           fullWidth
           loading={pending}
@@ -88,7 +92,7 @@ export function RegisterPage() {
           {t("register.submit")}
         </Button>
       </form>
-      <p className="form-footer">
+      <p className={formFooterClass}>
         {t("register.haveAccount")}{" "}
         <Link to="/login">{t("register.login")}</Link>
       </p>

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "./Icon";
+import { noticeClass, type NoticeTone } from "../styles/recipes";
 
-export type NoticeTone = "success" | "error" | "info" | "warning";
+export type { NoticeTone };
 
 const icons: Record<NoticeTone, IconName> = {
   success: "check",
@@ -23,17 +24,17 @@ export function Notice({ tone, title, children, correlationId }: NoticeProps) {
   const { t } = useTranslation("ui");
   return (
     <div
-      className={`notice notice--${tone}`}
+      className={noticeClass(tone)}
       role={tone === "error" ? "alert" : "status"}
     >
-      <Icon name={icons[tone]} className="notice__icon" />
-      <div className="notice__body">
-        {title ? <p className="notice__title">{title}</p> : null}
-        {children ? <p className="notice__text">{children}</p> : null}
+      <Icon name={icons[tone]} className="mt-0.5 shrink-0" />
+      <div className="flex min-w-0 flex-col gap-1">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        {children ? <p>{children}</p> : null}
         {correlationId ? (
-          <p className="notice__ref">
+          <p className="text-sm opacity-90 [overflow-wrap:anywhere]">
             {t("common.reference")}{" "}
-            <span className="mono">{correlationId}</span>
+            <span className="font-mono text-[0.875em]">{correlationId}</span>
           </p>
         ) : null}
       </div>

@@ -121,7 +121,9 @@ export class CatalogService {
     };
   }> {
     return this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(${INITIAL_CATALOG_BOOTSTRAP_LOCK_NAMESPACE}, ${INITIAL_CATALOG_BOOTSTRAP_LOCK_ID})`;
+      await transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(${INITIAL_CATALOG_BOOTSTRAP_LOCK_NAMESPACE}, ${INITIAL_CATALOG_BOOTSTRAP_LOCK_ID})::text
+      `;
       const existing = await transaction.catalogVersion.findFirst({
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, status: true, version: true },

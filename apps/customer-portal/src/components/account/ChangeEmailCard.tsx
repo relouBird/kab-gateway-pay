@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   STEP_UP_ACTIONS,
@@ -9,7 +9,14 @@ import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { Button, Notice, OtpInput, TextField } from "@kgpay/ui";
+import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
 import { StepUpPanel } from "./StepUpPanel";
+import {
+  accountCardClass,
+  accountCardTextClass,
+  accountCardTitleClass,
+  compactButtonClass,
+} from "./accountClasses";
 
 type Step = "form" | "stepUp" | "verify";
 
@@ -84,12 +91,11 @@ export function ChangeEmailCard() {
   }
 
   return (
-    <section
-      className="card card--section"
-      aria-labelledby="change-email-title"
-    >
-      <h2 id="change-email-title">{t("account.email.title")}</h2>
-      <p className="muted">{t("account.email.description")}</p>
+    <section className={accountCardClass} aria-labelledby="change-email-title">
+      <h2 id="change-email-title" className={accountCardTitleClass}>
+        {t("account.email.title")}
+      </h2>
+      <p className={accountCardTextClass}>{t("account.email.description")}</p>
       {done ? <Notice tone="success">{t("account.email.done")}</Notice> : null}
       {request.error ? (
         <Notice tone="error" correlationId={request.error.correlationId}>
@@ -99,7 +105,7 @@ export function ChangeEmailCard() {
 
       {step === "form" ? (
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => void handleEmail(event)}
           noValidate
         >
@@ -110,8 +116,12 @@ export function ChangeEmailCard() {
             autoComplete="email"
             inputMode="email"
           />
-          <div className="actions">
-            <Button type="submit" variant="secondary">
+          <div className={actionsClass}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className={compactButtonClass}
+            >
               {t("account.email.submit")}
             </Button>
           </div>
@@ -129,7 +139,7 @@ export function ChangeEmailCard() {
 
       {step === "verify" ? (
         <form
-          className="stack"
+          className={stackClass.md}
           onSubmit={(event) => void handleVerify(event)}
           noValidate
         >
@@ -150,16 +160,21 @@ export function ChangeEmailCard() {
             error={codeField.error}
             disabled={verify.pending}
           />
-          <div className="actions">
+          <div className={actionsClass}>
             <Button
               type="submit"
               variant="secondary"
+              className={compactButtonClass}
               loading={verify.pending}
               loadingLabel={t("common.verifying")}
             >
               {t("account.email.confirm")}
             </Button>
-            <Button variant="ghost" onClick={restart}>
+            <Button
+              variant="ghost"
+              onClick={restart}
+              className={compactButtonClass}
+            >
               {t("common.cancel")}
             </Button>
           </div>

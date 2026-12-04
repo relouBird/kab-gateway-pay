@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -213,6 +219,67 @@ describe("CustomerFileRoutes", () => {
       await screen.findByText(/ne correspond pas au type accepté/),
     ).toBeInTheDocument();
     expect(customerService.uploadDocument).not.toHaveBeenCalled();
+  });
+
+  it("conserve le sélecteur au retour de la fenêtre de fichiers et téléverse le document", async () => {
+    vi.mocked(customerService.uploadDocument).mockResolvedValue({
+      documentId: "document-1",
+      version: 1,
+    });
+    renderAt("/file/documents");
+    const input = await screen.findByLabelText("Choisir un fichier");
+    const selected = new File(["synthetic"], "sample.pdf", {
+      type: "application/pdf",
+    });
+
+    fireEvent.click(input);
+    fireEvent.focus(window);
+    expect(screen.getByLabelText("Choisir un fichier")).toBe(input);
+    expect(customerService.ensureFile).toHaveBeenCalledTimes(1);
+    fireEvent.change(input, { target: { files: [selected] } });
+
+    await waitFor(() =>
+      expect(customerService.uploadDocument).toHaveBeenCalledWith(
+        "IDENTITY_DOCUMENT",
+        selected,
+        expect.any(Function),
+      ),
+    );
+    expect(
+      await screen.findByText("Document reçu par le serveur."),
+    ).toBeInTheDocument();
+  });
+
+  it("reprend le rafraîchissement au focus après annulation du sélecteur", async () => {
+    renderAt("/file/documents");
+    const input = await screen.findByLabelText("Choisir un fichier");
+    fireEvent.click(input);
+    fireEvent.focus(window);
+    fireEvent(input, new Event("cancel", { bubbles: true }));
+    fireEvent.focus(window);
+    await waitFor(() =>
+      expect(customerService.ensureFile).toHaveBeenCalledTimes(2),
+    );
+    expect(customerService.uploadDocument).not.toHaveBeenCalled();
+  });
+
+  it("signale le blocage serveur des documents synthétiques", async () => {
+    vi.mocked(customerService.uploadDocument).mockRejectedValue(
+      new ApiError({ kind: "http", status: 503 }),
+    );
+    renderAt("/file/documents");
+    const input = await screen.findByLabelText("Choisir un fichier");
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File(["synthetic"], "sample.pdf", { type: "application/pdf" }),
+        ],
+      },
+    });
+
+    expect(
+      await screen.findByText(/Le téléversement est désactivé/),
+    ).toBeInTheDocument();
   });
 
   it("affiche l’état de chargement pendant l’appel", () => {

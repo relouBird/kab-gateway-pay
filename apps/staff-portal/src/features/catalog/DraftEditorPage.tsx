@@ -7,6 +7,12 @@ import {
   publicationRequestSchema,
 } from "@kgpay/contracts/transport";
 import type { CatalogDraftDetail } from "@kgpay/contracts/transport";
+import {
+  actionsClass,
+  fieldClass,
+  noticeClass,
+  stackClass,
+} from "@kgpay/ui/styles/recipes";
 import { Button, PageTitle, ToastNotice } from "@kgpay/ui";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { correlationId } from "../../services/correlationId";
@@ -22,13 +28,20 @@ import {
   validateInput,
 } from "./draftModel";
 import type { DraftForm } from "./draftModel";
-import { catalogErrorKey, httpStatus } from "./catalogUtils";
+import {
+  catalogErrorKey,
+  httpStatus,
+  pageClass,
+  tabClass,
+  tabsClass,
+} from "./catalogUtils";
 import {
   Section,
   SelectInput,
   TextArea,
   TextInput,
   CheckboxInput,
+  inlineClass,
 } from "./components/EditorFields";
 import { TypedConfirmDialog } from "./components/CatalogDialogs";
 import { PartnerEditor } from "./components/PartnerEditor";
@@ -44,7 +57,7 @@ export function DraftEditorPage() {
   const draft = useDraft(id);
   const [reload, setReload] = useState(0);
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle title={t("editor.title")} subtitle={t("editor.subtitle")} />
       <p>
         <Link to="/catalog/partners/drafts">{t("editor.back")}</Link>
@@ -168,7 +181,7 @@ function Editor({
   return (
     <>
       {conflict ? (
-        <div className="notice notice--warning" role="alert">
+        <div className={noticeClass("warning")} role="alert">
           <p>{t("errors.conflict")}</p>
           <Button onClick={() => void onReload()}>{t("editor.reload")}</Button>
         </div>
@@ -177,7 +190,7 @@ function Editor({
         <ErrorNotice message={t(error.key)} reference={error.ref} />
       ) : null}
       {invalid.length > 0 ? (
-        <div className="notice notice--error" role="alert">
+        <div className={noticeClass("error")} role="alert">
           <p>{t("editor.invalid", { count: invalid.length })}</p>
           <ul>
             {invalid.slice(0, 10).map((path) => (
@@ -191,7 +204,7 @@ function Editor({
       <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
 
       <div
-        className="catalog-tabs"
+        className={tabsClass}
         role="tablist"
         aria-label={t("editor.sections")}
       >
@@ -203,7 +216,7 @@ function Editor({
             id={`editor-tab-${value}`}
             aria-selected={tab === value}
             aria-controls={`editor-panel-${value}`}
-            className="catalog-tabs__tab"
+            className={tabClass}
             onClick={() => setTab(value)}
           >
             {t(`editor.tab.${value}`)}
@@ -216,7 +229,7 @@ function Editor({
           role="tabpanel"
           id="editor-panel-scope"
           aria-labelledby="editor-tab-scope"
-          className="stack"
+          className={stackClass.md}
         >
           <ScopeList
             title={t("editor.countries")}
@@ -236,9 +249,9 @@ function Editor({
           role="tabpanel"
           id="editor-panel-partners"
           aria-labelledby="editor-tab-partners"
-          className="stack"
+          className={stackClass.md}
         >
-          <div className="catalog-inline">
+          <div className={inlineClass}>
             {form.partners.length > 0 ? (
               <SelectInput
                 label={t("editor.partner")}
@@ -292,7 +305,9 @@ function Editor({
       )}
 
       {canEdit ? (
-        <div className="actions catalog-savebar">
+        <div
+          className={`${actionsClass} sticky bottom-0 items-center bg-page py-2`}
+        >
           <Button
             variant="primary"
             loading={save.isPending}
@@ -313,7 +328,7 @@ function Editor({
         <Section title={t("editor.publish")}>
           <p>{t("editor.publishHint")}</p>
           {dirty ? (
-            <p className="notice notice--warning">{t("editor.saveFirst")}</p>
+            <p className={noticeClass("warning")}>{t("editor.saveFirst")}</p>
           ) : null}
           {activeCodes.length === 0 ? (
             <p>{t("editor.noActive")}</p>
@@ -332,7 +347,7 @@ function Editor({
             ))
           )}
           {attestationError ? (
-            <p className="field__error" role="alert">
+            <p className={fieldClass.error} role="alert">
               {t("editor.attestationInvalid")}
             </p>
           ) : null}
@@ -390,7 +405,7 @@ function ScopeList({
       }
     >
       {items.map((item, index) => (
-        <div className="catalog-inline" key={index}>
+        <div className={inlineClass} key={index}>
           <TextInput
             label={t("editor.code")}
             value={item.code}

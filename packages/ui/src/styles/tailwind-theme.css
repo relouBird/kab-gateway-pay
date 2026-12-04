@@ -1,0 +1,267 @@
+/* tailwind-theme.css
+ * Pont entre tokens.css et Tailwind v4. AUCUNE valeur brute ici : uniquement des var(--…) vers tokens.css.
+ *
+ * `@theme inline` : les utilitaires pointent directement vers var(--page), var(--fg)…
+ * → le changement de data-theme fonctionne quel que soit l'élément qui porte l'attribut.
+ *
+ * La palette Tailwind par défaut reste disponible (slate, red-300, white…). Une variable KG Pay
+ * de même nom (ex. --color-surface) remplace la valeur par défaut.
+ * Les `--xxx-*: initial` restants désactivent les échelles par défaut (rayons, polices, ombres, easings).
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* ───── Couleurs (rôles sémantiques ; la palette Tailwind par défaut reste disponible) ───── */
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-field: var(--field);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-fg-muted: var(--sidebar-fg-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-indicator: var(--sidebar-indicator);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-link: var(--link);
+
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-field: var(--line-field);
+
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-scrim: var(--scrim);
+
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-on-danger-solid: var(--on-danger-solid);
+  --color-success: var(--success);
+  --color-info: var(--info);
+
+  --color-status-confirmed-bg: var(--status-confirmed-bg);
+  --color-status-confirmed-fg: var(--status-confirmed-fg);
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-fg: var(--status-pending-fg);
+  --color-status-unknown-bg: var(--status-unknown-bg);
+  --color-status-unknown-fg: var(--status-unknown-fg);
+  --color-status-failed-bg: var(--status-failed-bg);
+  --color-status-failed-fg: var(--status-failed-fg);
+  --color-status-action-bg: var(--status-action-bg);
+  --color-status-action-fg: var(--status-action-fg);
+
+  --color-ink: var(--ink);
+  --color-sand: var(--sand);
+  --color-tint-yellow: var(--tint-yellow);
+  --color-tint-ochre: var(--tint-ochre);
+  --color-tint-sky: var(--tint-sky);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-sand: var(--tint-sand);
+  --color-tint-blue: var(--tint-blue);
+
+  /* ───── Polices ───── */
+  --font-*: initial;
+  --font-display: var(--kg-font-display);
+  --font-sans: var(--kg-font-sans);
+  --font-mono: var(--kg-font-mono);
+
+  /* ───── Rayons ───── */
+  --radius-*: initial;
+  --radius-sm: var(--kg-radius-sm);
+  --radius-md: var(--kg-radius-md);
+  --radius-lg: var(--kg-radius-lg);
+  --radius-xl: var(--kg-radius-xl);
+  --radius-2xl: var(--kg-radius-2xl);
+
+  /* ───── Ombres ───── */
+  --shadow-*: initial;
+  --shadow-card: var(--elev-card);
+  --shadow-menu: var(--elev-menu);
+
+  /* ───── Typographie utilitaire ───── */
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.25rem;
+  --text-label: 0.6875rem; /* petites capitales mono (« DISPONIBLE », en-têtes de tableau) */
+  --text-label--line-height: 1.6;
+  --text-label--letter-spacing: 0.14em;
+
+  /* ───── Mouvement ───── */
+  --ease-*: initial;
+  --ease-kg: var(--kg-ease);
+
+  /* `duration-fast` / `duration-base` / `duration-slow` : Tailwind lit --transition-duration-* */
+  --transition-duration-fast: var(--kg-dur-fast);
+  --transition-duration-base: var(--kg-dur-base);
+  --transition-duration-slow: var(--kg-dur-slow);
+
+  --animate-kg-spin: kg-spin 0.8s linear infinite;
+  --animate-confirmation-fade: confirmation-fade 180ms var(--kg-ease) both;
+  --animate-confirmation-enter: confirmation-enter 260ms var(--kg-ease) both;
+  --animate-toast-enter: toast-enter 320ms var(--kg-ease) both;
+  --animate-toast-progress: toast-progress 5000ms linear forwards;
+  --animate-menu-enter: menu-enter 160ms var(--kg-ease) both;
+
+  @keyframes kg-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes confirmation-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes confirmation-enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes toast-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes toast-progress {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes menu-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+/* ───── Dimensions partagées (lisent tokens.css, pas de valeur en dur) ───── */
+@utility min-h-control {
+  min-height: var(--kg-control-h);
+}
+@utility size-control {
+  width: var(--kg-control-h);
+  height: var(--kg-control-h);
+}
+@utility min-h-target {
+  min-height: var(--kg-target-min);
+}
+@utility min-w-target {
+  min-width: var(--kg-target-min);
+}
+
+@layer base {
+  /* color-scheme est défini une seule fois, dans tokens.css */
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--fg);
+    font-family: var(--kg-font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--kg-font-display);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  /* Titre de page : léger et grand, comme sur la maquette */
+  h1 {
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+    font-weight: 300;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+  h2 {
+    font-size: 1.375rem;
+    line-height: 1.35;
+  }
+  h3 {
+    font-size: 1.125rem;
+  }
+  h1:focus {
+    outline: none;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--link);
+    text-underline-offset: 3px;
+    border-radius: var(--kg-radius-sm);
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Sur fond toujours vert (sidebar) : l'anneau doit rester jaune dans les deux thèmes */
+  :where([data-surface="inverse"]) :focus-visible {
+    outline-color: var(--sidebar-indicator);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

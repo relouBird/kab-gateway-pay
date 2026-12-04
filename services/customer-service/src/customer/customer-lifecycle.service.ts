@@ -859,7 +859,7 @@ export class CustomerLifecycleService {
           ? { status: input.status as CustomerFile['status'] }
           : {}),
         ...(input.assignedTo ? { assignedTo: input.assignedTo } : {}),
-        ...(searchFilter ?? {}),
+        ...searchFilter,
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { CATALOG_SUSPENSION_ACTION } from "@kgpay/contracts/transport";
+import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { PageTitle, ToastNotice } from "@kgpay/ui";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { correlationId } from "../../services/correlationId";
@@ -10,7 +11,14 @@ import {
   hasPartnerPermission,
   partnerService,
 } from "../../services/partnerService";
-import { catalogErrorKey, formatDate, rowsFromPartners } from "./catalogUtils";
+import {
+  catalogErrorKey,
+  formatDate,
+  pageClass,
+  rowsFromPartners,
+  stateClass,
+  summaryClass,
+} from "./catalogUtils";
 import {
   CatalogBrowser,
   type SuspendTarget,
@@ -56,7 +64,7 @@ export function ActiveCatalogPage() {
 
   const data = active.data;
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle title={t("active.title")} subtitle={t("active.subtitle")} />
       {error ? (
         <ErrorNotice message={t(error.key)} reference={error.ref} />
@@ -64,21 +72,24 @@ export function ActiveCatalogPage() {
       <ToastNotice message={notice} onDismiss={() => setNotice(null)} />
       <QueryBoundary query={active}>
         {data && data.status === "UNINITIALIZED" ? (
-          <div className="catalog-state">
+          <div className={stateClass}>
             <EmptyState message={t("active.uninitialized")} />
-            <Link className="btn btn--primary" to="/catalog/partners/drafts">
+            <Link
+              className={buttonClass("primary")}
+              to="/catalog/partners/drafts"
+            >
               {t("active.goToDrafts")}
             </Link>
           </div>
         ) : data ? (
           <>
-            <p className="catalog-summary">
+            <p className={summaryClass}>
               {t("active.summary", {
                 version: data.catalogVersion,
                 date: formatDate(data.publishedAt ?? null, i18n.language),
               })}
             </p>
-            <p className="catalog-summary">
+            <p className={summaryClass}>
               {t("active.openCountries", {
                 list: data.countries.join(", ") || "—",
               })}{" "}

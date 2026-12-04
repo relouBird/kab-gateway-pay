@@ -2,10 +2,41 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionSummary } from "@kgpay/contracts/transport";
 import { Button, Icon, Notice, PageTitle, StatusBadge } from "@kgpay/ui";
+import {
+  actionsClass,
+  splashClass,
+  stackClass,
+} from "@kgpay/ui/styles/recipes";
 import { useSubmit } from "../composables/useSubmit";
 import { authService } from "../services/authService";
 import { errorMessageKey, toApiError } from "@kgpay/common";
 import { useSessionStore } from "../stores/sessionStore";
+import { compactButtonClass } from "../components/account/accountClasses";
+
+const sessionCardClass =
+  "flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card max-[480px]:p-4";
+
+const sessionCurrentCardClass = "border-accent/60 bg-selected";
+
+const sessionDeviceClass =
+  "flex min-w-0 items-center gap-2.5 text-sm font-semibold [overflow-wrap:anywhere] [&>svg]:shrink-0 [&>svg]:text-fg-muted";
+
+const sessionFooterClass =
+  "mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3";
+
+const sessionHeadClass = "flex flex-wrap items-start justify-between gap-2";
+
+const sessionListClass = "m-0 grid list-none gap-4 p-0 lg:grid-cols-2";
+
+const sessionMetaClass =
+  "m-0 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3 max-[480px]:grid-cols-1";
+
+const sessionMetaTermClass = "font-mono text-label uppercase text-fg-muted";
+
+const sessionMetaValueClass = "m-0 text-sm";
+
+const spinnerLargeClass =
+  "inline-block size-8 animate-spin rounded-full border-[2.5px] border-current border-r-transparent [animation-duration:0.8s]";
 
 type LoadState =
   | { status: "loading" }
@@ -75,7 +106,7 @@ export function SessionsPage() {
   }
 
   return (
-    <div className="stack stack--lg">
+    <div className={stackClass.lg}>
       <PageTitle
         title={t("sessions.title")}
         subtitle={t("sessions.subtitle")}
@@ -88,32 +119,40 @@ export function SessionsPage() {
       ) : null}
 
       {state.status === "loading" ? (
-        <div className="splash" role="status">
-          <span className="spinner spinner--lg" aria-hidden="true" />
+        <div className={splashClass} role="status">
+          <span className={spinnerLargeClass} aria-hidden="true" />
           <p>{t("common.loading")}</p>
         </div>
       ) : null}
 
       {state.status === "error" ? (
-        <div className="stack">
+        <div className={stackClass.md}>
           <Notice tone="error" correlationId={state.correlationId}>
             {t(state.key)}
           </Notice>
-          <div className="actions">
-            <Button onClick={() => void load()}>{t("common.retry")}</Button>
+          <div className={actionsClass}>
+            <Button
+              className="text-base font-black font-sans"
+              onClick={() => void load()}
+            >
+              {t("common.retry")}
+            </Button>
           </div>
         </div>
       ) : null}
 
       {state.status === "ready" ? (
         <>
-          <ul className="session-list">
+          <ul className={sessionListClass}>
             {state.sessions.map((session) => {
               const isCurrent = session.id === currentSessionId;
               return (
-                <li key={session.id} className="card card--section session">
-                  <div className="session__head">
-                    <p className="session__device">
+                <li
+                  key={session.id}
+                  className={`${sessionCardClass} ${isCurrent ? sessionCurrentCardClass : ""}`}
+                >
+                  <div className={sessionHeadClass}>
+                    <p className={sessionDeviceClass}>
                       <Icon name="device" />
                       <span>
                         {session.userAgent ?? t("sessions.unknownDevice")}
@@ -126,31 +165,48 @@ export function SessionsPage() {
                       />
                     ) : null}
                   </div>
-                  <dl className="session__meta">
+                  <dl className={sessionMetaClass}>
                     <div>
-                      <dt>{t("sessions.ip")}</dt>
-                      <dd className="mono">{session.ipAddress ?? "—"}</dd>
+                      <dt className={sessionMetaTermClass}>
+                        {t("sessions.ip")}
+                      </dt>
+                      <dd className={`${sessionMetaValueClass} font-mono`}>
+                        {session.ipAddress ?? "—"}
+                      </dd>
                     </div>
                     <div>
-                      <dt>{t("sessions.createdAt")}</dt>
-                      <dd>{format(session.createdAt)}</dd>
+                      <dt className={sessionMetaTermClass}>
+                        {t("sessions.createdAt")}
+                      </dt>
+                      <dd className={sessionMetaValueClass}>
+                        {format(session.createdAt)}
+                      </dd>
                     </div>
                     <div>
-                      <dt>{t("sessions.lastActivity")}</dt>
-                      <dd>{format(session.lastActivityAt)}</dd>
+                      <dt className={sessionMetaTermClass}>
+                        {t("sessions.lastActivity")}
+                      </dt>
+                      <dd className={sessionMetaValueClass}>
+                        {format(session.lastActivityAt)}
+                      </dd>
                     </div>
                     <div>
-                      <dt>{t("sessions.expiresAt")}</dt>
-                      <dd>{format(session.absoluteExpiresAt)}</dd>
+                      <dt className={sessionMetaTermClass}>
+                        {t("sessions.expiresAt")}
+                      </dt>
+                      <dd className={sessionMetaValueClass}>
+                        {format(session.absoluteExpiresAt)}
+                      </dd>
                     </div>
                   </dl>
                   {confirming === session.id ? (
                     <div
-                      className="actions"
+                      className={sessionFooterClass}
                       role="group"
                       aria-label={t("sessions.confirmTitle")}
                     >
                       <Button
+                        className={compactButtonClass}
                         variant="danger"
                         loading={action.pending}
                         loadingLabel={t("common.sending")}
@@ -161,6 +217,7 @@ export function SessionsPage() {
                           : t("sessions.confirmRevoke")}
                       </Button>
                       <Button
+                        className={compactButtonClass}
                         variant="ghost"
                         onClick={() => setConfirming(null)}
                       >
@@ -168,8 +225,9 @@ export function SessionsPage() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="actions">
+                    <div className={sessionFooterClass}>
                       <Button
+                        className={compactButtonClass}
                         variant="secondary"
                         onClick={() => setConfirming(session.id)}
                       >
@@ -185,14 +243,21 @@ export function SessionsPage() {
           </ul>
 
           <section
-            className="card card--section"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 shadow-card max-[480px]:p-4"
             aria-labelledby="logout-all-title"
           >
-            <h2 id="logout-all-title">{t("sessions.logoutAll.title")}</h2>
-            <p className="muted">{t("sessions.logoutAll.description")}</p>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 id="logout-all-title" className="text-lg leading-snug">
+                {t("sessions.logoutAll.title")}
+              </h2>
+              <p className="text-sm text-fg-muted">
+                {t("sessions.logoutAll.description")}
+              </p>
+            </div>
             {confirming === "all" ? (
-              <div className="actions">
+              <div className={actionsClass}>
                 <Button
+                  className={compactButtonClass}
                   variant="danger"
                   loading={action.pending}
                   loadingLabel={t("common.sending")}
@@ -200,13 +265,18 @@ export function SessionsPage() {
                 >
                   {t("sessions.logoutAll.confirm")}
                 </Button>
-                <Button variant="ghost" onClick={() => setConfirming(null)}>
+                <Button
+                  className={compactButtonClass}
+                  variant="ghost"
+                  onClick={() => setConfirming(null)}
+                >
                   {t("common.cancel")}
                 </Button>
               </div>
             ) : (
-              <div className="actions">
+              <div className={actionsClass}>
                 <Button
+                  className={compactButtonClass}
                   variant="secondary"
                   onClick={() => setConfirming("all")}
                 >

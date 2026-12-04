@@ -81,13 +81,13 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4">
       <PageTitle title={t("forgotPassword")} />
       {message ? <Notice tone="info">{message}</Notice> : null}
       {error ? <ErrorNotice message={error} /> : null}
       {!challengeId ? (
         <form
-          className="stack"
+          className="flex flex-col gap-4 self-stretch"
           onSubmit={(event) => {
             event.preventDefault();
             void sendCode();
@@ -113,7 +113,7 @@ export function ForgotPasswordPage() {
         </form>
       ) : (
         <form
-          className="stack"
+          className="flex flex-col gap-4 self-stretch"
           onSubmit={(event) => void reset(event)}
           noValidate
         >

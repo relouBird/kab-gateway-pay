@@ -4,6 +4,10 @@ import { CatalogFieldInput } from "../components/customer-file/CatalogFieldInput
 import { Button } from "@kgpay/ui";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 import { customerService } from "../services/customerService";
+import {
+  customerFileGridClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
 
 export function CustomerFileProfilePage() {
   const { t, i18n } = useTranslation();
@@ -37,10 +41,14 @@ export function CustomerFileProfilePage() {
   }
 
   return (
-    <section className="customer-file__panel">
-      <h2>{t("file.profileTitle")}</h2>
-      <p>{t("file.profileDescription")}</p>
-      <div className="customer-file__form">
+    <section className={customerFilePanelClass}>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg leading-snug font-medium">
+          {t("file.profileTitle")}
+        </h2>
+        <p className="text-sm text-fg-muted">{t("file.profileDescription")}</p>
+      </div>
+      <div className={`${customerFileGridClass} border-t border-line pt-4`}>
         {catalog.formFields
           .filter((field) => !field.archived && field.type !== "FILE")
           .map((field) => (

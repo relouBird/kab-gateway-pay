@@ -23,12 +23,27 @@ Les principales variables propres à ce service sont :
 | `PARTNER_CATALOG_SNAPSHOT_URL__CUSTOMER_SERVICE` | URL serveur-à-serveur finissant par `/internal/catalog/snapshot` ; HTTPS est obligatoire en production. À configurer avec la clé ci-dessus. |
 | `CUSTOMER_PII_ENCRYPTION_KEY__CUSTOMER_SERVICE` | Clé AES-256-GCM de 32 octets pour les coordonnées sensibles. |
 | `CUSTOMER_PII_HASH_KEY__CUSTOMER_SERVICE` | Clé HMAC distincte de 32 octets pour la recherche exacte. |
-| `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Répertoire hors webroot pour les seuls documents synthétiques de développement/test. |
+| `CUSTOMER_DOCUMENT_STORAGE_DIR__CUSTOMER_SERVICE` | Chemin absolu vers un répertoire privé persistant, hors APP_ROOT/webroot de `customer-service`; seules les pièces synthétiques sont autorisées en développement/test. |
 | `CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE` | Drapeau des tests avec des documents synthétiques ; ne l'utilisez pas pour autoriser des documents réels. |
+
+Les téléversements de documents sont désactivés par défaut. Pour les tester
+localement avec des fichiers synthétiques uniquement, définir
+`CUSTOMER_SYNTHETIC_DOCUMENT_UPLOADS_ENABLED__CUSTOMER_SERVICE=true` dans le
+profil local, puis régénérer l'environnement et redémarrer le service. En
+production, ils restent bloqués même si ce drapeau est activé.
 
 `JWT_SIGNING_SECRET__CUSTOMER_SERVICE` doit être identique à la clé HS256
 d'`auth-service`. Les clés de chiffrement, de recherche et d'événements doivent
 être indépendantes.
+
+Le répertoire des documents doit exister ou pouvoir être créé par le compte
+CloudLinux du service. Il ne doit pas être dans le runtime, l'APP_ROOT ou un
+webroot; `customer-service` refuse ces emplacements au démarrage. Le répertoire
+est créé avec des permissions privées (`0700`) et les nouveaux fichiers avec
+des permissions `0600`. Les documents ne sont jamais servis par URL publique.
+Les documents réels restent interdits tant que les protections de production
+ne sont pas validées; ne pas activer les téléversements synthétiques sur
+PlanetHoster.
 
 Les clés d'événements, de chiffrement et de recherche doivent être distinctes,
 chacune en base64url et représenter 32 octets. Si la projection du catalogue est

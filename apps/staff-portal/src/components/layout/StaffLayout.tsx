@@ -1,20 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
+import {
+  AppShell,
+  MobileShellNav,
+  PageShellHeader,
+  SidebarShell,
+  SidebarGroup,
+  SidebarShellLink,
+  type IconName,
+  type SidebarGroupProps,
+} from "@kgpay/ui";
+
 import { signOut } from "../../services/sessionManager";
 import { hasCustomerPermission } from "../../services/customerService";
 import { hasPartnerPermission } from "../../services/partnerService";
-import { NavGroup, type NavGroupProps } from "./NavGroup";
 import { useSessionStore } from "../../stores/sessionStore";
-import {
-  Button,
-  ConnectedThemeSwitcher,
-  Icon,
-  LanguageSwitcher,
-  Logo,
-  type IconName,
-} from "@kgpay/ui";
 import { SkipLink } from "./AuthLayout";
-import "@kgpay/ui/styles/connected-layout.css";
 
 export function StaffLayout() {
   const { t, i18n } = useTranslation();
@@ -22,30 +23,22 @@ export function StaffLayout() {
   const isGlobalAdmin = useSessionStore((state) =>
     state.roles.includes("GLOBAL_SUPER_ADMIN"),
   );
-  const date = new Intl.DateTimeFormat(i18n.language, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-  const navigationItems: {
-    to: string;
-    label: string;
-    icon: IconName;
-  }[] = [];
-  const catalogGroups: NavGroupProps[] = [];
+
+  const links: { to: string; label: string; icon: IconName }[] = [];
   if (isGlobalAdmin) {
-    navigationItems.push({ to: "/admin", label: t("admin"), icon: "shield" });
+    links.push({ to: "/admin", label: t("admin"), icon: "shield" });
   }
   if (hasCustomerPermission("customer.file.read")) {
-    navigationItems.push({
+    links.push({
       to: "/customers/files",
       label: t("customerFiles.title"),
       icon: "shield",
     });
   }
+
+  const groups: SidebarGroupProps[] = [];
   if (hasCustomerPermission("customer.catalog.read")) {
-    catalogGroups.push({
+    groups.push({
       id: "customers",
       label: t("catalog:nav.customers"),
       icon: "list",
@@ -55,7 +48,8 @@ export function StaffLayout() {
       ],
     });
   }
-  const partnerItems: NavGroupProps["items"] = [];
+
+  const partnerItems: SidebarGroupProps["items"] = [];
   if (hasPartnerPermission("partner.catalog.read")) {
     partnerItems.push(
       { to: "/catalog/partners/active", label: t("catalog:nav.active") },
@@ -76,7 +70,7 @@ export function StaffLayout() {
     );
   }
   if (partnerItems.length) {
-    catalogGroups.push({
+    groups.push({
       id: "partners",
       label: t("catalog:nav.partners"),
       icon: "list",
@@ -84,19 +78,21 @@ export function StaffLayout() {
       items: partnerItems,
     });
   }
-  const sessionsItem = {
+
+  const sessions = {
     to: "/my-sessions",
     label: t("sessions"),
     icon: "device" as IconName,
   };
+
   const mobileItems = [
-    ...navigationItems,
-    ...catalogGroups.map((group) => ({
+    ...links,
+    ...groups.map((group) => ({
       to: group.items[0]?.to ?? group.prefix,
       label: group.label,
       icon: group.icon,
     })),
-    sessionsItem,
+    sessions,
   ];
 
   async function handleSignOut() {
@@ -109,78 +105,41 @@ export function StaffLayout() {
   }
 
   return (
-    <div className="app-shell app-shell--connected">
-      <SkipLink />
-      <aside className="app-shell__sidebar">
-        <Logo tone="dark" className="app-shell__logo" />
-        <nav
-          className="app-shell__nav"
-          aria-label={t("common.primaryNavigation")}
+    <AppShell
+      skipLink={<SkipLink />}
+      sidebar={
+        <SidebarShell
+          navLabel={t("common.primaryNavigation")}
+          profile={{
+            label: t("connected.staffLabel"),
+            description: t("connected.accountDescription"),
+          }}
         >
-          {navigationItems.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to}>
-              <Icon name={icon} />
-              <span>{label}</span>
-            </NavLink>
+          {links.map((link) => (
+            <SidebarShellLink key={link.to} {...link} />
           ))}
-          {catalogGroups.map((group) =>
-            group.items.length === 1 && group.items[0] ? (
-              <NavLink key={group.id} to={group.items[0].to}>
-                <Icon name={group.icon} />
-                <span>{group.label}</span>
-              </NavLink>
-            ) : (
-              <NavGroup key={group.id} {...group} />
-            ),
-          )}
-          <NavLink to={sessionsItem.to}>
-            <Icon name={sessionsItem.icon} />
-            <span>{sessionsItem.label}</span>
-          </NavLink>
-        </nav>
-        <div className="app-shell__profile">
-          <span className="app-shell__profile-mark" aria-hidden="true">
-            KG
-          </span>
-          <span className="app-shell__profile-copy">
-            <strong>{t("connected.staffLabel")}</strong>
-            <span>{t("connected.accountDescription")}</span>
-          </span>
-        </div>
-      </aside>
-      <div className="app-shell__content">
-        <header className="app-shell__header">
-          <div className="app-shell__intro">
-            <p className="app-shell__date">{date}</p>
-            <p className="app-shell__greeting">{t("connected.greeting")}</p>
-          </div>
-          <div className="app-shell__tools">
-            <LanguageSwitcher />
-            <ConnectedThemeSwitcher />
-            <Button
-              variant="ghost"
-              icon={<Icon name="logout" />}
-              onClick={() => void handleSignOut()}
-            >
-              {t("logout")}
-            </Button>
-          </div>
-        </header>
-        <main id="main" className="app-shell__main">
-          <Outlet />
-        </main>
-        <nav
-          className="app-shell__mobile-nav"
-          aria-label={t("common.primaryNavigation")}
-        >
-          {mobileItems.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to}>
-              <Icon name={icon} />
-              <span>{label}</span>
-            </NavLink>
+          {groups.map((group) => (
+            <SidebarGroup key={group.id} {...group} />
           ))}
-        </nav>
-      </div>
-    </div>
+          <SidebarShellLink {...sessions} />
+        </SidebarShell>
+      }
+      header={
+        <PageShellHeader
+          locale={i18n.language}
+          greeting={t("connected.greeting")}
+          logoutLabel={t("logout")}
+          onSignOut={() => void handleSignOut()}
+        />
+      }
+      mobileNav={
+        <MobileShellNav
+          label={t("common.primaryNavigation")}
+          items={mobileItems}
+        />
+      }
+    >
+      <Outlet />
+    </AppShell>
   );
 }

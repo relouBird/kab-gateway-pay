@@ -1,13 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { splashClass } from "@kgpay/ui/styles/recipes";
 import { useSessionStore } from "../../stores/sessionStore";
 import { resolveReturnPath } from "../../routes/returnPath";
+
+const spinnerLargeClass =
+  "inline-block size-8 animate-spin rounded-full border-[2.5px] border-current border-r-transparent [animation-duration:0.8s]";
 
 function SessionSplash() {
   const { t } = useTranslation();
   return (
-    <div className="splash" role="status">
-      <span className="spinner spinner--lg" aria-hidden="true" />
+    <div className={splashClass} role="status">
+      <span className={spinnerLargeClass} aria-hidden="true" />
       <p>{t("common.loading")}</p>
     </div>
   );

@@ -1,4 +1,11 @@
 import { useId, type ReactNode } from "react";
+import { cardClass, fieldClass } from "@kgpay/ui/styles/recipes";
+
+const controlClass = `${fieldClass.input} forced-colors:border-[CanvasText]`;
+export const formGridClass =
+  "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] items-end gap-4";
+export const fieldsetClass = "m-0 grid gap-2 rounded-md border border-line p-4";
+export const inlineClass = "flex flex-wrap items-end gap-4";
 
 interface FieldProps {
   label: string;
@@ -23,13 +30,13 @@ export function TextInput({
 }: FieldProps) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
+    <div className={fieldClass.root}>
+      <label className={fieldClass.label} htmlFor={id}>
         {label}
       </label>
       <input
         id={id}
-        className="field__input"
+        className={controlClass}
         type={type}
         value={value}
         maxLength={maxLength}
@@ -40,7 +47,7 @@ export function TextInput({
         onChange={(event) => onChange(event.target.value)}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="field__hint">
+        <p id={`${id}-hint`} className={fieldClass.hint}>
           {hint}
         </p>
       ) : null}
@@ -57,13 +64,13 @@ export function TextArea({
 }: Omit<FieldProps, "type" | "placeholder" | "disabled">) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
+    <div className={fieldClass.root}>
+      <label className={fieldClass.label} htmlFor={id}>
         {label}
       </label>
       <textarea
         id={id}
-        className="field__input"
+        className={controlClass}
         rows={3}
         value={value}
         maxLength={maxLength}
@@ -71,7 +78,7 @@ export function TextArea({
         onChange={(event) => onChange(event.target.value)}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="field__hint">
+        <p id={`${id}-hint`} className={fieldClass.hint}>
           {hint}
         </p>
       ) : null}
@@ -92,13 +99,13 @@ export function SelectInput({
 }) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
+    <div className={fieldClass.root}>
+      <label className={fieldClass.label} htmlFor={id}>
         {label}
       </label>
       <select
         id={id}
-        className="field__input"
+        className={controlClass}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -122,8 +129,9 @@ export function CheckboxInput({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="catalog-check">
+    <label className="inline-flex min-h-11 items-center gap-2">
       <input
+        className="size-5"
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
@@ -145,9 +153,9 @@ export function CheckGroup<T extends string>({
   onToggle: (value: T) => void;
 }) {
   return (
-    <fieldset className="catalog-fieldset">
+    <fieldset className={fieldsetClass}>
       <legend>{legend}</legend>
-      <div className="catalog-inline">
+      <div className={inlineClass}>
         {options.map((option) => (
           <CheckboxInput
             key={option}
@@ -171,8 +179,10 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="card catalog-section">
-      <header className="catalog-section__head">
+    <section
+      className={`${cardClass} forced-colors:border-[CanvasText] grid gap-4`}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h3>{title}</h3>
         {actions}
       </header>

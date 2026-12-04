@@ -1,11 +1,25 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { mkdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  chmod,
+  mkdir,
+  readFile,
+  realpath,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import {
   CUSTOMER_CONFIG,
   type CustomerConfig,
 } from '../config/customer.config';
-import { Inject } from '@nestjs/common';
 
 export const DOCUMENT_STORE = Symbol('DOCUMENT_STORE');
 
@@ -24,14 +38,24 @@ export class LocalDocumentStore implements DocumentStore, OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await mkdir(this.config.documentStorageDirectory, { recursive: true });
-    this.root = await realpath(this.config.documentStorageDirectory);
+    const configuredRoot = resolve(this.config.documentStorageDirectory);
+    const servicePackageRoot = await findCustomerServiceRoot();
+    const applicationRoot =
+      basename(servicePackageRoot) === 'runtime'
+        ? dirname(servicePackageRoot)
+        : servicePackageRoot;
+    assertOutsideApplicationRoot(configuredRoot, applicationRoot);
+    await mkdir(configuredRoot, { recursive: true, mode: 0o700 });
+    this.root = await realpath(configuredRoot);
+    assertOutsideApplicationRoot(this.root, applicationRoot);
+    await chmod(this.root, 0o700);
     assertPrivatePath(this.root);
   }
 
   async write(storageKey: string, content: Buffer): Promise<void> {
     await writeFile(this.resolveStorageKey(storageKey), content, {
       flag: 'wx',
+      mode: 0o600,
     });
   }
 
@@ -57,6 +81,66 @@ export class LocalDocumentStore implements DocumentStore, OnModuleInit {
       throw new Error('Invalid document storage path.');
     }
     return fullPath;
+  }
+}
+
+async function findCustomerServiceRoot(): Promise<string> {
+  const startDirectories = [process.cwd(), join(process.cwd(), 'runtime')];
+  for (const startDirectory of startDirectories) {
+    const applicationRoot = await findCustomerServiceRootFrom(startDirectory);
+    if (applicationRoot) return applicationRoot;
+  }
+  throw new Error('Could not locate the customer-service application root.');
+}
+
+async function findCustomerServiceRootFrom(
+  startDirectory: string,
+): Promise<string | undefined> {
+  let directory = resolve(startDirectory);
+  while (true) {
+    try {
+      const manifest: unknown = JSON.parse(
+        await readFile(join(directory, 'package.json'), 'utf8'),
+      );
+      if (
+        typeof manifest === 'object' &&
+        manifest !== null &&
+        'name' in manifest &&
+        manifest.name === 'customer-service'
+      ) {
+        return realpath(directory);
+      }
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !('code' in error) ||
+        error.code !== 'ENOENT'
+      ) {
+        throw error;
+      }
+    }
+
+    const parentDirectory = dirname(directory);
+    if (parentDirectory === directory) break;
+    directory = parentDirectory;
+  }
+  return undefined;
+}
+
+function assertOutsideApplicationRoot(
+  candidatePath: string,
+  applicationRoot: string,
+): void {
+  const pathFromApplicationRoot = relative(applicationRoot, candidatePath);
+  if (
+    !pathFromApplicationRoot ||
+    (!pathFromApplicationRoot.startsWith(`..${sep}`) &&
+      pathFromApplicationRoot !== '..' &&
+      !isAbsolute(pathFromApplicationRoot))
+  ) {
+    throw new Error(
+      'CUSTOMER_DOCUMENT_STORAGE_DIR must point outside the customer-service application root.',
+    );
   }
 }
 

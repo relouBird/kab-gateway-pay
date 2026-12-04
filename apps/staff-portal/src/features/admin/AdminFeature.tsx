@@ -26,6 +26,19 @@ import { InviteDialog } from "./components/InviteDialog";
 import { RoleDialog } from "./components/RoleDialog";
 import { StepUpDialog } from "./components/StepUpDialog";
 import { RecoveryDialog } from "./components/RecoveryDialog";
+import { noticeClass } from "@kgpay/ui/styles/recipes";
+import {
+  pageClass,
+  pageHeadingClass,
+  primaryButtonClass,
+} from "./components/adminClasses";
+
+const mutedBelowHeadingClass = "mb-6 text-fg-muted";
+
+const tabClass =
+  "min-h-12 rounded-md border border-line bg-transparent px-3.5 py-2 font-semibold text-fg [font-family:inherit] [font-size:inherit] aria-[current=page]:border-kg-green-900 aria-[current=page]:bg-kg-green-900 aria-[current=page]:text-kg-sand-50";
+
+const tabsClass = "mb-6 flex flex-wrap gap-2 border-b border-line pb-3";
 
 export function AdminPage() {
   const { t } = useTranslation();
@@ -215,19 +228,20 @@ export function AdminPage() {
 
   if (!globalAdmin) {
     return (
-      <section className="page">
+      <section className={pageClass}>
         <ErrorNotice message={t("forbidden")} />
       </section>
     );
   }
 
   return (
-    <div className="admin-page">
-      <nav className="admin-tabs" aria-label={t("dashboard")}>
+    <div>
+      <nav className={tabsClass} aria-label={t("dashboard")}>
         {(["identities", "roles", "events", "review", "sessions"] as const).map(
           (item) => (
             <button
               aria-current={tab === item ? "page" : undefined}
+              className={tabClass}
               key={item}
               onClick={() => setTab(item)}
               type="button"
@@ -237,12 +251,12 @@ export function AdminPage() {
           ),
         )}
       </nav>
-      <section className="page">
-        <div className="page-heading">
+      <section className={pageClass}>
+        <div className={pageHeadingClass}>
           <PageTitle title={t(tab)} subtitle={t("brand")} />
           {tab === "identities" ? (
             <button
-              className="button button--primary"
+              className={primaryButtonClass}
               onClick={() => setDialog("invite")}
               type="button"
             >
@@ -251,7 +265,7 @@ export function AdminPage() {
           ) : null}
           {tab === "roles" ? (
             <button
-              className="button button--primary"
+              className={primaryButtonClass}
               onClick={() => setDialog("role")}
               type="button"
             >
@@ -259,10 +273,10 @@ export function AdminPage() {
             </button>
           ) : null}
         </div>
-        <p className="muted">{t("permissionNotice")}</p>
+        <p className={mutedBelowHeadingClass}>{t("permissionNotice")}</p>
         {error ? <ErrorNotice message={error} reference={reference} /> : null}
         {notice ? (
-          <p className="notice notice--success" role="status">
+          <p className={noticeClass("success")} role="status">
             {notice}
           </p>
         ) : null}

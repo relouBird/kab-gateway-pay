@@ -8,20 +8,19 @@ const LIGHT = "/brand/kgpay-logotype-clair.svg";
 const DARK = "/brand/kgpay-logotype-sombre.svg";
 
 export function Logo({ tone, className }: LogoProps) {
-  const classes = className ?? "logo";
   if (tone === "dark") {
-    return <img className={classes} src={DARK} alt="KG Pay" height={40} />;
+    return <img className={className} src={DARK} alt="KG Pay" height={40} />;
   }
   return (
     <>
       <img
-        className={`${classes} logo--light`}
+        className={[className, "dark:hidden"].filter(Boolean).join(" ")}
         src={LIGHT}
         alt="KG Pay"
         height={40}
       />
       <img
-        className={`${classes} logo--dark`}
+        className={[className, "hidden dark:inline"].filter(Boolean).join(" ")}
         src={DARK}
         alt="KG Pay"
         height={40}

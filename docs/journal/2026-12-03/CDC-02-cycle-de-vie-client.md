@@ -1,5 +1,39 @@
 # Journal — CDC-02 Cycle de vie client
 
+## Sélection des documents du dossier client
+
+- **Date :** 2026-12-03.
+- **Statut :** correction locale ; essai authentifié avec fichier synthétique à effectuer.
+- **Objectif :** éviter la perte de sélection au retour du sélecteur de fichiers, selon CDC-02 CUS-F-06 et ADR-004/005.
+- **Changements :** le retour de focus ne recharge plus le dossier pendant l'ouverture du sélecteur ; la sélection et l'annulation rétablissent le comportement normal. L'indicateur de focus clavier est visible. Le README précise l'activation locale du téléversement synthétique ; les protections serveur ne sont pas modifiées.
+- **Fichiers modifiés :** `apps/customer-portal/src/components/layout/CustomerFileLayout.tsx`, `CustomerFilePage.css`, `apps/customer-portal/src/pages/CustomerFileDocumentsPage.tsx`, `CustomerFileRoutes.test.tsx`, `services/customer-service/README.md` et ce journal.
+- **Validation :** `pnpm --filter customer-portal exec vitest run src/pages/CustomerFileRoutes.test.tsx` — 14 tests réussis, dont sélection après focus, annulation et refus 503 ; `pnpm --filter customer-portal typecheck` et `pnpm --filter customer-portal lint` — réussis. Vérification du code backend et du transport multipart ; aucun téléversement HTTP authentifié exécuté.
+- **Points ouverts :** le drapeau local est désactivé par défaut ; le stockage de production et les documents réels restent interdits jusqu'à validation des protections.
+- **Suite attendue :** tester avec une session cliente, un catalogue publié contenant une exigence documentaire et un fichier synthétique autorisé.
+
+## Diagnostic de la consultation des activations
+
+- **Date :** 2026-12-03.
+- **Statut :** migration locale appliquée ; vérification HTTP authentifiée à effectuer.
+- **Objectif :** résoudre l'erreur Prisma P2021 sur `GET /customers/me/activations` (CDC-02 CUS-F-26).
+- **Diagnostic :** la migration `20261203120000_customer_activation_2b`, qui crée notamment `CustomerActivationRequest`, n'est pas appliquée à la base locale ciblée par la configuration Prisma.
+- **Changements :** après confirmation du porteur concernant la cible, la sauvegarde et l'autorisation, application de la migration existante sur la base locale, sans réinitialisation ni changement applicatif.
+- **Fichier modifié :** ce journal uniquement ; la base `kgpay_customer`, schéma `public`, a été migrée.
+- **Validation :** depuis `services/customer-service`, `pnpm exec prisma migrate status --config=prisma.config.ts` a confirmé la migration en attente, puis son application par `pnpm exec prisma migrate deploy --config=prisma.config.ts` ; un second contrôle de statut indique que la base est à jour. `pnpm exec prisma db execute --stdin --config=prisma.config.ts` a vérifié la lecture des cinq tables 2B. L'endpoint authentifié n'a pas été retesté.
+- **Points ouverts :** les tests d'acceptation et la recette 2B restent ouverts ; ce contrôle ne les remplace pas.
+- **Suite attendue :** retester l'endpoint avec une session client et examiner toute erreur restante.
+
+## Chemin privé du stockage documentaire
+
+- **Statut :** terminé localement, déploiement non exécuté.
+- **Objectif :** configurer un chemin absolu et persistant pour les documents du `customer-service`, séparé de son runtime comme le volume média partenaire, tout en conservant la confidentialité exigée par ADR-004.
+- **Changements :** `CUSTOMER_DOCUMENT_STORAGE_DIR` devient obligatoire et doit désigner un chemin absolu non-racine; au démarrage, le service refuse un chemin situé dans l'APP_ROOT, un webroot ou un répertoire généré, y compris après résolution des liens symboliques. Le répertoire est créé en `0700`, les nouveaux fichiers en `0600`. Les documents restent accessibles uniquement via les routes autorisées du service; les documents réels restent bloqués.
+- **Fichiers modifiés :** `.env.example`, `.github/workflows/deploy-planet-host.yml`, `services/customer-service/env.schema.json`, `services/customer-service/src/config/customer.config.ts`, `services/customer-service/src/config/customer.config.spec.ts`, `services/customer-service/src/customer/document-store.ts`, `services/customer-service/src/customer/document-store.spec.ts`, `services/customer-service/README.md`, `docs/CONFIGURATION-ENVIRONNEMENT.md`, `docs/deployment/PLANETHOSTER-MIGRATION-TEST.md`.
+- **Exigences :** CDC-02 CUS-F-06 à CUS-F-08; ADR-004 S1, S3, S10.
+- **Validation :** suite complète `customer-service` — 12 suites, 53 tests passés; `tsc --noEmit --incremental false` — réussi; `node --test scripts/generate-env.test.cjs` — 9 tests passés; Prettier ciblé sur sources, schéma, workflow et documents de déploiement/journal — réussi; `git diff --check` — réussi. Le contrôle Prettier large a signalé qu'il ne sait pas parser `.env.example` et que le README customer / guide d'environnement ne sont pas formatés globalement; ils n'ont pas été reformatés en bloc.
+- **Points ouverts :** le dossier serveur doit être créé et son écriture vérifiée; le profil `KG_PAY_APP_ENV` `test` doit recevoir `/home/tfrtbadvag/kgservices-test/customer-files`. La production nécessite un chemin privé distinct. Garde des documents réels et recette de production non levées.
+- **Suite attendue :** mettre à jour le profil GitHub `test`, déployer le code, puis vérifier le démarrage et le stockage synthétique autorisé avant toute recette; ne pas activer les documents réels.
+
 - **Date :** 2026-12-03
 - **Statut :** backend 2B implémenté et compilé; tests existants passés; tests d'acceptation 2B et recette métier restent à faire.
 - **Objectif :** ajouter l'activation client par partenaire/méthode, sans configuration JSON ni logique financière, conformément aux arbitrages du porteur.

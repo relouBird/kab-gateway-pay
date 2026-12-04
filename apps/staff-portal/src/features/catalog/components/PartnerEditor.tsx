@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import { PARTNER_STATUSES } from "@kgpay/contracts/transport";
 import type { PartnerMediaAsset } from "@kgpay/contracts/transport";
 import { Button } from "@kgpay/ui";
+import { fieldClass, stackClass } from "@kgpay/ui/styles/recipes";
 import { emptyMethod, type PartnerForm } from "../draftModel";
-import { SelectInput, Section, TextInput } from "./EditorFields";
+import { summaryTriggerClass } from "../catalogUtils";
+import { SelectInput, Section, TextInput, formGridClass } from "./EditorFields";
 import { MethodEditor } from "./MethodEditor";
 
 interface Props {
@@ -26,9 +28,9 @@ export function PartnerEditor({
     onChange({ ...partner, ...value });
 
   return (
-    <div className="stack">
+    <div className={stackClass.md}>
       <Section title={t("editor.partner")}>
-        <div className="catalog-grid catalog-grid--form">
+        <div className={formGridClass}>
           <TextInput
             label={t("editor.code")}
             value={partner.code}
@@ -91,7 +93,7 @@ export function PartnerEditor({
           </Button>
         }
       >
-        <p className="field__hint">{t("editor.contactsHint")}</p>
+        <p className={fieldClass.hint}>{t("editor.contactsHint")}</p>
         {partner.contacts.map((contact, index) => {
           const set = (value: Partial<typeof contact>) =>
             patch({
@@ -100,7 +102,7 @@ export function PartnerEditor({
               ),
             });
           return (
-            <div className="catalog-grid catalog-grid--form" key={index}>
+            <div className={formGridClass} key={index}>
               <TextInput
                 label={t("editor.contactLabel")}
                 value={contact.label}
@@ -165,7 +167,7 @@ export function PartnerEditor({
               ),
             });
           return (
-            <div className="catalog-grid catalog-grid--form" key={index}>
+            <div className={formGridClass} key={index}>
               <TextInput
                 label={t("editor.contractReference")}
                 value={contract.reference}
@@ -219,8 +221,8 @@ export function PartnerEditor({
         }
       >
         {partner.methods.map((method, index) => (
-          <details className="catalog-disclosure" key={index}>
-            <summary>
+          <details className="border-t border-line py-2" key={index}>
+            <summary className={summaryTriggerClass}>
               {method.code || t("editor.newMethod")} —{" "}
               {t(`category.${method.type}`)}
             </summary>

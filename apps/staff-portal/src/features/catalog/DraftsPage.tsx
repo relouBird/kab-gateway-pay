@@ -5,13 +5,22 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CreateCatalogDraftRequest } from "@kgpay/contracts/transport";
 import { PARTNER_CATALOG_TEMPLATES } from "@kgpay/contracts/transport";
 import { Button, PageTitle } from "@kgpay/ui";
+import { buttonClass, cardClass, fieldClass } from "@kgpay/ui/styles/recipes";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { correlationId } from "../../services/correlationId";
 import {
   hasPartnerPermission,
   partnerService,
 } from "../../services/partnerService";
-import { catalogErrorKey, formatDate } from "./catalogUtils";
+import {
+  catalogErrorKey,
+  formatDate,
+  itemClass,
+  itemMainClass,
+  listClass,
+  pageClass,
+  radioClass,
+} from "./catalogUtils";
 import { EmptyState, QueryBoundary } from "./components/QueryBoundary";
 import { catalogKeys, useDrafts, useVersions } from "./queries";
 
@@ -57,7 +66,7 @@ export function DraftsPage() {
   }
 
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle title={t("drafts.title")} subtitle={t("drafts.subtitle")} />
       {error ? (
         <ErrorNotice message={t(error.key)} reference={error.ref} />
@@ -65,7 +74,7 @@ export function DraftsPage() {
 
       {canManage ? (
         <form
-          className="card catalog-create"
+          className={`${cardClass} forced-colors:border-[CanvasText] grid gap-4`}
           onSubmit={(event) => {
             event.preventDefault();
             submit();
@@ -73,7 +82,7 @@ export function DraftsPage() {
         >
           <fieldset>
             <legend>{t("drafts.createTitle")}</legend>
-            <label className="catalog-radio">
+            <label className={radioClass}>
               <input
                 type="radio"
                 name="source"
@@ -82,7 +91,7 @@ export function DraftsPage() {
               />
               <span>{t("drafts.sourceEmpty")}</span>
             </label>
-            <label className="catalog-radio">
+            <label className={radioClass}>
               <input
                 type="radio"
                 name="source"
@@ -93,13 +102,16 @@ export function DraftsPage() {
               <span>{t("drafts.sourceCopy")}</span>
             </label>
             {source === "copy" ? (
-              <div className="field">
-                <label className="field__label" htmlFor="draft-source-version">
+              <div className={fieldClass.root}>
+                <label
+                  className={fieldClass.label}
+                  htmlFor="draft-source-version"
+                >
                   {t("drafts.sourceVersion")}
                 </label>
                 <select
                   id="draft-source-version"
-                  className="field__input"
+                  className={fieldClass.input}
                   value={
                     sourceVersion || String(published[0]?.catalogVersion ?? "")
                   }
@@ -115,10 +127,10 @@ export function DraftsPage() {
                     </option>
                   ))}
                 </select>
-                <p className="field__hint">{t("drafts.copyHint")}</p>
+                <p className={fieldClass.hint}>{t("drafts.copyHint")}</p>
               </div>
             ) : null}
-            <label className="catalog-radio">
+            <label className={radioClass}>
               <input
                 type="radio"
                 name="source"
@@ -138,10 +150,10 @@ export function DraftsPage() {
         {drafts.data && drafts.data.length === 0 ? (
           <EmptyState message={t("drafts.empty")} />
         ) : (
-          <ul className="catalog-list">
+          <ul className={listClass}>
             {drafts.data?.map((draft) => (
-              <li className="catalog-item" key={draft.id}>
-                <div className="catalog-item__main">
+              <li className={itemClass} key={draft.id}>
+                <div className={itemMainClass}>
                   <strong>
                     {draft.sourceVersion !== null
                       ? t("drafts.fromVersion", {
@@ -157,7 +169,7 @@ export function DraftsPage() {
                   </span>
                 </div>
                 <Link
-                  className="btn btn--secondary"
+                  className={buttonClass("secondary")}
                   to={`/catalog/partners/drafts/${draft.id}`}
                 >
                   {t("drafts.open")}

@@ -1,6 +1,12 @@
 import { Fragment, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+const groupClass =
+  "grid w-[min(100%,360px)] items-center gap-2 [--otp-separator-width:12px] max-[360px]:[--otp-separator-width:8px]";
+
+const cellClass =
+  "box-border block w-full min-w-0 min-h-14 rounded-md border-[1.5px] border-input-line bg-page p-0 text-center font-mono text-2xl leading-none font-medium text-fg caret-focus transition-[border-color,box-shadow,background-color] duration-fast ease-kg forced-colors:border-[CanvasText] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 data-[filled]:border-kg-green-900 data-[filled]:bg-surface dark:data-[filled]:border-kg-sand-yellow aria-invalid:border-error-text! max-[360px]:min-h-[52px] max-[360px]:text-xl";
+
 interface OtpInputProps {
   id: string;
   label: string;
@@ -62,12 +68,12 @@ export function OtpInput({
   }
 
   return (
-    <div className={`otp-field${error ? " otp-field--invalid" : ""}`}>
-      <span className="otp-field__label" id={`${id}-label`}>
+    <div className="flex w-full flex-col items-center gap-2">
+      <span className="font-semibold" id={`${id}-label`}>
         {label}
       </span>
       <div
-        className="otp-input"
+        className={groupClass}
         role="group"
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy || undefined}
@@ -83,14 +89,17 @@ export function OtpInput({
         {digits.map((digit, index) => (
           <Fragment key={index}>
             {length % 2 === 0 && index === length / 2 ? (
-              <span className="otp-input__separator" aria-hidden="true" />
+              <span
+                className="block h-0.5 w-2 justify-self-center rounded-sm bg-line-strong"
+                aria-hidden="true"
+              />
             ) : null}
             <input
               ref={(element) => {
                 refs.current[index] = element;
               }}
               id={index === 0 ? id : `${id}-${index}`}
-              className="otp-input__cell"
+              className={cellClass}
               data-filled={digit ? "" : undefined}
               value={digit}
               disabled={disabled}
@@ -141,12 +150,16 @@ export function OtpInput({
         ))}
       </div>
       {hint ? (
-        <p id={hintId} className="otp-field__hint">
+        <p id={hintId} className="text-sm text-fg-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="otp-field__error" role="alert">
+        <p
+          id={errorId}
+          className="text-sm font-medium text-error-text"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}

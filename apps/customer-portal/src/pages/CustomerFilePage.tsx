@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ClipboardCheck, FolderOpen, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import {
@@ -9,6 +10,15 @@ import {
 import { Button, ConfirmationDialog } from "@kgpay/ui";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileCalloutClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileLinkClass =
+  "inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-fg no-underline transition-[background-color,border-color] duration-fast ease-kg hover:border-line-strong hover:bg-hover";
+
+const customerFileSubheadingClass = "mb-2 text-[17px] font-medium";
 
 export function CustomerFilePage() {
   const { t, i18n } = useTranslation();
@@ -41,13 +51,24 @@ export function CustomerFilePage() {
   }
 
   return (
-    <div className="customer-file__body">
-      <section className="customer-file__panel">
-        <h2>{t("file.overviewTitle")}</h2>
-        <p>{t("file.overviewDescription")}</p>
+    <div className="grid gap-4">
+      <section className={`${customerFilePanelClass} flex flex-col gap-4`}>
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-lg leading-snug font-medium">
+            {t("file.overviewTitle")}
+          </h2>
+          <p className="text-sm text-fg-muted">
+            {t("file.overviewDescription")}
+          </p>
+        </div>
         {file.missingItems.length ? (
-          <div className="customer-file__missing" role="status">
-            <h3>{t("file.missingTitle")}</h3>
+          <div
+            className={`${customerFileCalloutClass} [&_li]:my-2`}
+            role="status"
+          >
+            <h3 className={customerFileSubheadingClass}>
+              {t("file.missingTitle")}
+            </h3>
             <ul>
               {file.missingItems.map((item) => (
                 <li key={item}>
@@ -63,8 +84,10 @@ export function CustomerFilePage() {
           </div>
         ) : null}
         {file.status === "REJETE" ? (
-          <section className="customer-file__reason">
-            <h3>{t("file.rejectionTitle")}</h3>
+          <section className={customerFileCalloutClass}>
+            <h3 className={customerFileSubheadingClass}>
+              {t("file.rejectionTitle")}
+            </h3>
             <p>
               {labelFor(
                 catalog.rejectionReasons.find(
@@ -87,14 +110,23 @@ export function CustomerFilePage() {
           </section>
         ) : null}
         {file.status === "SUSPENDU" || file.status === "CLOTURE" ? (
-          <p className="customer-file__readonly">
+          <p className={customerFileCalloutClass}>
             {t(`file.readOnly.${file.status}`)}
           </p>
         ) : null}
-        <div className="customer-file__links">
-          <Link to="/file/profile">{t("file.editProfile")}</Link>
-          <Link to="/file/documents">{t("file.manageDocuments")}</Link>
-          <Link to="/file/review">{t("file.history")}</Link>
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <Link className={customerFileLinkClass} to="/file/profile">
+            <User aria-hidden="true" className="size-4" />
+            {t("file.editProfile")}
+          </Link>
+          <Link className={customerFileLinkClass} to="/file/documents">
+            <FolderOpen aria-hidden="true" className="size-4" />
+            {t("file.manageDocuments")}
+          </Link>
+          <Link className={customerFileLinkClass} to="/file/review">
+            <ClipboardCheck aria-hidden="true" className="size-4" />
+            {t("file.history")}
+          </Link>
         </div>
         <CustomerFileTimeline
           language={i18n.language}

@@ -14,7 +14,15 @@ import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { correlationId } from "../../services/correlationId";
 import { getCurrentStaffIdentityId } from "../../services/customerService";
 import { partnerService } from "../../services/partnerService";
-import { catalogErrorKey, formatDate } from "./catalogUtils";
+import {
+  catalogErrorKey,
+  formatDate,
+  factsClass,
+  itemMainClass,
+  listClass,
+  pageClass,
+  summaryTriggerClass,
+} from "./catalogUtils";
 import { EmptyState, QueryBoundary } from "./components/QueryBoundary";
 import { catalogKeys, usePublicationRequests } from "./queries";
 import { useStepUp } from "./useStepUp";
@@ -52,7 +60,7 @@ export function ApprovalsPage() {
   }
 
   return (
-    <section className="page catalog-page">
+    <section className={pageClass}>
       <PageTitle
         title={t("approvals.title")}
         subtitle={t("approvals.subtitle")}
@@ -65,16 +73,16 @@ export function ApprovalsPage() {
         {requests.data && requests.data.length === 0 ? (
           <EmptyState message={t("approvals.empty")} />
         ) : (
-          <ul className="catalog-list">
+          <ul className={listClass}>
             {requests.data?.map((request) => {
               const own = me !== null && request.requestedBy === me;
               const notes = Object.entries(request.qualificationAttestation);
               return (
                 <li
-                  className="catalog-item catalog-item--block"
+                  className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-line bg-surface p-4"
                   key={request.id}
                 >
-                  <div className="catalog-item__main">
+                  <div className={itemMainClass}>
                     <strong>
                       {t("approvals.revision", { revision: request.revision })}
                     </strong>
@@ -88,16 +96,18 @@ export function ApprovalsPage() {
                       })}
                     </span>
                     <details>
-                      <summary>
+                      <summary className={summaryTriggerClass}>
                         {t("approvals.attestation", { count: notes.length })}
                       </summary>
-                      <dl className="catalog-facts">
+                      <dl className={factsClass}>
                         {notes.map(([code, note]) => (
                           <div key={code}>
-                            <dt>
+                            <dt className="text-sm text-fg-muted">
                               <code>{code}</code>
                             </dt>
-                            <dd>{note}</dd>
+                            <dd className="m-0 [overflow-wrap:anywhere]">
+                              {note}
+                            </dd>
                           </div>
                         ))}
                       </dl>

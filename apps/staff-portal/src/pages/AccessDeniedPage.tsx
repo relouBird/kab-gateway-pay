@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { signOut } from "../services/sessionManager";
 import { useSessionStore } from "../stores/sessionStore";
 import { Button, PageTitle } from "@kgpay/ui";
+import { stackClass } from "@kgpay/ui/styles/recipes";
 
 export function AccessDeniedPage() {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export function AccessDeniedPage() {
   }
 
   return (
-    <section className="stack">
+    <section className={stackClass.md}>
       <PageTitle title={t("forbidden")} />
       <Button variant="primary" onClick={() => void handleSignOut()}>
         {t("logout")}
