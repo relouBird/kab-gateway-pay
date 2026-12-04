@@ -83,7 +83,7 @@ export function ChangePasswordCard() {
         <div className={actionsClass}>
           <Button
             type="submit"
-            variant="secondary"
+            variant="primary"
             className={compactButtonClass}
             loading={pending}
             loadingLabel={t("common.sending")}

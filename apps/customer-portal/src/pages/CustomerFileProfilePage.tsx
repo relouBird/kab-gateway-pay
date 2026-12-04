@@ -59,7 +59,8 @@ export function CustomerFileProfilePage() {
               field={field}
               language={i18n.language}
               onChange={(value) => setProfileValue(field.code, value)}
-              required={t("file.required")}
+              required={"*"}
+              // required={t("file.required")}
               selectOption={t("file.selectOption")}
               value={profile[field.code]}
             />

@@ -87,10 +87,7 @@ export function MfaPage() {
         return;
       }
       setSession(tokens);
-      void navigate(
-        tokens.roles.includes("GLOBAL_SUPER_ADMIN") ? "/admin" : "/my-sessions",
-        { replace: true },
-      );
+      void navigate("/", { replace: true });
     } catch (caught) {
       setError(t("genericError"));
       setReference(correlationId(caught));

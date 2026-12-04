@@ -13,6 +13,9 @@ import {
   secondaryButtonClass,
 } from "./adminClasses";
 
+// ICONS
+import { XIcon } from "lucide-react";
+
 export function StepUpDialog({
   pending,
   error,
@@ -44,7 +47,7 @@ export function StepUpDialog({
             onClick={onCancel}
             type="button"
           >
-            Ã—
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
         <p>{t("stepUpDescription")}</p>

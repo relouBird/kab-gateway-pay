@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   createStaffInvitationSchema,
@@ -70,7 +71,7 @@ export function InviteDialog({
             onClick={onClose}
             type="button"
           >
-            Ã—
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
         {error ? <ErrorNotice message={error} /> : null}

@@ -14,6 +14,9 @@ import {
   secondaryButtonClass,
 } from "./adminClasses";
 
+// Icon...
+import { XIcon } from "lucide-react";
+
 export function RecoveryDialog({
   challengeId,
   email,
@@ -46,7 +49,7 @@ export function RecoveryDialog({
             onClick={onClose}
             type="button"
           >
-            Ã—
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
         {!challengeId ? (

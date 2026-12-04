@@ -228,7 +228,7 @@ export function SessionsPage() {
                     <div className={sessionFooterClass}>
                       <Button
                         className={compactButtonClass}
-                        variant="secondary"
+                        variant="primary"
                         onClick={() => setConfirming(session.id)}
                       >
                         {isCurrent
@@ -277,7 +277,7 @@ export function SessionsPage() {
               <div className={actionsClass}>
                 <Button
                   className={compactButtonClass}
-                  variant="secondary"
+                  variant="primary"
                   onClick={() => setConfirming("all")}
                 >
                   {t("sessions.logoutAll.submit")}

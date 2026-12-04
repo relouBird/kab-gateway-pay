@@ -24,6 +24,7 @@ import {
   tdClass,
   thClass,
 } from "./adminClasses";
+import { XIcon } from "lucide-react";
 
 const dangerSmallButtonClass = `${buttonBaseClass} min-h-12 rounded-md bg-transparent px-2.5 py-1.5 text-sm text-status-failed-fg border-status-failed-fg hover:bg-line`;
 
@@ -164,7 +165,7 @@ export function IdentityPanel(props: {
                             }
                             type="button"
                           >
-                            Ã—
+                            <XIcon className="h-5 w-5" />
                           </button>
                         </span>
                       ))}

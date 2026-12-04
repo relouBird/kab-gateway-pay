@@ -21,18 +21,12 @@ function SessionSplash() {
 export function PublicOnly() {
   const status = useSessionStore((state) => state.status);
   const subjectType = useSessionStore((state) => state.subjectType);
-  const roles = useSessionStore((state) => state.roles);
   if (status === "unknown") return <SessionSplash />;
   if (status === "authenticated") {
     if (subjectType !== "STAFF") {
       return <Navigate to="/access-denied" replace />;
     }
-    return (
-      <Navigate
-        to={roles.includes("GLOBAL_SUPER_ADMIN") ? "/admin" : "/my-sessions"}
-        replace
-      />
-    );
+    return <Navigate to="/" replace />;
   }
   return <Outlet />;
 }

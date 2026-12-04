@@ -216,7 +216,7 @@ export const heroClass = {
 export const featureTileClass = {
   root: "group flex flex-col gap-3 rounded-lg border border-line bg-surface p-6 text-fg no-underline shadow-card transition-[border-color,transform] duration-fast ease-kg hover:-translate-y-0.5 hover:border-line-strong motion-reduce:transition-[border-color] motion-reduce:hover:translate-y-0",
   head: "flex items-center justify-between",
-  icon: "grid size-12 place-items-center rounded-xl border border-sidebar/50 bg-selected text-sidebar",
+  icon: "grid size-12 place-items-center rounded-xl border border-line bg-accent text-sidebar",
   arrow:
     "size-5 text-fg-muted transition-transform duration-fast ease-kg group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0",
   title: "font-display text-lg font-medium",

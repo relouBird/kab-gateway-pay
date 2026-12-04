@@ -119,7 +119,7 @@ export function ChangeEmailCard() {
           <div className={actionsClass}>
             <Button
               type="submit"
-              variant="secondary"
+              variant="primary"
               className={compactButtonClass}
             >
               {t("account.email.submit")}

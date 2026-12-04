@@ -26,6 +26,7 @@ export function StaffLayout() {
 
   const links: { to: string; label: string; icon: IconName }[] = [];
   if (isGlobalAdmin) {
+    links.push({ to: "/", label: t("staffHome.nav"), icon: "home" });
     links.push({ to: "/admin", label: t("admin"), icon: "shield" });
   }
   if (hasCustomerPermission("customer.file.read")) {
@@ -127,7 +128,6 @@ export function StaffLayout() {
       header={
         <PageShellHeader
           locale={i18n.language}
-          greeting={t("connected.greeting")}
           logoutLabel={t("logout")}
           onSignOut={() => void handleSignOut()}
         />

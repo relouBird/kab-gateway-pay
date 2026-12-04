@@ -26,6 +26,7 @@ import { InvitationPage } from "../pages/auth/InvitationPage";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { MfaPage } from "../pages/auth/MfaPage";
 import { ErrorPage, NotFoundPage } from "@kgpay/ui";
+import { StaffHomePage } from "../pages/StaffHomePage";
 import { StaffSessionsPage } from "../pages/StaffSessionsPage";
 
 export const appRoutes = createBrowserRouter([
@@ -53,6 +54,7 @@ export const appRoutes = createBrowserRouter([
           {
             element: <StaffLayout />,
             children: [
+              { path: "/", element: <StaffHomePage /> },
               { path: "/my-sessions", element: <StaffSessionsPage /> },
               { path: "/customers/files", element: <CustomerFilesPage /> },
               {

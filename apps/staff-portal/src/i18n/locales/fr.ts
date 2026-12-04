@@ -147,6 +147,41 @@ export const fr = {
     staffLabel: "Espace du personnel",
     accountDescription: "Accès sécurisé",
   },
+  staffHome: {
+    nav: "Accueil",
+    title: "Bienvenue",
+    subtitle: "Votre espace de travail KG Pay.",
+    identity: {
+      title: "Votre espace du personnel",
+      active: "Session active",
+      description:
+        "Vous êtes connecté avec un accès du personnel vérifié par mot de passe et par un code à chaque connexion.",
+    },
+    primaryHint:
+      "Accédez rapidement aux dossiers, aux catalogues et à la gestion des accès.",
+    tiles: {
+      admin: {
+        title: "Administration",
+        description: "Identités, rôles et journal des accès.",
+      },
+      customerFiles: {
+        title: "Dossiers clients",
+        description: "Examen, décisions et cycle de vie.",
+      },
+      customerCatalogs: {
+        title: "Catalogues clients",
+        description: "Formulaires, pièces et motifs de rejet.",
+      },
+      partnerCatalog: {
+        title: "Catalogue partenaires",
+        description: "Partenaires, méthodes et médias.",
+      },
+      sessions: {
+        title: "Mes sessions",
+        description: "Appareils connectés à votre compte.",
+      },
+    },
+  },
   connection: {
     "not-found": {
       eyebrow: "Erreur 404",

@@ -147,6 +147,40 @@ export const en = {
     staffLabel: "Staff space",
     accountDescription: "Secure access",
   },
+  staffHome: {
+    nav: "Welcome",
+    title: "Welcome",
+    subtitle: "Your KG Pay workspace.",
+    identity: {
+      title: "Your staff space",
+      active: "Active session",
+      description:
+        "You are signed in with a staff access verified by password and by a code at each sign-in.",
+    },
+    primaryHint: "Quickly reach files, catalogues and access administration.",
+    tiles: {
+      admin: {
+        title: "Administration",
+        description: "Identities, roles and access log.",
+      },
+      customerFiles: {
+        title: "Customer files",
+        description: "Review, decisions and lifecycle.",
+      },
+      customerCatalogs: {
+        title: "Customer catalogues",
+        description: "Forms, documents and rejection reasons.",
+      },
+      partnerCatalog: {
+        title: "Partner catalogue",
+        description: "Partners, methods and media.",
+      },
+      sessions: {
+        title: "My sessions",
+        description: "Devices connected to your account.",
+      },
+    },
+  },
   connection: {
     "not-found": {
       eyebrow: "Error 404",

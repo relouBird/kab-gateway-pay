@@ -14,6 +14,9 @@ import {
   secondaryButtonClass,
 } from "./adminClasses";
 
+// ICON
+import { XIcon } from "lucide-react";
+
 export function RoleDialog({
   onClose,
   onSubmit,
@@ -58,7 +61,7 @@ export function RoleDialog({
             onClick={onClose}
             type="button"
           >
-            Ã—
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
         {error ? <ErrorNotice message={error} /> : null}
