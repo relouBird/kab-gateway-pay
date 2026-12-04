@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+﻿import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { buttonClass } from "../styles/recipes";
 
@@ -10,7 +10,7 @@ const dialogClass =
 
 const dialogAccentClass = "[--dialog-accent:var(--primary)]";
 
-const dialogDangerAccentClass = "[--dialog-accent:var(--error-text)]";
+const dialogDangerAccentClass = "[--dialog-accent:var(--danger)]";
 
 const iconBoxClass =
   "grid size-[52px] place-items-center mb-[18px] rounded-2xl [background-color:var(--dialog-accent-bg)] [color:var(--dialog-accent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--dialog-accent)_18%,transparent)] forced-colors:border forced-colors:border-[CanvasText]";

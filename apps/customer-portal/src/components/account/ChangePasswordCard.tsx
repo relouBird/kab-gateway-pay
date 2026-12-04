@@ -1,4 +1,4 @@
-import { useMemo, type FormEvent } from "react";
+﻿import { useMemo, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createChangePasswordSchema } from "@kgpay/contracts/transport";
 import { env } from "../../config/env";
@@ -8,12 +8,13 @@ import { authService } from "../../services/authService";
 import { useFlashStore } from "../../stores/flashStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { Button, Notice, TextField } from "@kgpay/ui";
+import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
 import {
-  actionsClass,
-  cardClass,
-  cardSectionClass,
-  stackClass,
-} from "@kgpay/ui/styles/recipes";
+  accountCardClass,
+  accountCardTextClass,
+  accountCardTitleClass,
+  compactButtonClass,
+} from "./accountClasses";
 
 const initialValues = { currentPassword: "", newPassword: "" };
 
@@ -44,11 +45,15 @@ export function ChangePasswordCard() {
 
   return (
     <section
-      className={`${cardClass} ${cardSectionClass}`}
+      className={accountCardClass}
       aria-labelledby="change-password-title"
     >
-      <h2 id="change-password-title">{t("account.password.title")}</h2>
-      <p className="text-fg-muted">{t("account.password.description")}</p>
+      <h2 id="change-password-title" className={accountCardTitleClass}>
+        {t("account.password.title")}
+      </h2>
+      <p className={accountCardTextClass}>
+        {t("account.password.description")}
+      </p>
       <form
         className={stackClass.md}
         onSubmit={(event) => void handleSubmit(event)}
@@ -79,6 +84,7 @@ export function ChangePasswordCard() {
           <Button
             type="submit"
             variant="secondary"
+            className={compactButtonClass}
             loading={pending}
             loadingLabel={t("common.sending")}
           >

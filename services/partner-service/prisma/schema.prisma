@@ -272,3 +272,18 @@ model DomainOutboxEvent {
   @@unique([aggregateId, sequence])
   @@index([publishedAt, deadAt, nextAttemptAt])
 }
+
+// Webhook-related models and events
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  source    String? // projet émetteur (header ou query)
+  eventType String?  @map("event_type")
+  data      Json
+  headers   Json?
+  status    String   @default("received") // received | processed | failed
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([source, createdAt])
+  @@map("webhook_events")
+}

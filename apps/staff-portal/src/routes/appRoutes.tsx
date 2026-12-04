@@ -25,68 +25,82 @@ import { ForgotPasswordPage } from "../pages/auth/ForgotPasswordPage";
 import { InvitationPage } from "../pages/auth/InvitationPage";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { MfaPage } from "../pages/auth/MfaPage";
-import { NotFoundPage } from "@kgpay/ui";
+import { ErrorPage, NotFoundPage } from "@kgpay/ui";
 import { StaffSessionsPage } from "../pages/StaffSessionsPage";
 
 export const appRoutes = createBrowserRouter([
   {
-    element: <AuthLayout />,
+    errorElement: <ErrorPage />,
     children: [
       {
-        element: <PublicOnly />,
+        element: <AuthLayout />,
         children: [
-          { path: "/login", element: <LoginPage /> },
-          { path: "/mfa", element: <MfaPage /> },
-          { path: "/accept-invitation", element: <InvitationPage /> },
-          { path: "/forgot-password", element: <ForgotPasswordPage /> },
+          {
+            element: <PublicOnly />,
+            children: [
+              { path: "/login", element: <LoginPage /> },
+              { path: "/mfa", element: <MfaPage /> },
+              { path: "/accept-invitation", element: <InvitationPage /> },
+              { path: "/forgot-password", element: <ForgotPasswordPage /> },
+            ],
+          },
+          { path: "/access-denied", element: <AccessDeniedPage /> },
         ],
       },
-      { path: "/access-denied", element: <AccessDeniedPage /> },
-    ],
-  },
-  {
-    element: <RequireStaff />,
-    children: [
       {
-        element: <StaffLayout />,
+        element: <RequireStaff />,
         children: [
-          { path: "/my-sessions", element: <StaffSessionsPage /> },
-          { path: "/customers/files", element: <CustomerFilesPage /> },
           {
-            path: "/customers/files/:fileId",
-            element: <CustomerFileReviewPage />,
+            element: <StaffLayout />,
+            children: [
+              { path: "/my-sessions", element: <StaffSessionsPage /> },
+              { path: "/customers/files", element: <CustomerFilesPage /> },
+              {
+                path: "/customers/files/:fileId",
+                element: <CustomerFileReviewPage />,
+              },
+              { path: "/customers/catalogs", element: <CustomerCatalogPage /> },
+              {
+                path: "/catalog/partners",
+                element: <Navigate to="/catalog/partners/active" replace />,
+              },
+              {
+                path: "/catalog/partners/active",
+                element: <ActiveCatalogPage />,
+              },
+              {
+                path: "/catalog/partners/versions",
+                element: <VersionsPage />,
+              },
+              {
+                path: "/catalog/partners/versions/:version",
+                element: <VersionDetailPage />,
+              },
+              { path: "/catalog/partners/drafts", element: <DraftsPage /> },
+              {
+                path: "/catalog/partners/drafts/:id",
+                element: <DraftEditorPage />,
+              },
+              {
+                path: "/catalog/partners/approvals",
+                element: <ApprovalsPage />,
+              },
+              { path: "/catalog/partners/history", element: <HistoryPage /> },
+              { path: "/catalog/partners/media", element: <MediaPage /> },
+            ],
           },
-          { path: "/customers/catalogs", element: <CustomerCatalogPage /> },
-          {
-            path: "/catalog/partners",
-            element: <Navigate to="/catalog/partners/active" replace />,
-          },
-          { path: "/catalog/partners/active", element: <ActiveCatalogPage /> },
-          { path: "/catalog/partners/versions", element: <VersionsPage /> },
-          {
-            path: "/catalog/partners/versions/:version",
-            element: <VersionDetailPage />,
-          },
-          { path: "/catalog/partners/drafts", element: <DraftsPage /> },
-          {
-            path: "/catalog/partners/drafts/:id",
-            element: <DraftEditorPage />,
-          },
-          { path: "/catalog/partners/approvals", element: <ApprovalsPage /> },
-          { path: "/catalog/partners/history", element: <HistoryPage /> },
-          { path: "/catalog/partners/media", element: <MediaPage /> },
         ],
       },
-    ],
-  },
-  {
-    element: <RequireAdmin />,
-    children: [
       {
-        element: <StaffLayout />,
-        children: [{ path: "/admin", element: <AdminPage /> }],
+        element: <RequireAdmin />,
+        children: [
+          {
+            element: <StaffLayout />,
+            children: [{ path: "/admin", element: <AdminPage /> }],
+          },
+        ],
       },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
-  { path: "*", element: <NotFoundPage /> },
 ]);

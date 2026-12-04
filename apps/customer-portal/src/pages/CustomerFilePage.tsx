@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ClipboardCheck, FolderOpen, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import {
@@ -7,15 +8,17 @@ import {
   labelFor,
 } from "../components/customer-file/labels";
 import { Button, ConfirmationDialog } from "@kgpay/ui";
-import {
-  customerFileCalloutClass,
-  customerFileHeadingClass,
-  customerFileLinkClass,
-  customerFilePanelClass,
-  customerFileSubheadingClass,
-} from "../styles/classes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileCalloutClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileLinkClass =
+  "inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-fg no-underline transition-[background-color,border-color] duration-fast ease-kg hover:border-line-strong hover:bg-hover";
+
+const customerFileSubheadingClass = "mb-2 text-[17px] font-medium";
 
 export function CustomerFilePage() {
   const { t, i18n } = useTranslation();
@@ -49,9 +52,15 @@ export function CustomerFilePage() {
 
   return (
     <div className="grid gap-4">
-      <section className={customerFilePanelClass}>
-        <h2 className={customerFileHeadingClass}>{t("file.overviewTitle")}</h2>
-        <p>{t("file.overviewDescription")}</p>
+      <section className={`${customerFilePanelClass} flex flex-col gap-4`}>
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-lg leading-snug font-medium">
+            {t("file.overviewTitle")}
+          </h2>
+          <p className="text-sm text-fg-muted">
+            {t("file.overviewDescription")}
+          </p>
+        </div>
         {file.missingItems.length ? (
           <div
             className={`${customerFileCalloutClass} [&_li]:my-2`}
@@ -105,14 +114,17 @@ export function CustomerFilePage() {
             {t(`file.readOnly.${file.status}`)}
           </p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
           <Link className={customerFileLinkClass} to="/file/profile">
+            <User aria-hidden="true" className="size-4" />
             {t("file.editProfile")}
           </Link>
           <Link className={customerFileLinkClass} to="/file/documents">
+            <FolderOpen aria-hidden="true" className="size-4" />
             {t("file.manageDocuments")}
           </Link>
           <Link className={customerFileLinkClass} to="/file/review">
+            <ClipboardCheck aria-hidden="true" className="size-4" />
             {t("file.history")}
           </Link>
         </div>

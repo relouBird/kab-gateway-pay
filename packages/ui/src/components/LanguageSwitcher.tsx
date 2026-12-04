@@ -21,7 +21,7 @@ export function LanguageSwitcher() {
         <button
           key={language}
           type="button"
-          className="min-h-12 min-w-12 cursor-pointer border-0 bg-transparent font-semibold text-fg [font-family:inherit] aria-pressed:bg-fg aria-pressed:text-page"
+          className="min-h-11 min-w-12 cursor-pointer border-0 bg-transparent font-semibold text-fg font-display aria-pressed:bg-fg aria-pressed:text-page"
           lang={language}
           aria-pressed={language === current}
           onClick={() => setLanguage(language)}

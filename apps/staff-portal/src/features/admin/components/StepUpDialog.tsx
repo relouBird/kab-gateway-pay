@@ -3,7 +3,15 @@ import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
 import { OtpInput } from "@kgpay/ui";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { adminClasses } from "../adminClasses";
+import {
+  actionsClass,
+  iconButtonClass,
+  modalBackdropClass,
+  modalClass,
+  modalHeadingClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./adminClasses";
 
 export function StepUpDialog({
   pending,
@@ -21,22 +29,22 @@ export function StepUpDialog({
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   return (
-    <div className={adminClasses.modalBackdrop}>
+    <div className={modalBackdropClass}>
       <section
         aria-labelledby="stepup-title"
         aria-modal="true"
-        className={adminClasses.modal}
+        className={modalClass}
         role="dialog"
       >
-        <div className={adminClasses.modalHeading}>
+        <div className={modalHeadingClass}>
           <h2 id="stepup-title">{t("stepUpTitle")}</h2>
           <button
             aria-label={t("close")}
-            className={adminClasses.iconButton}
+            className={iconButtonClass}
             onClick={onCancel}
             type="button"
           >
-            ×
+            Ã—
           </button>
         </div>
         <p>{t("stepUpDescription")}</p>
@@ -57,16 +65,16 @@ export function StepUpDialog({
             hint={t("otpHint")}
             disabled={pending}
           />
-          <div className={adminClasses.actions}>
+          <div className={actionsClass}>
             <button
-              className={adminClasses.primaryButton}
+              className={primaryButtonClass}
               disabled={pending || code.length !== 6}
               type="submit"
             >
               {pending ? t("loading") : t("confirm")}
             </button>
             <button
-              className={adminClasses.secondaryButton}
+              className={secondaryButtonClass}
               onClick={onCancel}
               type="button"
             >

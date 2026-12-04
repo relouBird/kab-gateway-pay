@@ -4,13 +4,14 @@ import { Link, useNavigate } from "react-router";
 import { createRegisterSchema } from "@kgpay/contracts/transport";
 import { Button, Notice, PageTitle, TextField } from "@kgpay/ui";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { formFooterClass } from "../styles/classes";
 import { env } from "../config/env";
 import { useSubmit } from "../composables/useSubmit";
 import { useYupForm } from "../composables/useYupForm";
 import { currentLanguage } from "@kgpay/common";
 import { authService } from "../services/authService";
 import { useOtpFlowStore } from "../stores/otpFlowStore";
+
+const formFooterClass = "text-center text-fg-muted";
 
 const initialValues = { email: "", phone: "", password: "" };
 

@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/inter-tight";
 import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./i18n";
 import "@kgpay/ui/styles/tokens.css";
 import "@kgpay/ui/styles/components.css";

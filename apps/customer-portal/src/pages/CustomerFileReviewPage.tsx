@@ -2,14 +2,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerFileTimeline } from "../components/customer-file/CustomerFileTimeline";
 import { Button, ConfirmationDialog } from "@kgpay/ui";
-import {
-  customerFileCalloutClass,
-  customerFileHeadingClass,
-  customerFilePanelClass,
-  customerFileSubmitClass,
-} from "../styles/classes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
+import {
+  customerFileCalloutClass,
+  customerFilePanelClass,
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileHeadingClass =
+  "mb-3 font-display text-lg leading-[1.35] font-medium";
+
+const customerFileSubmitClass =
+  "flex flex-wrap items-center justify-between gap-x-5 gap-y-3 [&>p]:m-0 [&>p]:text-fg-muted";
 
 export function CustomerFileReviewPage() {
   const { t, i18n } = useTranslation();
@@ -46,8 +50,12 @@ export function CustomerFileReviewPage() {
 
   return (
     <section className={customerFilePanelClass}>
-      <h2 className={customerFileHeadingClass}>{t("file.reviewTitle")}</h2>
-      <p>{t("file.reviewDescription")}</p>
+      <div className="flex flex-col gap-1 pb-4">
+        <h2 className="font-display text-lg leading-snug font-medium">
+          {t("file.reviewTitle")}
+        </h2>
+        <p className="text-sm text-fg-muted">{t("file.reviewDescription")}</p>
+      </div>
       {canSubmit ? (
         <div
           className={`${customerFileCalloutClass} ${customerFileSubmitClass}`}
@@ -64,6 +72,9 @@ export function CustomerFileReviewPage() {
           </Button>
         </div>
       ) : null}
+
+      <div className={`border-t border-line pt-0`}></div>
+
       <CustomerFileTimeline
         language={i18n.language}
         t={t}

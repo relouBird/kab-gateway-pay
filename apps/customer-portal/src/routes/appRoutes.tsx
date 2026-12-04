@@ -12,7 +12,7 @@ import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
 import { MfaPage } from "../pages/MfaPage";
-import { NotFoundPage } from "@kgpay/ui";
+import { ErrorPage, NotFoundPage } from "@kgpay/ui";
 import { RegisterPage } from "../pages/RegisterPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { SessionsPage } from "../pages/SessionsPage";
@@ -20,43 +20,48 @@ import { VerifyContactPage } from "../pages/VerifyContactPage";
 
 export const appRoutes: RouteObject[] = [
   {
-    element: <PublicOnly />,
+    errorElement: <ErrorPage />,
     children: [
       {
-        element: <AuthLayout />,
+        element: <PublicOnly />,
         children: [
-          { path: "/login", element: <LoginPage /> },
-          { path: "/mfa", element: <MfaPage /> },
-          { path: "/register", element: <RegisterPage /> },
-          { path: "/verify-contact", element: <VerifyContactPage /> },
-          { path: "/forgot-password", element: <ForgotPasswordPage /> },
-          { path: "/reset-password", element: <ResetPasswordPage /> },
-        ],
-      },
-    ],
-  },
-  {
-    element: <RequireAuth />,
-    children: [
-      {
-        element: <AppLayout />,
-        children: [
-          { path: "/", element: <HomePage /> },
           {
-            path: "/file",
-            element: <CustomerFileLayout />,
+            element: <AuthLayout />,
             children: [
-              { index: true, element: <CustomerFilePage /> },
-              { path: "profile", element: <CustomerFileProfilePage /> },
-              { path: "documents", element: <CustomerFileDocumentsPage /> },
-              { path: "review", element: <CustomerFileReviewPage /> },
+              { path: "/login", element: <LoginPage /> },
+              { path: "/mfa", element: <MfaPage /> },
+              { path: "/register", element: <RegisterPage /> },
+              { path: "/verify-contact", element: <VerifyContactPage /> },
+              { path: "/forgot-password", element: <ForgotPasswordPage /> },
+              { path: "/reset-password", element: <ResetPasswordPage /> },
             ],
           },
-          { path: "/account", element: <AccountPage /> },
-          { path: "/sessions", element: <SessionsPage /> },
         ],
       },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <AppLayout />,
+            children: [
+              { path: "/", element: <HomePage /> },
+              {
+                path: "/file",
+                element: <CustomerFileLayout />,
+                children: [
+                  { index: true, element: <CustomerFilePage /> },
+                  { path: "profile", element: <CustomerFileProfilePage /> },
+                  { path: "documents", element: <CustomerFileDocumentsPage /> },
+                  { path: "review", element: <CustomerFileReviewPage /> },
+                ],
+              },
+              { path: "/account", element: <AccountPage /> },
+              { path: "/sessions", element: <SessionsPage /> },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
-  { path: "*", element: <NotFoundPage /> },
 ];

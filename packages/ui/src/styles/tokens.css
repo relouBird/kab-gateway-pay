@@ -1,94 +1,211 @@
-/* Tokens KG Pay « Convergence Silencieuse » — voir le skill kgpay-frontend-design. */
+/* tokens.css — SOURCE UNIQUE des valeurs KG Pay « Convergence Silencieuse ».
+ *
+ * Règle d'or : aucune valeur brute en dehors de ce fichier.
+ *
+ *  Couche 1 · Primitives   --kg-*          palette + constantes. Jamais utilisées dans un composant.
+ *  Couche 2 · Rôles        --page, --fg…   sémantiques, changent avec data-theme. Seule couche exposée à Tailwind.
+ *
+ * Les rôles n'ont PAS de préfixe « kg » ; les primitives en ont toujours un.
+ * Conséquence : si tu vois un --kg-* dans un composant, c'est une erreur.
+ */
+
 :root {
+  /* ───────── Couche 1 · Primitives ───────── */
+
+  /* Vert */
+  --kg-green-950: #082e23;
   --kg-green-900: #0b3d2e;
+  --kg-green-800: #0f4636;
+  --kg-green-700: #14573f;
+
+  /* Encre */
   --kg-ink: #141a17;
+  --kg-ink-600: #4b544f;
+  --kg-ink-500: #66706a;
+
+  /* Sable */
+  --kg-sand-0: #fffdf8;
+  --kg-sand-25: #fbf8f1;
   --kg-sand-50: #f6f1e7;
-  --kg-sand-card: #fbf8f1;
+  --kg-sand-100: #efe8d8;
+
+  /* Accents */
   --kg-ochre: #c77e2c;
-  --kg-sand-yellow: #e8b84b;
+  --kg-yellow: #e8b84b;
+
+  /* Signaux */
   --kg-success: #1f8a5b;
   --kg-error: #b4472e;
   --kg-info: #2f5d7c;
 
-  --kg-text-muted: #4b544f;
-  --kg-border: rgba(20, 26, 23, 0.14);
-  --kg-border-strong: rgba(20, 26, 23, 0.35);
-  --kg-input-border: #66706a;
-
-  --kg-status-confirmed-bg: #dcefe4;
-  --kg-status-confirmed-fg: #12513a;
-  --kg-status-pending-bg: #f6e3bc;
-  --kg-status-pending-fg: #6f410c;
-  --kg-status-unknown-bg: #dae5ed;
-  --kg-status-unknown-fg: #1f4560;
-  --kg-status-failed-bg: #f3d8d0;
-  --kg-status-failed-fg: #862c19;
-  --kg-status-action-bg: #141a17;
-  --kg-status-action-fg: #e8b84b;
-
-  /* Rôles sémantiques (thème clair) */
-  --bg: var(--kg-sand-50);
-  --surface: var(--kg-sand-card);
-  --text: var(--kg-ink);
-  --text-muted: var(--kg-text-muted);
-  --primary: var(--kg-green-900);
-  --on-primary: var(--kg-sand-50);
-  --focus: var(--kg-green-900);
-  --error-text: #862c19;
-  --link: #0b3d2e;
-
-  --font-title:
+  /* Constantes (identiques en clair et en sombre) */
+  --kg-font-display:
     "Inter Tight Variable", "Inter Tight", "Inter Variable", system-ui,
     sans-serif;
-  --font-ui:
+  --kg-font-sans:
     "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono:
+  --kg-font-mono:
     "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --space-1: 8px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 32px;
-  --space-5: 40px;
-  --space-6: 48px;
-  --radius-lg: 12px;
-  --radius-md: 8px;
-  --control-height: 52px;
-  --target-min: 48px;
+  --kg-radius-sm: 4px;
+  --kg-radius-md: 8px;
+  --kg-radius-lg: 12px;
+  --kg-radius-xl: 16px;
+  --kg-radius-2xl: 24px;
 
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --t-fast: 160ms;
-  --t-base: 240ms;
-  --t-slow: 480ms;
-}
+  --kg-control-h: 3.25rem; /* 52px — hauteur des champs et boutons */
+  --kg-target-min: 3rem; /* 48px — cible tactile minimale */
 
-html {
+  --kg-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --kg-dur-fast: 160ms;
+  --kg-dur-base: 240ms;
+  --kg-dur-slow: 480ms;
+
+  /* ───────── Couche 2 · Rôles — thème clair ───────── */
+
+  /* Surfaces */
+  --page: var(--kg-sand-50);
+  --surface: var(--kg-sand-25); /* cartes */
+  --surface-raised: var(--kg-sand-0); /* menus, popovers, dialogues */
+  --surface-sunken: var(
+    --kg-sand-100
+  ); /* en-têtes de tableau, zones en retrait */
+  --field: var(--kg-sand-50); /* fond des champs */
+
+  /* Sidebar (identique en structure dans les deux thèmes) */
+  --sidebar: var(--kg-green-900);
+  --sidebar-fg: var(--kg-sand-50);
+  --sidebar-fg-muted: rgb(246 241 231 / 0.78);
+  --sidebar-hover: rgb(246 241 231 / 0.08);
+  --sidebar-active: rgb(246 241 231 / 0.12);
+  --sidebar-line: rgb(246 241 231 / 0.16);
+  --sidebar-indicator: var(--kg-yellow);
+
+  /* Texte */
+  --fg: var(--kg-ink);
+  --fg-muted: var(--kg-ink-600);
+  --link: var(--kg-green-900);
+
+  /* Marque */
+  --primary: var(
+    --kg-green-900
+  ); /* état sélectionné : onglet actif, nav active */
+  --on-primary: var(--kg-sand-50);
+  --accent: var(--kg-yellow); /* CTA — identique dans les deux thèmes */
+  --on-accent: var(--kg-ink);
+  --focus: var(--kg-green-900);
+
+  /* Lignes */
+  --line: rgb(20 26 23 / 0.14);
+  --line-strong: rgb(20 26 23 / 0.35);
+  --line-field: var(--kg-ink-500);
+
+  /* Interactions */
+  --hover: rgb(11 61 46 / 0.06);
+  --selected: rgb(232 184 75 / 0.22);
+  --scrim: rgb(20 26 23 / 0.5);
+
+  /* Danger / signaux */
+  --danger: #862c19; /* texte, bordure, icône */
+  --danger-solid: #862c19; /* fond du bouton destructif */
+  --on-danger-solid: var(--kg-sand-50);
+  --success: var(--kg-success);
+  --info: var(--kg-info);
+
+  /* Statuts de paiement (aussi utilisés par les notices) */
+  --status-confirmed-bg: #dcefe4;
+  --status-confirmed-fg: #12513a;
+  --status-pending-bg: #f6e3bc;
+  --status-pending-fg: #6f410c;
+  --status-unknown-bg: #dae5ed;
+  --status-unknown-fg: #1f4560;
+  --status-failed-bg: #f3d8d0;
+  --status-failed-fg: #862c19;
+  --status-action-bg: #141a17;
+  --status-action-fg: #e8b84b;
+
+  /* Couleurs fixes (identiques dans les deux thèmes) : à utiliser sur les teintes d'avatar */
+  --ink: var(--kg-ink);
+  --sand: var(--kg-sand-50);
+  --tint-yellow: var(--kg-yellow);
+  --tint-ochre: var(--kg-ochre);
+  --tint-sky: #9db7cb;
+  --tint-rose: #e7a58f;
+  --tint-sand: #cfc8b8;
+  --tint-blue: var(--kg-info);
+
+  /* Élévation */
+  --elev-card: 0 1px 2px rgb(20 26 23 / 0.06);
+  --elev-menu:
+    0 12px 32px -8px rgb(20 26 23 / 0.22), 0 2px 6px rgb(20 26 23 / 0.08);
+
   color-scheme: light;
 }
 
+/* ───────── Couche 2 · Rôles — thème sombre ───────── */
 html[data-theme="dark"] {
-  --kg-border: rgba(246, 241, 231, 0.2);
-  --kg-border-strong: rgba(246, 241, 231, 0.45);
-  --kg-input-border: rgba(246, 241, 231, 0.6);
+  --page: var(--kg-green-900);
+  --surface: var(--kg-green-800);
+  --surface-raised: var(--kg-green-700);
+  --surface-sunken: var(--kg-green-950);
+  --field: var(--kg-green-900);
 
-  --bg: #0b3d2e;
-  --surface: #0f4636;
-  --text: #f6f1e7;
-  --text-muted: rgba(246, 241, 231, 0.78);
-  --primary: #e8b84b;
-  --on-primary: #141a17;
-  --focus: #e8b84b;
-  --error-text: #f3b3a2;
-  --link: #f6f1e7;
+  --sidebar: var(--kg-green-950);
 
-  /* Statuts adaptés au fond vert sombre : teinte discrète, texte clair */
-  --kg-status-confirmed-bg: rgba(143, 212, 176, 0.16);
-  --kg-status-confirmed-fg: #a9e0c3;
-  --kg-status-pending-bg: rgba(232, 184, 75, 0.16);
-  --kg-status-pending-fg: #f1d58a;
-  --kg-status-unknown-bg: rgba(160, 200, 228, 0.16);
-  --kg-status-unknown-fg: #bcd7ea;
-  --kg-status-failed-bg: rgba(243, 179, 162, 0.16);
-  --kg-status-failed-fg: #f3b3a2;
+  --fg: var(--kg-sand-50);
+  --fg-muted: rgb(246 241 231 / 0.78);
+  --link: var(--kg-sand-50);
+
+  --primary: var(--kg-sand-50);
+  --on-primary: var(--kg-green-900);
+  --focus: var(--kg-yellow);
+
+  --line: rgb(246 241 231 / 0.2);
+  --line-strong: rgb(246 241 231 / 0.45);
+  --line-field: rgb(246 241 231 / 0.6);
+
+  --hover: rgb(246 241 231 / 0.07);
+  --selected: rgb(232 184 75 / 0.18);
+  --scrim: rgb(0 0 0 / 0.6);
+
+  --danger: #f3b3a2;
+  --danger-solid: #f3b3a2;
+  --on-danger-solid: var(--kg-ink);
+  --success: #8fd4b0;
+  --info: #a0c8e4;
+
+  /* Statuts adaptés au fond vert : teinte discrète, texte clair */
+  --status-confirmed-bg: rgb(143 212 176 / 0.16);
+  --status-confirmed-fg: #a9e0c3;
+  --status-pending-bg: rgb(232 184 75 / 0.16);
+  --status-pending-fg: #f1d58a;
+  --status-unknown-bg: rgb(160 200 228 / 0.16);
+  --status-unknown-fg: #bcd7ea;
+  --status-failed-bg: rgb(243 179 162 / 0.16);
+  --status-failed-fg: #f3b3a2;
+  --status-action-bg: var(--kg-yellow);
+  --status-action-fg: var(--kg-ink);
+
+  --elev-card: none;
+  --elev-menu:
+    0 16px 40px -8px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(246 241 231 / 0.08);
+
+  color-scheme: dark;
+}
+
+/* ───────── Surface inversée (sidebar) ─────────
+ * Tout ce qui est dans un élément data-surface="inverse" garde les rôles « clair sur vert »,
+ * quel que soit le thème actif. Les composants enfants (Logo, Icon, liens, boutons) qui lisent
+ * --fg, --link, --line… héritent de ces valeurs au lieu de celles du thème. */
+[data-surface="inverse"] {
+  --fg: var(--kg-sand-50);
+  --fg-muted: var(--sidebar-fg-muted);
+  --link: var(--kg-sand-50);
+  --focus: var(--kg-yellow);
+  --line: var(--sidebar-line);
+  --line-strong: rgb(246 241 231 / 0.45);
+  --hover: var(--sidebar-hover);
+
+  color: var(--sidebar-fg);
   color-scheme: dark;
 }

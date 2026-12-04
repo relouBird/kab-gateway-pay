@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { Icon, type IconName } from "@kgpay/ui";
-import { navLinkClass } from "./navClasses";
+
+const navLinkClass =
+  "flex items-center gap-3 rounded-md px-3 font-normal text-sidebar-fg-muted no-underline transition-[background-color,color] duration-fast ease-kg hover:bg-sidebar-hover hover:text-sidebar-fg aria-[current=page]:bg-sidebar-active aria-[current=page]:text-sidebar-fg aria-[current=page]:shadow-[inset_3px_0_0_var(--sidebar-indicator)] [&>svg]:shrink-0";
 
 export interface NavLinkItem {
   to: string;

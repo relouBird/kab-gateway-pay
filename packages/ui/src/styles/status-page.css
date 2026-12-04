@@ -1,4 +1,4 @@
-/* ---------- Boutons scopés aux pages d'état (sans .btn global) ---------- */
+﻿/* ---------- Boutons scopés aux pages d'état (sans .btn global) ---------- */
 .status-page .btn {
   display: inline-flex;
   align-items: center;
@@ -21,7 +21,7 @@
 }
 
 .status-page .btn--primary {
-  background: var(--kg-sand-yellow);
+  background: var(--kg-yellow);
   color: var(--kg-ink);
 }
 
@@ -146,7 +146,7 @@ html[data-theme="dark"] .status-page__mark {
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: var(--kg-sand-yellow);
+  background: var(--kg-yellow);
 }
 
 .status-page__actions {

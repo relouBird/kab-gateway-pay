@@ -15,7 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** `primary` = CTA jaune sable : un seul par écran. */
-export function Button({
+export function ClassicButton({
   variant = "secondary",
   loading = false,
   loadingLabel,
@@ -42,4 +42,8 @@ export function Button({
       <span>{loading && loadingLabel ? loadingLabel : children}</span>
     </button>
   );
+}
+
+export function Button(props: ButtonProps) {
+  return <ClassicButton className="text-base font-sans" {...props} />;
 }

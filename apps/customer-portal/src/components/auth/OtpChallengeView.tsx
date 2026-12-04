@@ -6,8 +6,9 @@ import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { Button, Notice, OtpInput } from "@kgpay/ui";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { formFooterClass } from "../../styles/classes";
 import { OtpResend } from "./OtpResend";
+
+const formFooterClass = "text-center text-fg-muted";
 
 interface OtpChallengeViewProps {
   formId: string;

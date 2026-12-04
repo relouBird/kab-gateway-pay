@@ -5,7 +5,6 @@ import { createResetPasswordSchema } from "@kgpay/contracts/transport";
 import { OtpResend } from "../components/auth/OtpResend";
 import { Button, Notice, OtpInput, PageTitle, TextField } from "@kgpay/ui";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { formFooterClass } from "../styles/classes";
 import { env } from "../config/env";
 import { useOtpFlow } from "../composables/useOtpFlow";
 import { useSubmit } from "../composables/useSubmit";
@@ -13,6 +12,8 @@ import { useYupForm } from "../composables/useYupForm";
 import { authService } from "../services/authService";
 import { useFlashStore } from "../stores/flashStore";
 import { maskEmail } from "../stores/otpFlowStore";
+
+const formFooterClass = "text-center text-fg-muted";
 
 const initialValues = { code: "", newPassword: "" };
 

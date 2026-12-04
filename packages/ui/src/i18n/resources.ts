@@ -28,6 +28,14 @@ export const uiResources = {
             "Cette adresse n’existe plus ou a été déplacée. Revenez à votre espace KG Pay.",
           action: "Retour à la connexion",
         },
+        error: {
+          eyebrow: "Erreur inattendue",
+          title: "Une erreur est survenue.",
+          message:
+            "Un problème est survenu dans l’application. Rechargez la page ou revenez à l’accueil ; si le problème persiste, contactez le support.",
+          reload: "Recharger la page",
+          home: "Retour à l’accueil",
+        },
         offline: {
           eyebrow: "Hors connexion",
           title: "Plus de réseau pour le moment.",
@@ -72,6 +80,14 @@ export const uiResources = {
           message:
             "This address no longer exists or has moved. Return to your KG Pay space.",
           action: "Back to sign in",
+        },
+        error: {
+          eyebrow: "Unexpected error",
+          title: "Something went wrong.",
+          message:
+            "A problem occurred in the application. Reload the page or go back home; if it persists, contact support.",
+          reload: "Reload the page",
+          home: "Back to home",
         },
         offline: {
           eyebrow: "Offline",

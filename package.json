@@ -11,6 +11,7 @@
     "env:generate": "node scripts/generate-env.cjs",
     "build": "turbo run build",
     "build:runtime": "turbo run build --filter=@kgpay/runtime",
+    "build:ui": "turbo run build --filter=@kgpay/ui",
     "build:auth-service": "turbo run build --filter=auth-service",
     "build:customer-service": "turbo run build --filter=customer-service",
     "build:partner-service": "turbo run build --filter=partner-service",

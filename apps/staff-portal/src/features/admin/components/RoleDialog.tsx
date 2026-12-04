@@ -3,7 +3,16 @@ import { useTranslation } from "react-i18next";
 import { createCustomRoleSchema } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
 import { fieldClass, noticeClass, stackClass } from "@kgpay/ui/styles/recipes";
-import { adminClasses } from "../adminClasses";
+import {
+  actionsClass,
+  fieldInputClass,
+  iconButtonClass,
+  modalBackdropClass,
+  modalClass,
+  modalHeadingClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./adminClasses";
 
 export function RoleDialog({
   onClose,
@@ -34,22 +43,22 @@ export function RoleDialog({
     }
   }
   return (
-    <div className={adminClasses.modalBackdrop}>
+    <div className={modalBackdropClass}>
       <section
         aria-labelledby="role-title"
         aria-modal="true"
-        className={adminClasses.modal}
+        className={modalClass}
         role="dialog"
       >
-        <div className={adminClasses.modalHeading}>
+        <div className={modalHeadingClass}>
           <h2 id="role-title">{t("createRole")}</h2>
           <button
             aria-label={t("close")}
-            className={adminClasses.iconButton}
+            className={iconButtonClass}
             onClick={onClose}
             type="button"
           >
-            ×
+            Ã—
           </button>
         </div>
         {error ? <ErrorNotice message={error} /> : null}
@@ -60,7 +69,7 @@ export function RoleDialog({
           <label className={fieldClass.root}>
             <span>{t("roleCode")}</span>
             <input
-              className={adminClasses.fieldInput}
+              className={fieldInputClass}
               maxLength={40}
               onChange={(e) => setCode(e.target.value)}
               pattern="[a-z][a-z0-9-]{1,39}"
@@ -71,7 +80,7 @@ export function RoleDialog({
           <label className={fieldClass.root}>
             <span>{t("roleName")}</span>
             <input
-              className={adminClasses.fieldInput}
+              className={fieldInputClass}
               maxLength={80}
               minLength={2}
               onChange={(e) => setName(e.target.value)}
@@ -80,12 +89,12 @@ export function RoleDialog({
             />
           </label>
           <p className={noticeClass("info")}>{t("noPermissions")}</p>
-          <div className={adminClasses.actions}>
-            <button className={adminClasses.primaryButton} type="submit">
+          <div className={actionsClass}>
+            <button className={primaryButtonClass} type="submit">
               {t("createRole")}
             </button>
             <button
-              className={adminClasses.secondaryButton}
+              className={secondaryButtonClass}
               onClick={onClose}
               type="button"
             >

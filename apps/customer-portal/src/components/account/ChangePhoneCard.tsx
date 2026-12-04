@@ -1,17 +1,18 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { STEP_UP_ACTIONS, changePhoneSchema } from "@kgpay/contracts/transport";
 import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { Button, Notice, TextField } from "@kgpay/ui";
-import {
-  actionsClass,
-  cardClass,
-  cardSectionClass,
-  stackClass,
-} from "@kgpay/ui/styles/recipes";
+import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
 import { StepUpPanel } from "./StepUpPanel";
+import {
+  accountCardClass,
+  accountCardTextClass,
+  accountCardTitleClass,
+  compactButtonClass,
+} from "./accountClasses";
 
 const initialValues = { phone: "" };
 
@@ -50,12 +51,11 @@ export function ChangePhoneCard() {
   }
 
   return (
-    <section
-      className={`${cardClass} ${cardSectionClass}`}
-      aria-labelledby="change-phone-title"
-    >
-      <h2 id="change-phone-title">{t("account.phone.title")}</h2>
-      <p className="text-fg-muted">{t("account.phone.description")}</p>
+    <section className={accountCardClass} aria-labelledby="change-phone-title">
+      <h2 id="change-phone-title" className={accountCardTitleClass}>
+        {t("account.phone.title")}
+      </h2>
+      <p className={accountCardTextClass}>{t("account.phone.description")}</p>
       {done ? <Notice tone="success">{t("account.phone.done")}</Notice> : null}
       {error ? (
         <Notice tone="error" correlationId={error.correlationId}>
@@ -81,6 +81,7 @@ export function ChangePhoneCard() {
             <Button
               type="submit"
               variant="secondary"
+              className={compactButtonClass}
               loading={pending}
               loadingLabel={t("common.sending")}
             >

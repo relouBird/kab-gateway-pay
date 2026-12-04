@@ -1,39 +1,44 @@
 import { useTranslation } from "react-i18next";
 import { type AdminAccessEvent } from "@kgpay/contracts/transport";
-import { adminClasses } from "../adminClasses";
 import { formatDate } from "../formatters";
+import {
+  emptyClass,
+  monoClass,
+  tableClass,
+  tableScrollClass,
+  tdClass,
+  thClass,
+} from "./adminClasses";
 
 export function EventsPanel({ events }: { events: AdminAccessEvent[] }) {
   const { t } = useTranslation();
   return events.length ? (
     <div
-      className={adminClasses.tableScroll}
+      className={tableScrollClass}
       role="region"
       aria-label={t("events")}
       tabIndex={0}
     >
-      <table className={adminClasses.table}>
+      <table className={tableClass}>
         <thead>
           <tr>
-            <th className={adminClasses.th}>{t("date")}</th>
-            <th className={adminClasses.th}>{t("event")}</th>
-            <th className={adminClasses.th}>{t("result")}</th>
-            <th className={adminClasses.th}>{t("identity")}</th>
-            <th className={adminClasses.th}>{t("correlationId")}</th>
+            <th className={thClass}>{t("date")}</th>
+            <th className={thClass}>{t("event")}</th>
+            <th className={thClass}>{t("result")}</th>
+            <th className={thClass}>{t("identity")}</th>
+            <th className={thClass}>{t("correlationId")}</th>
           </tr>
         </thead>
         <tbody>
           {events.map((event) => (
             <tr key={event.id}>
-              <td className={adminClasses.td}>
-                {formatDate(event.occurredAt)}
+              <td className={tdClass}>{formatDate(event.occurredAt)}</td>
+              <td className={tdClass}>{event.eventType}</td>
+              <td className={tdClass}>{event.result}</td>
+              <td className={`${tdClass} ${monoClass}`}>
+                {event.identityId ?? "â€”"}
               </td>
-              <td className={adminClasses.td}>{event.eventType}</td>
-              <td className={adminClasses.td}>{event.result}</td>
-              <td className={`${adminClasses.td} ${adminClasses.mono}`}>
-                {event.identityId ?? "—"}
-              </td>
-              <td className={`${adminClasses.td} ${adminClasses.mono}`}>
+              <td className={`${tdClass} ${monoClass}`}>
                 {event.correlationId}
               </td>
             </tr>
@@ -42,6 +47,6 @@ export function EventsPanel({ events }: { events: AdminAccessEvent[] }) {
       </table>
     </div>
   ) : (
-    <p className={adminClasses.empty}>{t("empty")}</p>
+    <p className={emptyClass}>{t("empty")}</p>
   );
 }

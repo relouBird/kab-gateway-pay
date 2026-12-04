@@ -1,4 +1,4 @@
-/* ---------- Gabarit connecté ---------- */
+﻿/* ---------- Gabarit connecté ---------- */
 .app-shell {
   display: grid;
   min-height: 100svh;
@@ -46,7 +46,7 @@
 
 .app-shell__nav a[aria-current="page"] {
   background: rgba(246, 241, 231, 0.12);
-  box-shadow: inset 3px 0 0 var(--kg-sand-yellow);
+  box-shadow: inset 3px 0 0 var(--kg-yellow);
   color: var(--kg-sand-50);
 }
 

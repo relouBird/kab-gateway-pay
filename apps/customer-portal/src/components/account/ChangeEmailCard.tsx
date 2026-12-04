@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   STEP_UP_ACTIONS,
@@ -9,13 +9,14 @@ import { useSubmit } from "../../composables/useSubmit";
 import { useYupForm } from "../../composables/useYupForm";
 import { authService } from "../../services/authService";
 import { Button, Notice, OtpInput, TextField } from "@kgpay/ui";
-import {
-  actionsClass,
-  cardClass,
-  cardSectionClass,
-  stackClass,
-} from "@kgpay/ui/styles/recipes";
+import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
 import { StepUpPanel } from "./StepUpPanel";
+import {
+  accountCardClass,
+  accountCardTextClass,
+  accountCardTitleClass,
+  compactButtonClass,
+} from "./accountClasses";
 
 type Step = "form" | "stepUp" | "verify";
 
@@ -90,12 +91,11 @@ export function ChangeEmailCard() {
   }
 
   return (
-    <section
-      className={`${cardClass} ${cardSectionClass}`}
-      aria-labelledby="change-email-title"
-    >
-      <h2 id="change-email-title">{t("account.email.title")}</h2>
-      <p className="text-fg-muted">{t("account.email.description")}</p>
+    <section className={accountCardClass} aria-labelledby="change-email-title">
+      <h2 id="change-email-title" className={accountCardTitleClass}>
+        {t("account.email.title")}
+      </h2>
+      <p className={accountCardTextClass}>{t("account.email.description")}</p>
       {done ? <Notice tone="success">{t("account.email.done")}</Notice> : null}
       {request.error ? (
         <Notice tone="error" correlationId={request.error.correlationId}>
@@ -117,7 +117,11 @@ export function ChangeEmailCard() {
             inputMode="email"
           />
           <div className={actionsClass}>
-            <Button type="submit" variant="secondary">
+            <Button
+              type="submit"
+              variant="secondary"
+              className={compactButtonClass}
+            >
               {t("account.email.submit")}
             </Button>
           </div>
@@ -160,12 +164,17 @@ export function ChangeEmailCard() {
             <Button
               type="submit"
               variant="secondary"
+              className={compactButtonClass}
               loading={verify.pending}
               loadingLabel={t("common.verifying")}
             >
               {t("account.email.confirm")}
             </Button>
-            <Button variant="ghost" onClick={restart}>
+            <Button
+              variant="ghost"
+              onClick={restart}
+              className={compactButtonClass}
+            >
               {t("common.cancel")}
             </Button>
           </div>

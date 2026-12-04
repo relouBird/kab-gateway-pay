@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { otpFormSchema } from "@kgpay/contracts/transport";
 import { env } from "../../config/env";
@@ -9,7 +9,11 @@ import { authService } from "../../services/authService";
 import { OtpResend } from "../auth/OtpResend";
 import { Button, Icon, Notice, OtpInput } from "@kgpay/ui";
 import { actionsClass, stackClass } from "@kgpay/ui/styles/recipes";
-import { stepUpClass, stepUpTitleClass } from "../../styles/classes";
+import { compactButtonClass } from "./accountClasses";
+
+const stepUpClass = "rounded-md border border-dashed border-line-strong p-4";
+
+const stepUpTitleClass = "flex items-center gap-2 font-semibold";
 
 interface StepUpPanelProps {
   action: string;
@@ -71,7 +75,7 @@ export function StepUpPanel({
       </p>
       {challengeId === null ? (
         <>
-          <p>{t("stepUp.intro")}</p>
+          <p className="text-sm text-fg-muted">{t("stepUp.intro")}</p>
           {request.error ? (
             <Notice tone="error" correlationId={request.error.correlationId}>
               {t(request.error.key)}
@@ -80,13 +84,18 @@ export function StepUpPanel({
           <div className={actionsClass}>
             <Button
               variant="primary"
+              className={compactButtonClass}
               loading={request.pending}
               loadingLabel={t("common.sending")}
               onClick={() => void sendCode()}
             >
               {t("stepUp.send")}
             </Button>
-            <Button variant="ghost" onClick={onCancel}>
+            <Button
+              variant="ghost"
+              onClick={onCancel}
+              className={compactButtonClass}
+            >
               {t("common.cancel")}
             </Button>
           </div>
@@ -116,12 +125,17 @@ export function StepUpPanel({
               <Button
                 type="submit"
                 variant="primary"
+                className={compactButtonClass}
                 loading={confirm.pending}
                 loadingLabel={t("common.verifying")}
               >
                 {t("stepUp.confirm")}
               </Button>
-              <Button variant="ghost" onClick={onCancel}>
+              <Button
+                variant="ghost"
+                onClick={onCancel}
+                className={compactButtonClass}
+              >
                 {t("common.cancel")}
               </Button>
             </div>

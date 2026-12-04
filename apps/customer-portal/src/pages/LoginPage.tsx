@@ -2,15 +2,16 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema } from "@kgpay/contracts/transport";
-import { Button, Notice, PageTitle, TextField } from "@kgpay/ui";
+import { ClassicButton, Notice, PageTitle, TextField } from "@kgpay/ui";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { formFooterClass } from "../styles/classes";
 import { env } from "../config/env";
 import { useSubmit } from "../composables/useSubmit";
 import { useYupForm } from "../composables/useYupForm";
 import { authService } from "../services/authService";
 import { useFlashStore } from "../stores/flashStore";
 import { useOtpFlowStore } from "../stores/otpFlowStore";
+
+const formFooterClass = "text-center text-fg-muted";
 
 const initialValues = { email: "", password: "" };
 
@@ -76,7 +77,7 @@ export function LoginPage() {
           autoComplete="current-password"
           revealable
         />
-        <Button
+        <ClassicButton
           type="submit"
           className="text-base font-black font-sans"
           variant="primary"
@@ -85,7 +86,7 @@ export function LoginPage() {
           loadingLabel={t("common.sending")}
         >
           {t("login.submit")}
-        </Button>
+        </ClassicButton>
       </form>
       <p className={formFooterClass}>
         <Link to="/forgot-password">{t("login.forgot")}</Link>

@@ -1,10 +1,14 @@
 import type { CustomerFormField } from "@kgpay/contracts/transport";
-import {
-  customerFileCheckClass,
-  customerFileFieldClass,
-  customerFileFieldInputClass,
-  customerFileFieldLabelClass,
-} from "../../styles/classes";
+
+const customerFileCheckClass =
+  "flex min-h-12 items-center gap-2.5 [&_input]:size-5 [&_input]:accent-kg-green-900";
+
+const customerFileFieldClass = "flex flex-col gap-1";
+
+const customerFileFieldInputClass =
+  "w-full min-h-12 rounded-md border-[1.5px] border-input-line bg-page px-3 text-[15px] text-fg [font:inherit] transition-[border-color] duration-fast ease-kg focus-visible:border-focus focus-visible:outline-offset-1 aria-invalid:border-2 aria-invalid:border-error-text";
+
+const customerFileFieldLabelClass = "text-sm font-semibold";
 
 function labelFor(
   labels: { fr: string; en: string },

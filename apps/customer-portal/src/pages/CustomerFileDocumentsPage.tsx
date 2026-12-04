@@ -7,13 +7,20 @@ import { buttonClass } from "@kgpay/ui/styles/recipes";
 import { customerService } from "../services/customerService";
 import { useCustomerFileContext } from "../components/layout/CustomerFileLayout";
 import {
-  customerFileDocumentClass,
-  customerFileFilePickerClass,
   customerFileGridClass,
-  customerFileHeadingClass,
   customerFilePanelClass,
-  customerFileSubheadingClass,
-} from "../styles/classes";
+} from "../components/customer-file/customerFileClasses";
+
+const customerFileDocumentClass =
+  "flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-4 [&_p]:my-1 [&_p]:text-fg-muted [&_p]:[overflow-wrap:anywhere]";
+
+const customerFileFilePickerClass =
+  "relative cursor-pointer overflow-hidden focus-within:outline-3 focus-within:outline-focus focus-within:outline-offset-2 [&>input]:absolute [&>input]:size-px [&>input]:opacity-0";
+
+const customerFileHeadingClass =
+  "mb-3 font-display text-lg leading-[1.35] font-medium";
+
+const customerFileSubheadingClass = "mb-2 text-[17px] font-medium";
 
 export function CustomerFileDocumentsPage() {
   const { t, i18n } = useTranslation();
@@ -137,9 +144,13 @@ export function CustomerFileDocumentsPage() {
 
   return (
     <section className={customerFilePanelClass}>
-      <h2 className={customerFileHeadingClass}>{t("file.documentsTitle")}</h2>
-      <p>{t("file.syntheticOnly")}</p>
-      <div className={customerFileGridClass}>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-lg leading-snug font-medium">
+          {t("file.documentsTitle")}
+        </h2>
+        <p className="text-sm text-fg-muted">{t("file.syntheticOnly")}</p>
+      </div>
+      <div className={`${customerFileGridClass} border-t border-line pt-4`}>
         {catalog.documentRequirements.map((requirement) => {
           const document = file.documents.find(
             (item) =>

@@ -1,8 +1,26 @@
 import { useTranslation } from "react-i18next";
 import { type SessionSummary } from "@kgpay/contracts/transport";
 import { stackClass } from "@kgpay/ui/styles/recipes";
-import { adminClasses } from "../adminClasses";
 import { formatDate } from "../formatters";
+import {
+  actionsClass,
+  buttonBaseClass,
+  emptyClass,
+  modalHeadingClass,
+  secondaryButtonClass,
+  statusPillClass,
+  tileCardClass,
+  tilesClass,
+} from "./adminClasses";
+
+const dangerButtonClass = `${buttonBaseClass} min-h-12 rounded-lg bg-transparent px-4 py-2 text-status-failed-fg [font-size:inherit] border-status-failed-fg`;
+
+const sessionMetaClass =
+  "m-0 grid grid-cols-[minmax(110px,1fr)_minmax(0,2fr)] gap-x-4 gap-y-2";
+
+const sessionMetaTermClass = "text-fg-muted";
+
+const sessionMetaValueClass = "m-0";
 
 export function SessionsPanel({
   sessions,
@@ -20,9 +38,9 @@ export function SessionsPanel({
   const { t } = useTranslation();
   return (
     <section className={stackClass.md}>
-      <div className={adminClasses.actions}>
+      <div className={actionsClass}>
         <button
-          className={adminClasses.dangerButton}
+          className={dangerButtonClass}
           disabled={pending}
           onClick={onLogoutAll}
           type="button"
@@ -31,54 +49,48 @@ export function SessionsPanel({
         </button>
       </div>
       {sessions.length ? (
-        <div className={adminClasses.tiles}>
+        <div className={tilesClass}>
           {sessions.map((session) => {
             const current = session.id === currentSessionId;
             return (
-              <article className={adminClasses.tileCard} key={session.id}>
-                <div className={adminClasses.modalHeading}>
+              <article className={tileCardClass} key={session.id}>
+                <div className={modalHeadingClass}>
                   <h2>{current ? t("currentSession") : t("sessions")}</h2>
                   <span
-                    className={`${adminClasses.status} bg-status-confirmed-bg text-status-confirmed-fg`}
+                    className={`${statusPillClass} bg-status-confirmed-bg text-status-confirmed-fg`}
                   >
                     {t("activeSession")}
                   </span>
                 </div>
-                <dl className={adminClasses.sessionMeta}>
-                  <dt className={adminClasses.sessionMetaTerm}>
+                <dl className={sessionMetaClass}>
+                  <dt className={sessionMetaTermClass}>
                     {t("sessionCreated")}
                   </dt>
-                  <dd className={adminClasses.sessionMetaValue}>
+                  <dd className={sessionMetaValueClass}>
                     {formatDate(session.createdAt)}
                   </dd>
-                  <dt className={adminClasses.sessionMetaTerm}>
+                  <dt className={sessionMetaTermClass}>
                     {t("sessionActivity")}
                   </dt>
-                  <dd className={adminClasses.sessionMetaValue}>
+                  <dd className={sessionMetaValueClass}>
                     {formatDate(session.lastActivityAt)}
                   </dd>
-                  <dt className={adminClasses.sessionMetaTerm}>
-                    {t("sessionExpiry")}
-                  </dt>
-                  <dd className={adminClasses.sessionMetaValue}>
+                  <dt className={sessionMetaTermClass}>{t("sessionExpiry")}</dt>
+                  <dd className={sessionMetaValueClass}>
                     {formatDate(session.absoluteExpiresAt)}
                   </dd>
-                  <dt className={adminClasses.sessionMetaTerm}>
-                    {t("sessionDevice")}
-                  </dt>
-                  <dd className={adminClasses.sessionMetaValue}>
-                    {session.userAgent ?? "—"}
+                  <dt className={sessionMetaTermClass}>{t("sessionDevice")}</dt>
+                  <dd className={sessionMetaValueClass}>
+                    {session.userAgent ?? "â€”"}
                   </dd>
-                  <dt className={adminClasses.sessionMetaTerm}>
-                    {t("sessionIp")}
-                  </dt>
-                  <dd className={adminClasses.sessionMetaValue}>
-                    {session.ipAddress ?? "—"}
+                  <dt className={sessionMetaTermClass}>{t("sessionIp")}</dt>
+                  <dd className={sessionMetaValueClass}>
+                    {session.ipAddress ?? "â€”"}
                   </dd>
                 </dl>
                 {!current ? (
                   <button
-                    className={adminClasses.secondaryButton}
+                    className={secondaryButtonClass}
                     disabled={pending}
                     onClick={() => onRevoke(session.id)}
                     type="button"
@@ -91,7 +103,7 @@ export function SessionsPanel({
           })}
         </div>
       ) : (
-        <p className={adminClasses.empty}>{t("empty")}</p>
+        <p className={emptyClass}>{t("empty")}</p>
       )}
     </section>
   );

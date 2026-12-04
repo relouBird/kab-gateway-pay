@@ -6,7 +6,26 @@ import {
 } from "@kgpay/contracts/transport";
 import { ErrorNotice } from "../../../components/ui/ErrorNotice";
 import { fieldClass, stackClass } from "@kgpay/ui/styles/recipes";
-import { adminClasses } from "../adminClasses";
+import {
+  actionsClass,
+  fieldInputClass,
+  iconButtonClass,
+  modalBackdropClass,
+  modalClass,
+  modalHeadingClass,
+  monoClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./adminClasses";
+
+const checkInputClass = "w-5 min-h-5 accent-primary";
+
+const checkOptionClass =
+  "flex min-h-12 items-center gap-2 [overflow-wrap:anywhere]";
+
+const fieldsetClass = "grid gap-2 rounded-md border border-line p-3";
+
+const legendClass = "px-1.5 font-semibold";
 
 export function InviteDialog({
   roles,
@@ -36,22 +55,22 @@ export function InviteDialog({
     }
   }
   return (
-    <div className={adminClasses.modalBackdrop}>
+    <div className={modalBackdropClass}>
       <section
         aria-labelledby="invite-title"
         aria-modal="true"
-        className={adminClasses.modal}
+        className={modalClass}
         role="dialog"
       >
-        <div className={adminClasses.modalHeading}>
+        <div className={modalHeadingClass}>
           <h2 id="invite-title">{t("inviteDialog")}</h2>
           <button
             aria-label={t("close")}
-            className={adminClasses.iconButton}
+            className={iconButtonClass}
             onClick={onClose}
             type="button"
           >
-            ×
+            Ã—
           </button>
         </div>
         {error ? <ErrorNotice message={error} /> : null}
@@ -62,7 +81,7 @@ export function InviteDialog({
           <label className={fieldClass.root}>
             <span>{t("email")}</span>
             <input
-              className={adminClasses.fieldInput}
+              className={fieldInputClass}
               autoComplete="email"
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -73,7 +92,7 @@ export function InviteDialog({
           <label className={fieldClass.root}>
             <span>{t("phone")}</span>
             <input
-              className={adminClasses.fieldInput}
+              className={fieldInputClass}
               autoComplete="tel"
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -81,14 +100,12 @@ export function InviteDialog({
               value={phone}
             />
           </label>
-          <fieldset className={adminClasses.fieldset}>
-            <legend className={adminClasses.legend}>
-              {t("rolesAssigned")}
-            </legend>
+          <fieldset className={fieldsetClass}>
+            <legend className={legendClass}>{t("rolesAssigned")}</legend>
             {assignable.map((role) => (
-              <label className={adminClasses.checkOption} key={role.code}>
+              <label className={checkOptionClass} key={role.code}>
                 <input
-                  className={adminClasses.checkInput}
+                  className={checkInputClass}
                   checked={selected.includes(role.code)}
                   onChange={(event) =>
                     setSelected((value) =>
@@ -99,17 +116,16 @@ export function InviteDialog({
                   }
                   type="checkbox"
                 />
-                {role.name}{" "}
-                <span className={adminClasses.mono}>({role.code})</span>
+                {role.name} <span className={monoClass}>({role.code})</span>
               </label>
             ))}
           </fieldset>
-          <div className={adminClasses.actions}>
-            <button className={adminClasses.primaryButton} type="submit">
+          <div className={actionsClass}>
+            <button className={primaryButtonClass} type="submit">
               {t("invite")}
             </button>
             <button
-              className={adminClasses.secondaryButton}
+              className={secondaryButtonClass}
               onClick={onClose}
               type="button"
             >
